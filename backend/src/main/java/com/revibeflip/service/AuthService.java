@@ -119,7 +119,13 @@ public class AuthService {
 
     @Transactional(noRollbackFor = {IllegalArgumentException.class, TooManyRequestsException.class})
     public AuthResponse verifyOtp(VerifyOtpRequest request) {
+        return verifyOtp(request, null);
+    }
+
+    @Transactional(noRollbackFor = {IllegalArgumentException.class, TooManyRequestsException.class})
+    public AuthResponse verifyOtp(VerifyOtpRequest request, String clientIp) {
         String cleanPhone = cleanPhoneNumber(request.getPhone());
+        otpRateLimiter.checkOtpVerificationAttempt(cleanPhone, clientIp);
 
         User user = userRepository.findByPhone(cleanPhone)
                 .orElseThrow(() -> new IllegalArgumentException("Code OTP invalide ou expiré."));
@@ -326,12 +332,20 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setMustChangePassword(false);
         User saved = userRepository.save(user);
+        refreshTokenService.revokeAllForUser(saved);
         return UserDto.fromEntity(saved);
     }
 
     @Transactional(noRollbackFor = BadCredentialsException.class)
     public AuthResponse login(LoginRequest request) {
+        return login(request, null);
+    }
+
+    @Transactional(noRollbackFor = BadCredentialsException.class)
+    public AuthResponse login(LoginRequest request, String clientIp) {
         String identifier = request.getIdentifier().trim();
+        String normalizedForLimit = identifier.contains("@") ? identifier.toLowerCase() : cleanPhoneNumber(identifier);
+        otpRateLimiter.checkLoginAttempt(normalizedForLimit, clientIp);
 
         User user = findUserForLogin(identifier)
                 .orElseThrow(() -> new BadCredentialsException("Numéro de téléphone ou mot de passe incorrect."));
@@ -393,7 +407,7 @@ public class AuthService {
                 .build();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = {IllegalArgumentException.class, IllegalStateException.class})
     public AuthResponse refreshToken(String rawRefreshToken) {
         RefreshTokenService.RotationResult rotated = refreshTokenService.rotateRefreshToken(rawRefreshToken);
         User user = rotated.user();

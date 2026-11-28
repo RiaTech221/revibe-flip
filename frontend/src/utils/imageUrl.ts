@@ -7,25 +7,23 @@ const GRADIENT_PALETTE = [
   'from-teal-500 to-cyan-600',
 ];
 
+export interface ImageTransformOptions {
+  width?: number;
+  height?: number;
+  crop?: 'fill' | 'limit' | 'fit' | 'thumb';
+  gravity?: 'auto' | 'face';
+}
+
 /**
  * Formate une URL d'image :
- * - Injecte automatiquement `f_auto,q_auto` sur les URLs Cloudinary (`res.cloudinary.com`)
+ * - Conserve telles quelles les URLs HTTPS (dont Cloudinary `res.cloudinary.com`, déjà optimisées
+ *   à l'upload côté backend afin de rester compatible avec le mode Strict Transformations)
  * - Résout les chemins locaux `/api/uploads/...` ou `/uploads/...`
  */
-export function formatImageUrl(url?: string | null): string | null {
+export function formatImageUrl(url?: string | null, _options?: ImageTransformOptions): string | null {
   if (!url) return null;
   const trimmed = url.trim();
   if (!trimmed) return null;
-
-  if (trimmed.includes('res.cloudinary.com') && trimmed.includes('/image/upload/')) {
-    const marker = '/image/upload/';
-    const idx = trimmed.indexOf(marker);
-    const afterMarker = trimmed.slice(idx + marker.length);
-    if (afterMarker.includes('f_auto') || afterMarker.includes('q_auto')) {
-      return trimmed;
-    }
-    return `${trimmed.slice(0, idx + marker.length)}f_auto,q_auto/${afterMarker}`;
-  }
 
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
     return trimmed;

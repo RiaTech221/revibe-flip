@@ -8,7 +8,7 @@
  *  * - Validation des champs et soumission vers l'API
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -18,33 +18,90 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Alert,
+  ActivityIndicator,
+  Linking,
 } from 'react-native';
-import { Category, ProductCondition } from '../types';
+import { useFocusEffect } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
+import { Category, Product, ProductCondition } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
+import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import {
   CommissionCalculatorCard,
   ConditionSelector,
   CategoryPicker,
 } from '../components/sell';
-import { productService } from '../services';
-import { Camera, CheckCircle } from 'lucide-react-native';
+import { productService, sellerService, uploadService, SellerEligibility } from '../services';
+import { AlertCircle, Camera, CheckCircle, MapPin, RefreshCw, Store, X } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 
-export const SellScreen = ({ navigation }: any) => {
-  const { isAuthenticated } = useAuth();
+type ListingImage = { uri: string; asset?: ImagePicker.ImagePickerAsset };
+
+export const SellScreen = ({ navigation, route }: any) => {
+  const { isAuthenticated, user, token, login } = useAuth();
+  const openedFromSellerSpace = route?.params?.skipSellerSpaceRedirect === true;
+  const editingProduct: Product | undefined = route?.params?.product || route?.params?.editProduct;
+
+  const [eligibility, setEligibility] = useState<SellerEligibility | null>(null);
+  const [eligibilityLoading, setEligibilityLoading] = useState(true);
+  const [eligibilityError, setEligibilityError] = useState('');
+  const [eligibilityRetry, setEligibilityRetry] = useState(0);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [firstName, setFirstName] = useState(user?.firstName || '');
+  const [lastName, setLastName] = useState(user?.lastName || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [profileCity, setProfileCity] = useState(user?.city || '');
+  const [address, setAddress] = useState(user?.address || '');
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priceStr, setPriceStr] = useState('');
   const [brand, setBrand] = useState('');
   const [size, setSize] = useState('');
-  const [city, setCity] = useState('Dakar');
+  const [city, setCity] = useState(user?.city || 'Dakar');
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [condition, setCondition] = useState<ProductCondition>('VERY_GOOD');
   const [categories, setCategories] = useState<Category[]>([]);
-  const [imageUrl, setImageUrl] = useState('');
+  const [selectedImages, setSelectedImages] = useState<ListingImage[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated) {
+        navigation.navigate('Login');
+        return undefined;
+      }
+
+      let active = true;
+      setEligibilityLoading(true);
+      setEligibilityError('');
+      setEligibility(null);
+      sellerService
+        .getEligibility()
+        .then((result) => {
+          if (!active) return;
+          setEligibility(result);
+          if (!editingProduct) {
+            navigation.setOptions({
+              tabBarLabel: result.eligible ? 'Vendre' : result.alreadySeller ? 'Compléter' : 'Vendeur',
+            });
+          }
+        })
+        .catch((err: any) => {
+          if (!active) return;
+          setEligibilityError(err.response?.data?.message || 'Impossible de vérifier votre profil vendeur.');
+        })
+        .finally(() => {
+          if (active) setEligibilityLoading(false);
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [eligibilityRetry, editingProduct?.id, isAuthenticated, navigation, openedFromSellerSpace]),
+  );
 
   useEffect(() => {
     productService
@@ -56,16 +113,315 @@ export const SellScreen = ({ navigation }: any) => {
       .catch((err) => console.warn('Error loading categories', err));
   }, []);
 
+  useEffect(() => {
+    if (editingProduct) {
+      setTitle(editingProduct.title);
+      setDescription(editingProduct.description || '');
+      setPriceStr(String(editingProduct.price));
+      setBrand(editingProduct.brand || '');
+      setSize(editingProduct.size || '');
+      setCity(editingProduct.locationCity || user?.city || 'Dakar');
+      setSelectedCategoryId(editingProduct.categoryId || editingProduct.category?.id || null);
+      setCondition(editingProduct.condition);
+      const imageUrls = editingProduct.images?.length
+        ? editingProduct.images
+        : editingProduct.primaryImage
+          ? [editingProduct.primaryImage]
+          : [];
+      setSelectedImages(imageUrls.map((uri) => ({ uri })));
+      return;
+    }
+
+    if (openedFromSellerSpace) {
+      setTitle('');
+      setDescription('');
+      setPriceStr('');
+      setBrand('');
+      setSize('');
+      setCity(user?.city || 'Dakar');
+      setCondition('VERY_GOOD');
+      setSelectedCategoryId(null);
+      setSelectedImages([]);
+    }
+  }, [editingProduct?.id, openedFromSellerSpace, route?.params?.formSessionId, user?.city]);
+
   const price = parseFloat(priceStr) || 0;
+  const maxPhotos = 5;
+
+  const handlePickImages = async () => {
+    const remainingSlots = maxPhotos - selectedImages.length;
+    if (remainingSlots <= 0) {
+      Alert.alert('Limite atteinte', `Vous pouvez ajouter jusqu’à ${maxPhotos} photos.`);
+      return;
+    }
+
+    setUploadingImages(true);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Accès aux photos refusé',
+          'Autorisez ReVibe FliP à accéder à vos photos dans les réglages pour ajouter des images à votre article.',
+          permission.canAskAgain
+            ? [{ text: 'Compris', style: 'cancel' }]
+            : [
+                { text: 'Annuler', style: 'cancel' },
+                { text: 'Réglages', onPress: () => Linking.openSettings() },
+              ],
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: remainingSlots,
+        quality: 0.8,
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+
+      if (!result.canceled) {
+        setSelectedImages((current) => [
+          ...current,
+          ...result.assets.map((asset) => ({ uri: asset.uri, asset })),
+        ].slice(0, maxPhotos));
+      }
+    } catch (err: any) {
+      Alert.alert('Erreur', err.message || 'Impossible d’ouvrir votre galerie.');
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleRemoveImage = (uri: string) => {
+    setSelectedImages((current) => current.filter((image) => image.uri !== uri));
+  };
+
+  const handleProfileSave = async () => {
+    if (firstName.trim().length < 2 || lastName.trim().length < 2 || profileCity.trim().length < 2 || address.trim().length < 5) {
+      Alert.alert(
+        'Coordonnées incomplètes',
+        'Le prénom et le nom doivent contenir au moins 2 caractères, la ville au moins 2 caractères et l’adresse au moins 5 caractères.',
+      );
+      return;
+    }
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      Alert.alert('Email invalide', 'Vérifiez le format de votre adresse e-mail.');
+      return;
+    }
+
+    setProfileSaving(true);
+    try {
+      const updatedProfile = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        city: profileCity.trim(),
+        address: address.trim(),
+      };
+      await sellerService.updateProfile(updatedProfile);
+      setCity(updatedProfile.city);
+
+      if (token && user) {
+        login(token, {
+          ...user,
+          ...updatedProfile,
+          email: updatedProfile.email || undefined,
+          fullName: `${updatedProfile.firstName} ${updatedProfile.lastName}`.trim(),
+        });
+      }
+
+      const result = await sellerService.getEligibility();
+      setEligibility(result);
+      navigation.setOptions({
+        tabBarLabel: result.eligible ? 'Vendre' : result.alreadySeller ? 'Compléter' : 'Vendeur',
+      });
+
+      if (result.eligible) {
+        navigation.navigate('SellerSpace', { eligible: result.eligible });
+      } else {
+        const details = [
+          ...(result.missingFields || []).map((field) => `Champ manquant : ${field}`),
+          ...Object.values(result.invalidFields || {}),
+        ].join('\n');
+        Alert.alert('Informations à vérifier', details || result.message || 'Votre profil doit être complété.');
+      }
+    } catch (err: any) {
+      Alert.alert('Erreur', err.response?.data?.message || 'Impossible d’enregistrer vos coordonnées.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const showSellerOnboarding = Boolean(eligibility && !eligibility.eligible && !editingProduct);
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <Header title="Espace vendeur" />
+        <View style={styles.centerState}>
+          <Text style={styles.stateTitle}>Connectez-vous pour vendre</Text>
+          <TouchableOpacity style={styles.submitButton} onPress={() => navigation.navigate('Login')}>
+            <Text style={styles.submitButtonText}>Se connecter</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (eligibilityLoading || !eligibility) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <Header title="Vérification du profil" />
+        <View style={styles.centerState}>
+          {eligibilityError ? (
+            <>
+              <AlertCircle size={30} color={colors.warning} />
+              <Text style={styles.stateTitle}>{eligibilityError}</Text>
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={() => setEligibilityRetry((retry) => retry + 1)}
+              >
+                <RefreshCw size={17} color={colors.primary} />
+                <Text style={styles.retryButtonText}>Réessayer</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <Text style={styles.stateTitle}>Vérification de vos coordonnées…</Text>
+            </>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (showSellerOnboarding) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <Header title="Coordonnées vendeur" />
+        <ScrollView
+          contentContainerStyle={styles.onboardingContainer}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.onboardingIntro}>
+            <View style={styles.onboardingIcon}>
+              <Store size={24} color={colors.primary} />
+            </View>
+            <Text style={styles.onboardingTitle}>Préparez votre espace vendeur</Text>
+            <Text style={styles.onboardingDescription}>
+              Complétez vos coordonnées pour publier vos articles et faciliter la livraison.
+            </Text>
+          </View>
+
+          {(eligibility.missingFields?.length > 0 || Object.keys(eligibility.invalidFields || {}).length > 0) && (
+            <View style={styles.missingFieldsCard}>
+              <AlertCircle size={18} color={colors.warning} />
+              <View style={styles.missingFieldsCopy}>
+                <Text style={styles.missingFieldsTitle}>Informations à compléter</Text>
+                {!!eligibility.missingFields?.length && (
+                  <Text style={styles.missingFieldsText}>{eligibility.missingFields.join(', ')}</Text>
+                )}
+                {Object.values(eligibility.invalidFields || {}).map((message, index) => (
+                  <Text key={`${index}-${message}`} style={styles.missingFieldsText}>{message}</Text>
+                ))}
+              </View>
+            </View>
+          )}
+
+          <View style={styles.profileCard}>
+            <Text style={styles.label}>Prénom *</Text>
+            <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} placeholder="Votre prénom" placeholderTextColor={colors.textMuted} autoCapitalize="words" maxLength={60} />
+
+            <Text style={styles.label}>Nom *</Text>
+            <TextInput style={styles.input} value={lastName} onChangeText={setLastName} placeholder="Votre nom" placeholderTextColor={colors.textMuted} autoCapitalize="words" maxLength={60} />
+
+            <Text style={styles.label}>Email (facultatif)</Text>
+            <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="vous@exemple.com" placeholderTextColor={colors.textMuted} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={120} />
+
+            <Text style={styles.label}>Ville de résidence *</Text>
+            <TextInput style={styles.input} value={profileCity} onChangeText={setProfileCity} placeholder="Ex. Dakar" placeholderTextColor={colors.textMuted} autoCapitalize="words" maxLength={100} />
+
+            <Text style={styles.label}>Adresse par défaut *</Text>
+            <View style={styles.addressInputWrap}>
+              <MapPin size={18} color={colors.textSecondary} />
+              <TextInput
+                style={styles.addressInput}
+                value={address}
+                onChangeText={setAddress}
+                placeholder="Quartier, rue, numéro…"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="sentences"
+                multiline
+                maxLength={200}
+              />
+            </View>
+            <Text style={styles.fieldHint}>Indiquez au moins 5 caractères pour votre adresse.</Text>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.submitButton, profileSaving && styles.btnDisabled]}
+            onPress={handleProfileSave}
+            disabled={profileSaving}
+            activeOpacity={0.85}
+          >
+            {profileSaving ? <ActivityIndicator color={colors.white} /> : <CheckCircle size={19} color={colors.white} />}
+            <Text style={styles.submitButtonText}>{profileSaving ? 'Enregistrement…' : 'Enregistrer et continuer'}</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   const handleSubmit = async () => {
     if (!title.trim() || price <= 0 || !selectedCategoryId) {
       Alert.alert('Champs requis', 'Veuillez renseigner un titre, un prix et une catégorie.');
       return;
     }
+    if (editingProduct && description.trim().length < 10) {
+      Alert.alert('Description trop courte', 'La description doit contenir au moins 10 caractères.');
+      return;
+    }
+    if (editingProduct && selectedImages.length === 0) {
+      Alert.alert('Photo obligatoire', 'Conservez ou ajoutez au moins une photo pour cette annonce.');
+      return;
+    }
 
     setLoading(true);
     try {
+      const imageUrls: string[] = [];
+      if (selectedImages.length > 0) {
+        setUploadingImages(true);
+        for (const image of selectedImages) {
+          imageUrls.push(image.asset ? await uploadService.uploadProductImage(image.asset) : image.uri);
+        }
+      }
+
+      if (editingProduct) {
+        await sellerService.updateProduct(editingProduct.id, {
+          title: title.trim(),
+          description: description.trim(),
+          price,
+          originalPrice: editingProduct.originalPrice,
+          categoryId: selectedCategoryId,
+          condition,
+          brand: brand.trim() || undefined,
+          size: size.trim() || undefined,
+          color: editingProduct.color,
+          defects: editingProduct.defects,
+          measurements: editingProduct.measurements,
+          locationCity: city,
+          images: imageUrls,
+          isDraft: editingProduct.status === 'DRAFT',
+        });
+        Alert.alert('Annonce modifiée', 'Les changements ont été enregistrés.', [
+          { text: 'Terminé', onPress: () => navigation.goBack() },
+        ]);
+        return;
+      }
+
       const created = await productService.createProduct({
         title: title.trim(),
         description: description.trim(),
@@ -74,42 +430,90 @@ export const SellScreen = ({ navigation }: any) => {
         condition,
         brand: brand.trim() || undefined,
         size: size.trim() || undefined,
-        city,
-        images: imageUrl.trim() ? [imageUrl.trim()] : undefined,
+        locationCity: city,
+        imageUrls: imageUrls.length ? imageUrls : undefined,
       });
 
       Alert.alert('Succès !', 'Votre annonce a été publiée avec succès.', [
         {
           text: 'Voir mon article',
           onPress: () => {
-            navigation.navigate('ProductDetail', { productId: created.id });
+            navigation.navigate('ProductDetail', { id: created.id });
           },
         },
       ]);
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible de créer votre annonce.');
+      const responseData = err.response?.data;
+      const validationMessages = responseData?.data && typeof responseData.data === 'object'
+        ? Object.values(responseData.data).filter((message): message is string => typeof message === 'string')
+        : [];
+      const message = validationMessages.length
+        ? validationMessages.join('\n')
+        : responseData?.message || err.message || (editingProduct
+          ? 'Impossible d’enregistrer les modifications.'
+          : 'Impossible de créer votre annonce.');
+      const trackingId = responseData?.trackingId;
+      Alert.alert(
+        'Erreur',
+        trackingId ? `${message}\n\nRéférence : ${trackingId}` : message,
+      );
     } finally {
+      setUploadingImages(false);
       setLoading(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Header title="Déposer une annonce" />
+      <Header
+        title={editingProduct ? 'Modifier l’annonce' : 'Déposer une annonce'}
+        showBack={!!editingProduct}
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         {/* Photo Box */}
-        <TouchableOpacity
-          style={styles.photoBox}
-          onPress={() =>
-            Alert.alert('Téléversement photo', 'Sélectionnez une photo depuis votre galerie via le sélecteur de média.')
-          }
-        >
-          <Camera size={28} color={colors.primary} />
-          <Text style={styles.photoText}>
-            {imageUrl ? 'Photo ajoutée avec succès ✓' : 'Ajouter des photos du vêtement'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.photoSection}>
+          <View style={styles.photoSectionHeader}>
+            <Text style={styles.photoSectionTitle}>Photos de l’article</Text>
+            <Text style={styles.photoCount}>{selectedImages.length}/{maxPhotos}</Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.photoBox, (uploadingImages || loading) && styles.btnDisabled]}
+            onPress={handlePickImages}
+            disabled={uploadingImages || loading}
+            activeOpacity={0.8}
+          >
+            {uploadingImages ? <ActivityIndicator color={colors.primary} /> : <Camera size={26} color={colors.primary} />}
+            <Text style={styles.photoText}>
+              {uploadingImages ? 'Préparation des photos…' : 'Ouvrir la galerie'}
+            </Text>
+            <Text style={styles.photoHint}>JPEG, PNG ou WebP • jusqu’à 5 photos</Text>
+          </TouchableOpacity>
+
+          {selectedImages.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoPreviewList}>
+              {selectedImages.map((image, index) => (
+                <View key={`${image.uri}-${index}`} style={styles.photoPreviewWrap}>
+                  <ImageWithFallback uri={image.uri} label={title} style={styles.photoPreview} />
+                  {index === 0 && (
+                    <View style={styles.primaryPhotoBadge}>
+                      <Text style={styles.primaryPhotoText}>Principale</Text>
+                    </View>
+                  )}
+                  <TouchableOpacity
+                    style={styles.removePhotoButton}
+                    onPress={() => handleRemoveImage(image.uri)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Retirer la photo ${index + 1}`}
+                  >
+                    <X size={15} color={colors.white} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
 
         {/* Form Fields */}
         <View style={styles.inputCard}>
@@ -191,7 +595,9 @@ export const SellScreen = ({ navigation }: any) => {
         >
           <CheckCircle size={20} color="#ffffff" />
           <Text style={styles.submitButtonText}>
-            {loading ? 'Publication...' : 'Mettre en vente avec Séquestre'}
+            {loading
+              ? (uploadingImages ? 'Envoi des photos…' : editingProduct ? 'Enregistrement…' : 'Publication…')
+              : editingProduct ? 'Enregistrer les modifications' : 'Mettre en vente avec Séquestre'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -204,6 +610,92 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 28,
+    gap: 14,
+  },
+  stateTitle: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 23,
+    textAlign: 'center',
+  },
+  retryButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: 12,
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  retryButtonText: { color: colors.primary, fontSize: 14, fontWeight: '800' },
+  onboardingContainer: { padding: 16, paddingBottom: 40 },
+  onboardingIntro: { alignItems: 'center', marginBottom: 18, paddingHorizontal: 12, paddingTop: 6 },
+  onboardingIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: 18,
+    height: 56,
+    justifyContent: 'center',
+    marginBottom: 12,
+    width: 56,
+  },
+  onboardingTitle: { color: colors.textPrimary, fontSize: 21, fontWeight: '900', textAlign: 'center' },
+  onboardingDescription: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 7,
+    textAlign: 'center',
+  },
+  missingFieldsCard: {
+    alignItems: 'flex-start',
+    backgroundColor: colors.warningLight,
+    borderColor: '#FDE68A',
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+    padding: 13,
+  },
+  missingFieldsCopy: { flex: 1 },
+  missingFieldsTitle: { color: '#92400E', fontSize: 13, fontWeight: '800', marginBottom: 3 },
+  missingFieldsText: { color: '#92400E', fontSize: 12, lineHeight: 18 },
+  profileCard: {
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 4,
+    padding: 16,
+  },
+  addressInputWrap: {
+    alignItems: 'flex-start',
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+  },
+  addressInput: {
+    color: colors.textPrimary,
+    flex: 1,
+    fontSize: 14,
+    minHeight: 42,
+    paddingBottom: 10,
+    textAlignVertical: 'top',
+  },
+  fieldHint: { color: colors.textSecondary, fontSize: 11, marginTop: 6 },
   container: {
     padding: 16,
     paddingBottom: 40,
@@ -220,10 +712,46 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 16,
   },
+  photoSection: { marginBottom: 8 },
+  photoSectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  photoSectionTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
+  photoCount: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
   photoText: {
     fontSize: 14,
     fontWeight: '600',
     color: colors.primary,
+  },
+  photoHint: { color: colors.textSecondary, fontSize: 11 },
+  photoPreviewList: { gap: 10, paddingBottom: 14, paddingTop: 2 },
+  photoPreviewWrap: { height: 88, position: 'relative', width: 88 },
+  photoPreview: { backgroundColor: colors.borderLight, borderRadius: 12, height: 88, width: 88 },
+  primaryPhotoBadge: {
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    borderRadius: 7,
+    bottom: 5,
+    left: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    position: 'absolute',
+  },
+  primaryPhotoText: { color: colors.white, fontSize: 9, fontWeight: '700' },
+  removePhotoButton: {
+    alignItems: 'center',
+    backgroundColor: colors.danger,
+    borderColor: colors.white,
+    borderRadius: 13,
+    borderWidth: 2,
+    height: 26,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: -5,
+    top: -5,
+    width: 26,
   },
   inputCard: {
     backgroundColor: colors.surface,

@@ -113,7 +113,7 @@ export const SellerFinancesTab: React.FC<SellerFinancesTabProps> = ({
               <thead className="bg-gray-50 border-b border-gray-150 text-[10px] font-black text-gray-400 uppercase tracking-wider">
                 <tr>
                   <th className="p-4">N° Transaction / Commande</th>
-                  <th className="p-4">Article</th>
+                  <th className="p-4">Article / Acheteur</th>
                   <th className="p-4">Montants (Total / Frais 1% / Net)</th>
                   <th className="p-4">Statut Paiement &amp; Séquestre</th>
                   <th className="p-4">Dates</th>
@@ -142,8 +142,11 @@ export const SellerFinancesTab: React.FC<SellerFinancesTabProps> = ({
                           <p className="text-[10px] text-gray-400 font-mono">Cmd : {t.orderNumber}</p>
                         )}
                       </td>
-                      <td className="p-4 font-bold text-gray-900 max-w-xs truncate">
-                        {t.productTitle}
+                      <td className="p-4 max-w-xs">
+                        <p className="font-bold text-gray-900 truncate">{t.productTitle}</p>
+                        {t.buyerName && (
+                          <p className="text-[10px] text-gray-400 truncate">Acheteur : {t.buyerName}</p>
+                        )}
                       </td>
                       <td className="p-4">
                         <p className="font-black text-purple-700">
