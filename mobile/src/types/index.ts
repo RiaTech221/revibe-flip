@@ -71,6 +71,8 @@ export interface Product {
   createdAt?: string;
 }
 
+export type DeliveryMode = 'HOME_DELIVERY' | 'DIRECT_HANDOVER';
+
 export type DeliveryStatus =
   | 'PENDING'
   | 'PICKED_UP'
@@ -79,21 +81,57 @@ export type DeliveryStatus =
   | 'OUT_FOR_DELIVERY'
   | 'DELIVERED';
 
+export type EscrowStatus = 'LOCKED' | 'RELEASED_TO_SELLER' | 'REFUNDED_TO_BUYER';
+
 export interface Delivery {
   id: number;
+  orderId?: number;
   trackingNumber: string;
+  mode?: DeliveryMode;
+  modeLabel?: string;
   status: DeliveryStatus;
+  statusLabel?: string;
   carrierName?: string;
+  carrierPhone?: string;
   deliveryAddress: string;
   recipientPhone: string;
   estimatedDeliveryDate?: string;
+  estimatedDelivery?: string;
   updatedAt?: string;
+}
+
+export interface Payment {
+  id: number;
+  orderId?: number;
+  paymentMethod: PaymentMethod | string;
+  paymentMethodName?: string;
+  transactionReference: string;
+  amount: number;
+  validationFee?: number;
+  status: string;
+  escrowStatus?: EscrowStatus | string;
+  escrowStatusDescription?: string;
+  payerPhoneNumber?: string;
+  paymentDate?: string;
+  escrowReleasedDate?: string;
+}
+
+export interface OrderItem {
+  id: number;
+  productId: number;
+  productTitle?: string;
+  title?: string;
+  productImageUrl?: string;
+  imageUrl?: string;
+  price: number;
 }
 
 export interface Order {
   id: number;
   orderNumber: string;
+  productId?: number;
   productTitle: string;
+  productImageUrl?: string;
   itemPrice: number;
   agreedPrice?: number;
   originalPrice?: number;
@@ -106,13 +144,21 @@ export interface Order {
   paymentMethod?: string;
   paymentStatus?: string;
   escrowStatus?: string;
+  deliveryMode?: DeliveryMode | string;
+  deliveryModeLabel?: string;
+  deliveryStatusLabel?: string;
   buyer?: User;
   seller?: User;
   product?: Product;
   delivery?: Delivery;
+  payment?: Payment;
+  items?: OrderItem[];
+  itemCount?: number;
   deliveryStatus?: DeliveryStatus;
   deliveryAddress?: string;
   deliveryCity?: string;
+  deliveryPhone?: string;
+  deliveryNotes?: string;
   createdAt: string;
 }
 
