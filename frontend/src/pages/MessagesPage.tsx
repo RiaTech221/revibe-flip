@@ -121,7 +121,7 @@ export const MessagesPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      const targetId = searchParams.get('id');
+      const targetId = searchParams.get('id') || searchParams.get('conversation');
       const convId = targetId ? parseInt(targetId, 10) : undefined;
       if (convId) setMobileShowChat(true);
       fetchConversations(convId);
@@ -329,6 +329,7 @@ export const MessagesPage: React.FC = () => {
       });
       const redirectUrl = payRes.data?.data?.redirectUrl;
       if (redirectUrl && redirectUrl.startsWith('https://')) {
+        sessionStorage.setItem('revibe_pending_payment_order_id', String(acceptedOfferToPay.orderId));
         window.location.href = redirectUrl;
         return;
       }

@@ -48,6 +48,11 @@ export const chatService = {
     return res.data?.data || [];
   },
 
+  getSellerOffers: async (): Promise<ChatOffer[]> => {
+    const res = await api.get('/chat-offers/seller');
+    return res.data?.data || [];
+  },
+
   createOffer: async (data: {
     conversationId: number;
     productId: number;
@@ -72,6 +77,11 @@ export const chatService = {
 
   rejectOffer: async (offerId: number): Promise<ChatOffer> => {
     const res = await api.post(`/chat-offers/${offerId}/decline`);
+    return res.data?.data;
+  },
+
+  cancelOffer: async (offerId: number): Promise<ChatOffer> => {
+    const res = await api.post(`/chat-offers/${offerId}/cancel`);
     return res.data?.data;
   },
 };

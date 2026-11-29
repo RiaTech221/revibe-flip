@@ -19,10 +19,13 @@ import { MessagesScreen } from '../screens/MessagesScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { colors } from '../theme/colors';
 import { Home, Search, PlusCircle, MessageCircle, User } from 'lucide-react-native';
+import { useMessaging } from '../context/MessagingContext';
 
 const Tab = createBottomTabNavigator<MainTabParamList, 'MainTabs'>();
 
 export const TabNavigator = () => {
+  const { unreadCount } = useMessaging();
+
   return (
     <Tab.Navigator
       id="MainTabs"
@@ -61,6 +64,7 @@ export const TabNavigator = () => {
         name="Vendre"
         component={SellScreen}
         options={{
+          tabBarLabel: 'Vendeur',
           tabBarIcon: ({ color, size }) => <PlusCircle size={size + 2} color={colors.secondary} />,
           tabBarLabelStyle: {
             fontSize: 11,
@@ -74,6 +78,13 @@ export const TabNavigator = () => {
         component={MessagesScreen}
         options={{
           tabBarIcon: ({ color, size }) => <MessageCircle size={size} color={color} />,
+          tabBarBadge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.primary,
+            color: colors.white,
+            fontSize: 10,
+            fontWeight: '700',
+          },
         }}
       />
       <Tab.Screen

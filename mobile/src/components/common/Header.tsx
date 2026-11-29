@@ -8,6 +8,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
+import { NotificationBellButton } from './NotificationBellButton';
 
 interface HeaderProps {
   title?: string;
@@ -16,6 +17,7 @@ interface HeaderProps {
   showSearch?: boolean;
   onSearchPress?: () => void;
   rightAction?: React.ReactNode;
+  hideNotifications?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -23,6 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   showBack = false,
   onBack,
   rightAction,
+  hideNotifications = false,
 }) => {
   return (
     <View style={styles.container}>
@@ -47,7 +50,10 @@ export const Header: React.FC<HeaderProps> = ({
         )}
       </View>
 
-      {rightAction && <View style={styles.rightContainer}>{rightAction}</View>}
+      <View style={styles.rightContainer}>
+        {rightAction}
+        {!hideNotifications && <NotificationBellButton />}
+      </View>
     </View>
   );
 };
@@ -92,6 +98,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
+    gap: 8,
     marginLeft: 8,
   },
 });

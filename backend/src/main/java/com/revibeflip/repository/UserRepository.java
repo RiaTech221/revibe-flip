@@ -17,6 +17,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByPhone(String phone);
 
+    @Query("SELECT u FROM User u WHERE REPLACE(REPLACE(REPLACE(u.phone, ' ', ''), '-', ''), '+', '') = :digits")
+    Optional<User> findByPhoneDigits(@Param("digits") String digits);
+
     Optional<User> findByEmail(String email);
 
     @Query("SELECT u FROM User u WHERE u.phone = :identifier OR u.email = :identifier")
@@ -36,6 +39,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     long countActiveAdmins();
 
     long countByRole(com.revibeflip.entity.enums.Role role);
+
+    Optional<User> findFirstByRole(com.revibeflip.entity.enums.Role role);
 
     long countByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 

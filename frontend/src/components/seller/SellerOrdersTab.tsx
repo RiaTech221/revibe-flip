@@ -1,12 +1,14 @@
-﻿/**
+/**
  * Onglet / Vue Vendeur : SellerOrdersTab
  * 
  * Module interactif pour la gestion des annonces, commandes, finances ou profil vendeur (SellerOrdersTab).
  */
 
 import React from 'react';
-import { Package, Truck, Phone, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Truck, Phone, ChevronRight } from 'lucide-react';
 import { Order } from '../../types';
+import { formatImageUrl } from '../../utils/imageUrl';
 
 interface SellerOrdersTabProps {
   orders: Order[];
@@ -46,7 +48,7 @@ export const SellerOrdersTab: React.FC<SellerOrdersTabProps> = ({
                 <div className="flex items-start gap-4 min-w-0">
                   <img
                     src={
-                      ord.productImageUrl ||
+                      formatImageUrl(ord.productImageUrl) ||
                       '/placeholder-product.svg'
                     }
                     alt=""
@@ -105,7 +107,8 @@ export const SellerOrdersTab: React.FC<SellerOrdersTabProps> = ({
                       </>
                     )}
 
-                    {ord.deliveryStatus !== 'DELIVERED' && ord.status !== 'COMPLETED' && (
+                    {ord.status === 'PAID_ESCROW_LOCKED' &&
+                      (!ord.deliveryStatus || ord.deliveryStatus === 'PENDING') && (
                       <button
                         type="button"
                         onClick={() => onMarkReadyForPickup(ord.id)}
@@ -115,6 +118,14 @@ export const SellerOrdersTab: React.FC<SellerOrdersTabProps> = ({
                         <span>Colis remis au livreur</span>
                       </button>
                     )}
+
+                    <Link
+                      to={`/orders/${ord.id}`}
+                      className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold transition-all flex items-center gap-1"
+                    >
+                      <span>Détails</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
               </div>

@@ -1,13 +1,13 @@
 /**
  * Écran Liste des Discussions (MessagesScreen) ReVibe FliP Mobile
- * 
- * Boîte de réception des messages de l'utilisateur :
- *  * - Liste des conversations actives avec aperçu du dernier message et horodatage
- *  * - Miniatures de l'article négocié et de l'interlocuteur
- *  * - Pastilles numériques indiquant le nombre de messages non lus
+ *
+ * Boîte de réception des messages de l'utilisateur alignée sur le Web :
+ *  - Liste des fils uniques par vendeur/acheteur avec aperçu du dernier message et horodatage
+ *  - Miniatures de l'article négocié et nom de l'interlocuteur
+ *  - Pastilles numériques en temps réel indiquant le nombre de messages non lus
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -19,21 +19,33 @@ import {
   SafeAreaView,
   RefreshControl,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Conversation } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { MessageCircle, Tag } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useMessaging } from '../context/MessagingContext';
 import { chatService } from '../services';
+import { formatImageUrl } from '../utils/imageUrl';
 
 export const MessagesScreen = ({ navigation }: any) => {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { lastIncomingMessageAt, refreshUnreadCount } = useMessaging();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async (silent = false) => {
+    if (!isAuthenticated) {
+      setConversations([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
     try {
+      if (!silent) setLoading(true);
       const data = await chatService.getConversations();
       setConversations(data);
     } catch (err) {
@@ -42,35 +54,69 @@ export const MessagesScreen = ({ navigation }: any) => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [isAuthenticated]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchConversations(conversations.length > 0);
+      refreshUnreadCount();
+    }, [fetchConversations, refreshUnreadCount, conversations.length])
+  );
 
   useEffect(() => {
-    fetchConversations();
-  }, []);
+    if (lastIncomingMessageAt > 0) {
+      fetchConversations(true);
+    }
+  }, [lastIncomingMessageAt, fetchConversations]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchConversations();
+    fetchConversations(true);
+    refreshUnreadCount();
   };
 
   const renderItem = ({ item }: { item: Conversation }) => {
     const hasOffer = !!item.activeOffer;
+    const otherUser =
+      item.buyer?.id && item.buyer.id === user?.id ? item.seller : item.buyer;
+    const otherUserName = otherUser?.fullName || item.otherUserName || 'Utilisateur';
+    const productTitle = item.productTitle || item.product?.title;
+    const rawThumb =
+      item.productImageUrl ||
+      item.product?.primaryImage ||
+      item.productImage ||
+      otherUser?.profilePicture ||
+      otherUser?.avatarUrl;
+    const resolvedThumb = formatImageUrl(rawThumb);
+    const preview =
+      item.lastMessagePreview ||
+      item.lastMessage ||
+      item.lastMessageContent ||
+      'Nouvelle conversation';
+    const timestamp = item.lastMessageAt || item.lastMessageTime || item.lastMessageDate;
+    const unread = item.unreadCount || 0;
 
     return (
       <TouchableOpacity
-        style={styles.conversationItem}
-        onPress={() =>
+        style={[styles.conversationItem, unread > 0 && styles.unreadConversationItem]}
+        onPress={() => {
+          if (unread > 0) {
+            setConversations((prev) =>
+              prev.map((c) => (c.id === item.id ? { ...c, unreadCount: 0 } : c))
+            );
+          }
           navigation.navigate('Chat', {
             conversationId: item.id,
-            productId: item.productId,
+            productId: item.productId || item.product?.id,
+            sellerId: item.seller?.id,
             conversation: item,
-          })
-        }
+          });
+        }}
       >
         <Image
           source={
-            item.product?.primaryImage
-              ? { uri: item.product.primaryImage }
+            resolvedThumb
+              ? { uri: resolvedThumb }
               : require('../../assets/logo.png')
           }
           style={styles.thumbnail}
@@ -79,22 +125,40 @@ export const MessagesScreen = ({ navigation }: any) => {
         <View style={styles.convDetails}>
           <View style={styles.topRow}>
             <Text style={styles.convTitle} numberOfLines={1}>
-              {item.product?.title || 'Article'}
+              {otherUserName}
             </Text>
-            <Text style={styles.convTime}>
-              {item.lastMessageTime ? new Date(item.lastMessageTime).toLocaleDateString() : ''}
-            </Text>
+            <View style={styles.topRightMeta}>
+              <Text style={styles.convTime}>
+                {timestamp ? new Date(timestamp).toLocaleDateString('fr-FR') : ''}
+              </Text>
+              {unread > 0 && (
+                <View style={styles.unreadBadge}>
+                  <Text style={styles.unreadBadgeText}>
+                    {unread > 99 ? '99+' : unread}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
 
-          <Text style={styles.lastMsg} numberOfLines={1}>
-            {item.lastMessage || 'Nouvelle conversation'}
+          {productTitle ? (
+            <Text style={styles.productLabel} numberOfLines={1}>
+              🛍️ {productTitle}
+            </Text>
+          ) : null}
+
+          <Text
+            style={[styles.lastMsg, unread > 0 && styles.lastMsgUnread]}
+            numberOfLines={1}
+          >
+            {preview}
           </Text>
 
           {hasOffer && (
             <View style={styles.offerBadge}>
               <Tag size={12} color={colors.primary} />
               <Text style={styles.offerText}>
-                Offre : {formatPrice(item.activeOffer?.offeredPrice || 0)}
+                Offre : {formatPrice(item.activeOffer?.agreedPrice ?? item.activeOffer?.offeredPrice ?? 0)}
               </Text>
             </View>
           )}
@@ -107,7 +171,23 @@ export const MessagesScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.safeArea}>
       <Header title="Discussions & Offres" />
 
-      {loading ? (
+      {!isAuthenticated ? (
+        <View style={styles.emptyContainer}>
+          <View style={styles.emptyIconCircle}>
+            <MessageCircle size={36} color={colors.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>Connectez-vous pour voir vos messages</Text>
+          <Text style={styles.emptySubtitle}>
+            Retrouvez vos discussions avec les vendeurs et suivez vos offres sous séquestre.
+          </Text>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={() => navigation.navigate('Login')}
+          >
+            <Text style={styles.loginButtonText}>Se connecter</Text>
+          </TouchableOpacity>
+        </View>
+      ) : loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
       ) : conversations.length === 0 ? (
         <View style={styles.emptyContainer}>
@@ -154,40 +234,73 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     gap: 12,
   },
+  unreadConversationItem: {
+    backgroundColor: colors.primaryLight,
+  },
   thumbnail: {
     width: 52,
     height: 52,
-    borderRadius: 8,
+    borderRadius: 10,
     backgroundColor: colors.border,
   },
   convDetails: {
     flex: 1,
+    minWidth: 0,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 2,
+    gap: 8,
+  },
+  topRightMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   convTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.textPrimary,
     flex: 1,
-    marginRight: 8,
   },
   convTime: {
     fontSize: 11,
     color: colors.textSecondary,
   },
+  unreadBadge: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.white,
+  },
+  productLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+    marginBottom: 2,
+  },
   lastMsg: {
     fontSize: 13,
     color: colors.textSecondary,
   },
+  lastMsgUnread: {
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
   offerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -210,7 +323,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -220,12 +333,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
     marginBottom: 6,
+    textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 13,
     color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  loginButton: {
+    marginTop: 18,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  loginButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
 

@@ -36,14 +36,42 @@ import { AdminReportsSection } from '../components/admin/AdminReportsSection';
 import { AdminSettingsSection } from '../components/admin/AdminSettingsSection';
 import { AdminAuditSection } from '../components/admin/AdminAuditSection';
 import { AdminContentManager } from '../components/admin/AdminContentManager';
-import { AdminTeamSection } from '../components/admin/AdminTeamSection';
 import { AdminModals } from '../components/admin/AdminModals';
 import { ConfirmModal } from '../components/common/ConfirmModal';
+import { AdminEasyDashboard } from '../components/admin/easy/AdminEasyDashboard';
+
+const ADMIN_DEV_UNLOCK_KEY = 'revibe_admin_dev_unlocked';
 
 export const AdminPage: React.FC = () => {
   const { user, isAdmin, isStaff, hasPermission, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const [isMaintainerMode, setIsMaintainerMode] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_DEV_UNLOCK_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleUnlockMaintenanceMode = () => {
+    try {
+      sessionStorage.setItem(ADMIN_DEV_UNLOCK_KEY, 'true');
+    } catch {
+      // Ignore storage access errors
+    }
+    setIsMaintainerMode(true);
+  };
+
+  const handleSwitchToSimplified = () => {
+    try {
+      sessionStorage.removeItem(ADMIN_DEV_UNLOCK_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+    setIsMaintainerMode(false);
+  };
 
   const activeTab = ((searchParams.get('tab') as AdminTabType) || 'kpi') as AdminTabType;
   const setActiveTab = (tab: AdminTabType) => {
@@ -463,7 +491,7 @@ export const AdminPage: React.FC = () => {
         } catch (e: any) {
           setAdminFeedback({
             type: 'error',
-            message: e?.response?.data?.message || "Impossible de supprimer cette annonce.",
+            message: e?.response?.data?.message || 'Impossible de supprimer cette annonce.',
           });
         }
       },
@@ -683,26 +711,24 @@ export const AdminPage: React.FC = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#f8fafc] text-gray-800 flex flex-col lg:block">
-      {/* 1. SIDEBAR ADMINISTRATEUR */}
-      <AdminSidebar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        dashboard={dashboard}
-        currentUser={user}
-        onLogout={() => {
-          logout();
-          navigate('/login', { replace: true });
-        }}
-      />
+  const handleLogout = () => {
+    try {
+      sessionStorage.removeItem(ADMIN_DEV_UNLOCK_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+    logout();
+    navigate('/login', { replace: true });
+  };
 
-      {/* 2. ZONE DE CONTENU PRINCIPAL */}
-      <div className="lg:pl-72 min-w-0">
-        <main className="p-3 sm:p-5 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
-        {adminFeedback && (
+  const showEasyDashboard = isAdmin && !isMaintainerMode;
+
+  return (
+    <>
+      {adminFeedback && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-md animate-fadeIn">
           <div
-            className={`flex items-center justify-between gap-3 p-4 rounded-2xl border text-xs font-medium ${
+            className={`flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border shadow-xl text-xs font-semibold ${
               adminFeedback.type === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -712,169 +738,211 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setAdminFeedback(null)}
-              className="px-2 py-1 rounded-lg hover:bg-black/5 font-bold cursor-pointer"
+              className="px-2 py-1 rounded-lg hover:bg-black/5 font-bold cursor-pointer shrink-0"
+              aria-label="Fermer"
             >
               ✕
             </button>
           </div>
-        )}
-        {!isAdmin && (!user?.adminPermissions || user.adminPermissions.length === 0) && (
-          <div className="bg-white rounded-3xl p-8 border border-gray-150 shadow-xs text-center space-y-3">
-            <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto" />
-            <h2 className="text-lg font-black text-gray-900">Aucune permission attribuée</h2>
-            <p className="text-xs text-gray-500 max-w-md mx-auto">
-              Votre compte collaborateur est actif, mais aucun module du Back-Office ne vous a encore été autorisé. Veuillez contacter un administrateur.
-            </p>
-          </div>
-        )}
+        </div>
+      )}
 
-        {activeTab === 'kpi' && hasPermission('DASHBOARD') && (
-          <AdminKpiSection
+      {showEasyDashboard ? (
+        <AdminEasyDashboard
+          dashboard={dashboard}
+          products={products}
+          onSetProductStatus={handleProductStatus}
+          onDeleteProduct={handleDeleteProduct}
+          orders={orders}
+          onOpenDeliveryModal={handleOpenDeliveryModal}
+          payments={payments}
+          reports={reports}
+          onOpenReportModal={handleOpenReportModal}
+          users={users}
+          onToggleSuspendUser={handleToggleSuspendUser}
+          currentUser={user}
+          isAdmin={isAdmin}
+          formatPrice={formatPrice}
+          formatDate={formatDate}
+          onUnlockMaintenanceMode={handleUnlockMaintenanceMode}
+          onRefresh={handleRefreshAll}
+          refreshing={refreshing}
+          onLogout={handleLogout}
+        />
+      ) : (
+        <div className="min-h-screen bg-[#f8fafc] text-gray-800 flex flex-col lg:block">
+          {/* 1. SIDEBAR ADMINISTRATEUR */}
+          <AdminSidebar
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
             dashboard={dashboard}
             currentUser={user}
-            refreshing={refreshing}
-            error={dashboardError}
-            onRefresh={() => fetchDashboard(period, customFrom, customTo)}
-            period={period}
-            onPeriodChange={(newP) => {
-              setPeriod(newP);
-              fetchDashboard(newP, customFrom, customTo);
-            }}
-            customFrom={customFrom}
-            customTo={customTo}
-            onCustomFromChange={setCustomFrom}
-            onCustomToChange={setCustomTo}
-            onApplyCustomDates={() => fetchDashboard('custom', customFrom, customTo)}
-            autoRefresh={autoRefresh}
-            onToggleAutoRefresh={() => setAutoRefresh(!autoRefresh)}
-            onNavigateTab={handleNavigateTab}
-            formatPrice={formatPrice}
+            onSwitchToSimplified={isAdmin ? handleSwitchToSimplified : undefined}
+            onLogout={handleLogout}
           />
-        )}
 
-        {activeTab === 'products' && hasPermission('PRODUCTS') && (
-          <AdminProductsSection
-            products={products}
-            productSearch={productSearch}
-            setProductSearch={setProductSearch}
-            productStatusFilter={productStatusFilter}
-            setProductStatusFilter={setProductStatusFilter}
-            onSetProductStatus={handleProductStatus}
-            onDeleteProduct={handleDeleteProduct}
-            formatPrice={(amt) => formatPrice(amt)}
-          />
-        )}
+          {/* 2. ZONE DE CONTENU PRINCIPAL */}
+          <div className="lg:pl-72 min-w-0">
+            <main className="p-3 sm:p-5 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
+              {!isAdmin && (!user?.adminPermissions || user.adminPermissions.length === 0) && (
+                <div className="bg-white rounded-3xl p-8 border border-gray-150 shadow-xs text-center space-y-3">
+                  <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto" />
+                  <h2 className="text-lg font-black text-gray-900">Aucune permission attribuée</h2>
+                  <p className="text-xs text-gray-500 max-w-md mx-auto">
+                    Votre compte collaborateur est actif, mais aucun module du Back-Office ne vous a encore été autorisé. Veuillez contacter un administrateur.
+                  </p>
+                </div>
+              )}
 
-        {activeTab === 'categories' && hasPermission('CATEGORIES') && (
-          <AdminCategoriesSection
-            categories={categories}
-            onOpenModal={handleOpenCategoryModal}
-            onDeleteCategory={handleDeleteCategory}
-          />
-        )}
+              {activeTab === 'kpi' && hasPermission('DASHBOARD') && (
+                <AdminKpiSection
+                  dashboard={dashboard}
+                  currentUser={user}
+                  refreshing={refreshing}
+                  error={dashboardError}
+                  onRefresh={() => fetchDashboard(period, customFrom, customTo)}
+                  period={period}
+                  onPeriodChange={(newP) => {
+                    setPeriod(newP);
+                    fetchDashboard(newP, customFrom, customTo);
+                  }}
+                  customFrom={customFrom}
+                  customTo={customTo}
+                  onCustomFromChange={setCustomFrom}
+                  onCustomToChange={setCustomTo}
+                  onApplyCustomDates={() => fetchDashboard('custom', customFrom, customTo)}
+                  autoRefresh={autoRefresh}
+                  onToggleAutoRefresh={() => setAutoRefresh(!autoRefresh)}
+                  onNavigateTab={handleNavigateTab}
+                  formatPrice={formatPrice}
+                />
+              )}
 
-        {(activeTab === 'users' || (activeTab === 'team' && isAdmin)) && hasPermission('USERS') && (
-          <AdminUsersSection
-            users={users}
-            userSearch={userSearch}
-            setUserSearch={setUserSearch}
-            userFilter={userFilter}
-            setUserFilter={setUserFilter}
-            onToggleSuspend={handleToggleSuspendUser}
-            onUpdateRole={handleUpdateUserRole}
-            onViewDetail={handleViewUserDetail}
-            initialSubTab={activeTab === 'team' ? 'collaborators' : 'marketplace'}
-          />
-        )}
+              {activeTab === 'products' && hasPermission('PRODUCTS') && (
+                <AdminProductsSection
+                  products={products}
+                  productSearch={productSearch}
+                  setProductSearch={setProductSearch}
+                  productStatusFilter={productStatusFilter}
+                  setProductStatusFilter={setProductStatusFilter}
+                  onSetProductStatus={handleProductStatus}
+                  onDeleteProduct={handleDeleteProduct}
+                  formatPrice={(amt) => formatPrice(amt)}
+                />
+              )}
 
-        {activeTab === 'orders' && hasPermission('ORDERS_PAYMENTS') && (
-          <AdminOrdersSection
-            orders={orders}
-            orderStatusFilter={orderStatusFilter}
-            setOrderStatusFilter={setOrderStatusFilter}
-            orderSearch={orderSearch}
-            setOrderSearch={setOrderSearch}
-            orderPage={orderPage}
-            orderTotalPages={orderTotalPages}
-            orderTotalElements={orderTotalElements}
-            setOrderPage={setOrderPage}
-            onOpenDeliveryModal={handleOpenDeliveryModal}
-            formatPrice={formatPrice}
-            renderPagination={renderPagination}
-          />
-        )}
+              {activeTab === 'categories' && hasPermission('CATEGORIES') && (
+                <AdminCategoriesSection
+                  categories={categories}
+                  onOpenModal={handleOpenCategoryModal}
+                  onDeleteCategory={handleDeleteCategory}
+                />
+              )}
 
-        {activeTab === 'payments' && hasPermission('ORDERS_PAYMENTS') && (
-          <AdminPaymentsSection
-            payments={payments}
-            paymentMethodFilter={paymentMethodFilter}
-            setPaymentMethodFilter={setPaymentMethodFilter}
-            paymentSearch={paymentSearch}
-            setPaymentSearch={setPaymentSearch}
-            paymentPage={paymentPage}
-            paymentTotalPages={paymentTotalPages}
-            paymentTotalElements={paymentTotalElements}
-            setPaymentPage={setPaymentPage}
-            formatPrice={formatPrice}
-            formatDate={formatDate}
-            renderPagination={renderPagination}
-          />
-        )}
+              {(activeTab === 'users' || (activeTab === 'team' && isAdmin)) && hasPermission('USERS') && (
+                <AdminUsersSection
+                  users={users}
+                  userSearch={userSearch}
+                  setUserSearch={setUserSearch}
+                  userFilter={userFilter}
+                  setUserFilter={setUserFilter}
+                  onToggleSuspend={handleToggleSuspendUser}
+                  onUpdateRole={handleUpdateUserRole}
+                  onViewDetail={handleViewUserDetail}
+                  initialSubTab={activeTab === 'team' ? 'collaborators' : 'marketplace'}
+                />
+              )}
 
-        {activeTab === 'reports' && hasPermission('REPORTS') && (
-          <AdminReportsSection
-            reports={reports}
-            reportFilter={reportFilter}
-            setReportFilter={setReportFilter}
-            reportPage={reportPage}
-            reportTotalPages={reportTotalPages}
-            reportTotalElements={reportTotalElements}
-            setReportPage={setReportPage}
-            onOpenReportModal={handleOpenReportModal}
-            renderPagination={renderPagination}
-          />
-        )}
+              {activeTab === 'orders' && hasPermission('ORDERS_PAYMENTS') && (
+                <AdminOrdersSection
+                  orders={orders}
+                  orderStatusFilter={orderStatusFilter}
+                  setOrderStatusFilter={setOrderStatusFilter}
+                  orderSearch={orderSearch}
+                  setOrderSearch={setOrderSearch}
+                  orderPage={orderPage}
+                  orderTotalPages={orderTotalPages}
+                  orderTotalElements={orderTotalElements}
+                  setOrderPage={setOrderPage}
+                  onOpenDeliveryModal={handleOpenDeliveryModal}
+                  formatPrice={formatPrice}
+                  renderPagination={renderPagination}
+                />
+              )}
 
-        {activeTab === 'audit' && isAdmin && (
-          <AdminAuditSection
-            auditLogs={auditLogs}
-            auditPage={auditPage}
-            auditTotalPages={auditTotalPages}
-            auditTotalElements={auditTotalElements}
-            setAuditPage={setAuditPage}
-            formatDate={formatDate}
-            renderPagination={renderPagination}
-          />
-        )}
+              {activeTab === 'payments' && hasPermission('ORDERS_PAYMENTS') && (
+                <AdminPaymentsSection
+                  payments={payments}
+                  paymentMethodFilter={paymentMethodFilter}
+                  setPaymentMethodFilter={setPaymentMethodFilter}
+                  paymentSearch={paymentSearch}
+                  setPaymentSearch={setPaymentSearch}
+                  paymentPage={paymentPage}
+                  paymentTotalPages={paymentTotalPages}
+                  paymentTotalElements={paymentTotalElements}
+                  setPaymentPage={setPaymentPage}
+                  formatPrice={formatPrice}
+                  formatDate={formatDate}
+                  renderPagination={renderPagination}
+                />
+              )}
 
-        {activeTab === 'settings' && isAdmin && (
-          <AdminSettingsSection
-            platformSettings={platformSettings}
-            commissionRate={commissionRate}
-            setCommissionRate={setCommissionRate}
-            validationFeeRate={validationFeeRate}
-            setValidationFeeRate={setValidationFeeRate}
-            offerValidityHours={offerValidityHours}
-            setOfferValidityHours={setOfferValidityHours}
-            reservationDurationHours={reservationDurationHours}
-            setReservationDurationHours={setReservationDurationHours}
-            platformName={platformName}
-            setPlatformName={setPlatformName}
-            currency={currency}
-            setCurrency={setCurrency}
-            supportEmail={supportEmail}
-            setSupportEmail={setSupportEmail}
-            supportPhone={supportPhone}
-            setSupportPhone={setSupportPhone}
-            settingsSavedMessage={settingsSavedMessage}
-            actionLoading={actionLoading}
-            onSaveSettings={handleSaveSettings}
-          />
-        )}
+              {activeTab === 'reports' && hasPermission('REPORTS') && (
+                <AdminReportsSection
+                  reports={reports}
+                  reportFilter={reportFilter}
+                  setReportFilter={setReportFilter}
+                  reportPage={reportPage}
+                  reportTotalPages={reportTotalPages}
+                  reportTotalElements={reportTotalElements}
+                  setReportPage={setReportPage}
+                  onOpenReportModal={handleOpenReportModal}
+                  renderPagination={renderPagination}
+                />
+              )}
 
-        {activeTab === 'content' && isAdmin && <AdminContentManager />}
-        </main>
-      </div>
+              {activeTab === 'audit' && isAdmin && (
+                <AdminAuditSection
+                  auditLogs={auditLogs}
+                  auditPage={auditPage}
+                  auditTotalPages={auditTotalPages}
+                  auditTotalElements={auditTotalElements}
+                  setAuditPage={setAuditPage}
+                  formatDate={formatDate}
+                  renderPagination={renderPagination}
+                />
+              )}
+
+              {activeTab === 'settings' && isAdmin && (
+                <AdminSettingsSection
+                  platformSettings={platformSettings}
+                  commissionRate={commissionRate}
+                  setCommissionRate={setCommissionRate}
+                  validationFeeRate={validationFeeRate}
+                  setValidationFeeRate={setValidationFeeRate}
+                  offerValidityHours={offerValidityHours}
+                  setOfferValidityHours={setOfferValidityHours}
+                  reservationDurationHours={reservationDurationHours}
+                  setReservationDurationHours={setReservationDurationHours}
+                  platformName={platformName}
+                  setPlatformName={setPlatformName}
+                  currency={currency}
+                  setCurrency={setCurrency}
+                  supportEmail={supportEmail}
+                  setSupportEmail={setSupportEmail}
+                  supportPhone={supportPhone}
+                  setSupportPhone={setSupportPhone}
+                  settingsSavedMessage={settingsSavedMessage}
+                  actionLoading={actionLoading}
+                  onSaveSettings={handleSaveSettings}
+                />
+              )}
+
+              {activeTab === 'content' && isAdmin && <AdminContentManager />}
+            </main>
+          </div>
+        </div>
+      )}
 
       {/* 3. MODALES CENTRALISÉES */}
       <AdminModals
@@ -939,6 +1007,6 @@ export const AdminPage: React.FC = () => {
           }
         }}
       />
-    </div>
+    </>
   );
 };
