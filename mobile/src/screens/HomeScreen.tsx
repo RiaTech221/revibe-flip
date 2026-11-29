@@ -87,7 +87,7 @@ export const HomeScreen = ({ navigation }: any) => {
         {/* Categories Carousel */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Catégories populaires</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Catalogue')}>
+          <TouchableOpacity onPress={() => navigation.navigate('Categories')}>
             <Text style={styles.seeAll}>Tout voir</Text>
           </TouchableOpacity>
         </View>
