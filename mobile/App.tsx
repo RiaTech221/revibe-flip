@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
 import { FavoritesProvider } from './src/context/FavoritesContext';
 import { MessagingProvider } from './src/context/MessagingContext';
+import { NotificationProvider } from './src/context/NotificationContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 /**
@@ -27,10 +28,12 @@ export default function App() {
       <AuthProvider>
         <FavoritesProvider>
           <MessagingProvider>
-            <NavigationContainer>
-              <StatusBar style="dark" />
-              <RootNavigator />
-            </NavigationContainer>
+            <NotificationProvider>
+              <NavigationContainer>
+                <StatusBar style="dark" />
+                <RootNavigator />
+              </NavigationContainer>
+            </NotificationProvider>
           </MessagingProvider>
         </FavoritesProvider>
       </AuthProvider>

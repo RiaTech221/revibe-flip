@@ -44,11 +44,37 @@ export const RegisterScreen = ({ navigation }: any) => {
   const [fullPhoneForOtp, setFullPhoneForOtp] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const handleBack = () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+    if (isOtpStep) {
+      setIsOtpStep(false);
+      return;
+    }
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Accueil' });
+    }
+  };
+
+  const showError = (title: string, msg: string) => {
+    setErrorMessage(msg);
+    setInfoMessage(null);
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, msg);
+    }
+  };
 
   const handleRegister = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
     const digits = phoneDisplay.replace(/\D/g, '');
     if (!/^7\d{8}$/.test(digits)) {
-      Alert.alert('Numéro invalide', 'Veuillez saisir un numéro sénégalais au format 7X XXX XX XX.');
+      showError('Numéro invalide', 'Veuillez saisir un numéro sénégalais au format 7X XXX XX XX.');
       return;
     }
 
@@ -62,16 +88,17 @@ export const RegisterScreen = ({ navigation }: any) => {
       setFullPhoneForOtp(fullPhone);
       setIsOtpStep(true);
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || "L'inscription a échoué.");
+      showError('Erreur', err.response?.data?.message || "L'inscription a échoué.");
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
+    setErrorMessage(null);
     const cleanOtp = otpCode.trim();
     if (cleanOtp.length < 4) {
-      Alert.alert('Code requis', 'Veuillez saisir le code OTP reçu par SMS.');
+      showError('Code requis', 'Veuillez saisir le code OTP reçu par SMS.');
       return;
     }
 
@@ -84,36 +111,42 @@ export const RegisterScreen = ({ navigation }: any) => {
       if (data?.token && data?.user) {
         login(data.token, data.user, data.refreshToken);
       }
-      navigation.navigate('MainTabs');
+      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Code OTP invalide ou expiré.');
+      showError('Erreur', err.response?.data?.message || 'Code OTP invalide ou expiré.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleSkipOtp = async () => {
+    setErrorMessage(null);
     setLoading(true);
     try {
       const data = await authService.skipOtp(fullPhoneForOtp);
       if (data?.token && data?.user) {
         login(data.token, data.user, data.refreshToken);
       }
-      navigation.navigate('MainTabs');
+      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible de passer la vérification OTP.');
+      showError('Erreur', err.response?.data?.message || 'Impossible de passer la vérification OTP.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleResend = async () => {
+    setErrorMessage(null);
     setLoading(true);
     try {
       await authService.resendOtp(fullPhoneForOtp);
-      Alert.alert('Code envoyé', 'Un nouveau code OTP a été envoyé par SMS.');
+      const msg = 'Un nouveau code OTP a été envoyé par SMS.';
+      setInfoMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Code envoyé', msg);
+      }
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible de renvoyer le code.');
+      showError('Erreur', err.response?.data?.message || 'Impossible de renvoyer le code.');
     } finally {
       setLoading(false);
     }
@@ -123,8 +156,9 @@ export const RegisterScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.safeArea}>
       <Header
         showBack
-        onBack={() => (isOtpStep ? setIsOtpStep(false) : navigation.goBack())}
+        onBack={handleBack}
         title={isOtpStep ? 'Vérification OTP' : 'Créer un compte'}
+        hideNotifications
       />
 
       <KeyboardAvoidingView
@@ -137,6 +171,16 @@ export const RegisterScreen = ({ navigation }: any) => {
           keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
         >
+        {errorMessage ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          </View>
+        ) : null}
+        {infoMessage ? (
+          <View style={styles.infoBox}>
+            <Text style={styles.infoText}>{infoMessage}</Text>
+          </View>
+        ) : null}
         {!isOtpStep ? (
           <>
             <View style={styles.header}>
@@ -394,6 +438,34 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 14,
     fontWeight: '700',
+  },
+  errorBox: {
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  infoBox: {
+    backgroundColor: colors.successLight,
+    borderColor: '#A7F3D0',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  infoText: {
+    color: '#047857',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
 

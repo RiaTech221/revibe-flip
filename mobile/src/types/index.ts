@@ -250,3 +250,28 @@ export interface Conversation {
   unreadCount?: number;
   activeOffer?: ChatOffer;
 }
+
+export type NotificationType =
+  | 'OTP'
+  | 'NEW_MESSAGE'
+  | 'NEW_OFFER'
+  | 'OFFER_ACCEPTED'
+  | 'OFFER_DECLINED'
+  | 'OFFER_EXPIRING'
+  | 'ORDER_CREATED'
+  | 'ORDER_EXPIRED'
+  | 'PAYMENT_CONFIRMED'
+  | 'DELIVERY_STATUS_CHANGED'
+  | 'ORDER_DELIVERED'
+  | 'NEW_REVIEW'
+  | 'SYSTEM';
+
+export interface AppNotification {
+  id: number;
+  title: string;
+  message: string;
+  type: NotificationType | string;
+  link?: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
