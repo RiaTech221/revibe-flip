@@ -26,6 +26,7 @@ import { ProductCard } from '../components/common/ProductCard';
 import { EscrowBadge } from '../components/common/EscrowBadge';
 import { Sparkles } from 'lucide-react-native';
 import { productService } from '../services';
+import { getCategoryIcon } from '../utils/categoryIcons';
 
 export const HomeScreen = ({ navigation }: any) => {
   const [products, setProducts] = useState<Product[]>([]);
@@ -92,15 +93,23 @@ export const HomeScreen = ({ navigation }: any) => {
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
-          {categories.map((cat) => (
-            <TouchableOpacity
-              key={cat.id}
-              style={styles.categoryCard}
-              onPress={() => navigation.navigate('Catalogue', { categoryId: cat.id })}
-            >
-              <Text style={styles.categoryName}>{cat.name}</Text>
-            </TouchableOpacity>
-          ))}
+          {categories.map((cat) => {
+            const CategoryIcon = getCategoryIcon(cat.icon);
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={styles.categoryCard}
+                onPress={() => navigation.navigate('Catalogue', { categoryId: cat.id })}
+              >
+                <View style={styles.categoryIconCircle}>
+                  <CategoryIcon size={22} color={colors.primary} />
+                </View>
+                <Text style={styles.categoryName} numberOfLines={2}>
+                  {cat.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
         {/* Feed Section */}
@@ -194,21 +203,31 @@ const styles = StyleSheet.create({
   },
   categoryList: {
     paddingHorizontal: 16,
-    gap: 10,
+    gap: 12,
+    paddingVertical: 4,
     marginBottom: 8,
   },
   categoryCard: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
+    alignItems: 'center',
+    width: 76,
+  },
+  categoryIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryLight,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
   },
   categoryName: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: 'center',
+    lineHeight: 14,
   },
   grid: {
     paddingHorizontal: 10,
