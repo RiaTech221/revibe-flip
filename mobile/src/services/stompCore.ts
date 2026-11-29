@@ -26,6 +26,12 @@ export interface StompClientOptions {
 const DEFAULT_RECONNECT_DELAY_MS = 5000;
 const DEFAULT_HEARTBEAT_MS = 10000;
 
+export function buildWsUrlFromApiBase(apiBaseUrl: string): string {
+  const base = apiBaseUrl.replace(/\/api\/?$/, '');
+  const wsBase = base.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://');
+  return `${wsBase}/ws`;
+}
+
 export function encodeStompFrame(
   command: string,
   headers: Record<string, string> = {},

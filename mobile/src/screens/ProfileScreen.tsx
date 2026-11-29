@@ -16,6 +16,7 @@ import {
   SafeAreaView,
   TouchableOpacity,
   Alert,
+  Modal,
   RefreshControl,
 } from 'react-native';
 import { colors } from '../theme/colors';
@@ -37,6 +38,8 @@ export const ProfileScreen = ({ navigation }: any) => {
   const { user, isAuthenticated, logout } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -44,18 +47,19 @@ export const ProfileScreen = ({ navigation }: any) => {
     setTimeout(() => setRefreshing(false), 500);
   };
 
+  const performLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      setShowLogoutModal(false);
+      navigation.navigate('Login');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   const handleLogout = () => {
-    Alert.alert('Déconnexion', 'Êtes-vous sûr de vouloir vous déconnecter ?', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Déconnexion',
-        style: 'destructive',
-        onPress: () => {
-          logout();
-          navigation.navigate('Login');
-        },
-      },
-    ]);
+    setShowLogoutModal(true);
   };
 
   const openSellerSpace = async () => {
@@ -162,6 +166,45 @@ export const ProfileScreen = ({ navigation }: any) => {
           />
         </View>
       </ScrollView>
+
+      <Modal
+        visible={showLogoutModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !loggingOut && setShowLogoutModal(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconCircle}>
+              <LogOut size={26} color={colors.danger} />
+            </View>
+            <Text style={styles.modalTitle}>Se déconnecter ?</Text>
+            <Text style={styles.modalSubtitle}>
+              Vous pourrez vous reconnecter à tout moment pour retrouver vos annonces, messages et commandes.
+            </Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setShowLogoutModal(false)}
+                disabled={loggingOut}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.modalCancelText}>Annuler</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalConfirmBtn, loggingOut && styles.modalBtnDisabled]}
+                onPress={performLogout}
+                disabled={loggingOut}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.modalConfirmText}>
+                  {loggingOut ? 'Déconnexion...' : 'Déconnexion'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -225,6 +268,79 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '700',
+  },
+  modalBackdrop: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: 22,
+    maxWidth: 360,
+    paddingHorizontal: 22,
+    paddingVertical: 24,
+    width: '100%',
+  },
+  modalIconCircle: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerLight,
+    borderRadius: 28,
+    height: 56,
+    justifyContent: 'center',
+    marginBottom: 14,
+    width: 56,
+  },
+  modalTitle: {
+    color: colors.textPrimary,
+    fontSize: 19,
+    fontWeight: '800',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  modalSubtitle: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 22,
+    textAlign: 'center',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  modalCancelBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    flex: 1,
+    paddingVertical: 13,
+  },
+  modalCancelText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  modalConfirmBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.danger,
+    borderRadius: 12,
+    flex: 1,
+    paddingVertical: 13,
+  },
+  modalConfirmText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  modalBtnDisabled: {
+    opacity: 0.6,
   },
 });
 

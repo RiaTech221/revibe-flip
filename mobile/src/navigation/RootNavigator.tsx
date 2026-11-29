@@ -22,29 +22,33 @@ import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { SellerSpaceScreen } from '../screens/SellerSpaceScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { SellScreen } from '../screens/SellScreen';
+import { NotificationsPanelModal } from '../components/common/NotificationsPanelModal';
 
 const Stack = createNativeStackNavigator<RootStackParamList, 'RootStack'>();
 
 export const RootNavigator = () => {
   return (
-    <Stack.Navigator
-      id="RootStack"
-      screenOptions={{
-        headerShown: false,
-        animation: 'slide_from_right',
-      }}
-    >
-      <Stack.Screen name="MainTabs" component={TabNavigator} />
-      <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
-      <Stack.Screen name="Chat" component={ChatScreen} />
-      <Stack.Screen name="Checkout" component={CheckoutScreen} />
-      <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
-      <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen name="Register" component={RegisterScreen} />
-      <Stack.Screen name="Favorites" component={FavoritesScreen} />
-      <Stack.Screen name="SellerSpace" component={SellerSpaceScreen} />
-      <Stack.Screen name="EditProduct" component={SellScreen} />
-      <Stack.Screen name="EditProfile" component={EditProfileScreen} />
-    </Stack.Navigator>
+    <>
+      <Stack.Navigator
+        id="RootStack"
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+        }}
+      >
+        <Stack.Screen name="MainTabs" component={TabNavigator} />
+        <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+        <Stack.Screen name="Chat" component={ChatScreen} />
+        <Stack.Screen name="Checkout" component={CheckoutScreen} />
+        <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen name="Favorites" component={FavoritesScreen} />
+        <Stack.Screen name="SellerSpace" component={SellerSpaceScreen} />
+        <Stack.Screen name="EditProduct" component={SellScreen} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      </Stack.Navigator>
+      <NotificationsPanelModal />
+    </>
   );
 };
