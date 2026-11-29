@@ -1,27 +1,56 @@
-/** Téléversement des photos sélectionnées dans la galerie vers l'API ReVibe. */
+/** Téléversement des photos sélectionnées dans la galerie vers l'API ReVibe (iOS, Android et Web). */
 
+import { Platform } from 'react-native';
 import api from '../api';
 import type { ImagePickerAsset } from 'expo-image-picker';
+import {
+  MAX_UPLOAD_IMAGE_BYTES,
+  getImageExtensionFromMime,
+  validateImageAssetForUpload,
+} from '../utils/uploadHelpers';
+
+export { getImageExtensionFromMime, validateImageAssetForUpload };
 
 export const uploadService = {
   uploadProductImage: async (asset: ImagePickerAsset): Promise<string> => {
-    const supportedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (asset.mimeType && !supportedTypes.includes(asset.mimeType.toLowerCase())) {
-      throw new Error('Format non pris en charge. Choisissez une image JPG, PNG ou WebP.');
-    }
-    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-      throw new Error('Chaque photo doit faire 5 Mo maximum.');
+    const validationError = validateImageAssetForUpload(asset);
+    if (validationError) {
+      throw new Error(validationError);
     }
 
+    const mimeType = asset.mimeType || 'image/jpeg';
+    const ext = getImageExtensionFromMime(mimeType);
+    const fileName = asset.fileName || `article-${Date.now()}.${ext}`;
+
     const formData = new FormData();
-    formData.append(
-      'file',
-      {
-        uri: asset.uri,
-        name: asset.fileName || `article-${Date.now()}.jpg`,
-        type: asset.mimeType || 'image/jpeg',
-      } as any,
-    );
+
+    if (Platform.OS === 'web') {
+      const webFile = (asset as any).file as File | Blob | undefined;
+      let blobToUpload: Blob;
+
+      if (webFile && typeof Blob !== 'undefined' && webFile instanceof Blob) {
+        blobToUpload = webFile;
+      } else {
+        const fetched = await fetch(asset.uri);
+        blobToUpload = await fetched.blob();
+      }
+
+      if (blobToUpload.size > MAX_UPLOAD_IMAGE_BYTES) {
+        throw new Error('Chaque photo doit faire 5 Mo maximum.');
+      }
+
+      formData.append('file', blobToUpload, fileName);
+    } else {
+      formData.append(
+        'file',
+        {
+          uri: asset.uri,
+          name: fileName,
+          type: mimeType,
+        } as any
+      );
+    }
+
     formData.append('context', 'products');
 
     const response = await api.post('/uploads', formData, {

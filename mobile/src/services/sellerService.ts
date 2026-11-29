@@ -3,7 +3,7 @@
  */
 
 import api from '../api';
-import type { Product } from '../types';
+import type { Order, Product } from '../types';
 
 export interface SellerEligibility {
   eligible: boolean;
@@ -55,6 +55,42 @@ export const sellerService = {
 
   updateProduct: async (id: number, product: SellerProductUpdate): Promise<Product> => {
     const res = await api.put(`/seller/products/${id}`, product);
+    return res.data?.data;
+  },
+
+  toggleProductStatus: async (id: number, status: 'ACTIVE' | 'INACTIVE'): Promise<Product> => {
+    const res = await api.put(`/seller/products/${id}/status`, null, {
+      params: { status },
+    });
+    return res.data?.data;
+  },
+
+  deleteProduct: async (id: number): Promise<void> => {
+    await api.delete(`/seller/products/${id}`);
+  },
+
+  getOrders: async (page = 0, size = 50): Promise<Order[]> => {
+    const res = await api.get('/seller/orders', { params: { page, size } });
+    const data = res.data?.data;
+    if (Array.isArray(data)) {
+      return data;
+    }
+    return data?.content || [];
+  },
+
+  acceptOrder: async (orderId: number): Promise<Order> => {
+    const res = await api.put(`/seller/orders/${orderId}/accept`);
+    return res.data?.data;
+  },
+
+  refuseOrder: async (orderId: number, reason?: string): Promise<Order> => {
+    const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    const res = await api.put(`/seller/orders/${orderId}/refuse${query}`);
+    return res.data?.data;
+  },
+
+  markReadyForPickup: async (orderId: number): Promise<Order> => {
+    const res = await api.put(`/seller/orders/${orderId}/ready-for-pickup`);
     return res.data?.data;
   },
 };

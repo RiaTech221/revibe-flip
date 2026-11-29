@@ -25,7 +25,12 @@ import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { Phone, Lock, Eye, EyeOff } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
-import { authService } from '../services';
+import { authService, sellerService } from '../services';
+import { TurnstileWidget, isTurnstileEnabled } from '../components/security/TurnstileWidget';
+import {
+  canSubmitWithTurnstile,
+  extractTurnstileErrorMessage,
+} from '../utils/turnstileHelpers';
 
 export const LoginScreen = ({ route, navigation }: any) => {
   const { login } = useAuth();
@@ -33,28 +38,73 @@ export const LoginScreen = ({ route, navigation }: any) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    setTurnstileReset((n) => n + 1);
+  };
+
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Accueil' });
+    }
+  };
 
   const handleLogin = async () => {
+    setErrorMessage(null);
     if (!identifier.trim() || !password) {
-      Alert.alert('Champs requis', 'Veuillez renseigner votre identifiant et mot de passe.');
+      const msg = 'Veuillez renseigner votre identifiant et mot de passe.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Champs requis', msg);
+      }
+      return;
+    }
+
+    if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
+      const msg = 'Veuillez valider la vérification anti-bot Cloudflare Turnstile avant de vous connecter.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Vérification requise', msg);
+      }
       return;
     }
 
     setLoading(true);
     try {
-      const data = await authService.login({
-        identifier: identifier.trim(),
-        password,
-      });
+      const data = await authService.login(
+        {
+          identifier: identifier.trim(),
+          password,
+        },
+        turnstileToken || undefined
+      );
 
       if (data?.token) {
         login(data.token, data.user, data.refreshToken);
-        Alert.alert('Bienvenue !', `Connecté en tant que ${data.user.fullName || data.user.phoneNumber || 'Utilisateur'}`, [
-          { text: 'Continuer', onPress: () => navigation.goBack() },
-        ]);
+
+        let eligible = true;
+        try {
+          const eligibility = await sellerService.getEligibility();
+          eligible = Boolean(eligibility?.eligible);
+        } catch {
+          // Ouvrir l'espace vendeur même si le contrôle d'éligibilité échoue
+        }
+
+        navigation.replace('SellerSpace', { eligible });
       }
     } catch (err: any) {
-      Alert.alert('Erreur de connexion', err.response?.data?.message || 'Identifiants incorrects.');
+      resetTurnstile();
+      const msg = extractTurnstileErrorMessage(err, 'Identifiants incorrects.');
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Erreur de connexion', msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -62,7 +112,7 @@ export const LoginScreen = ({ route, navigation }: any) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Header showBack onBack={() => navigation.goBack()} title="Connexion" />
+      <Header showBack onBack={handleBack} title="Connexion" hideNotifications />
 
       <KeyboardAvoidingView
         style={styles.keyboardArea}
@@ -124,10 +174,26 @@ export const LoginScreen = ({ route, navigation }: any) => {
             </View>
           </View>
 
+          {errorMessage ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{errorMessage}</Text>
+            </View>
+          ) : null}
+
+          <TurnstileWidget
+            onToken={setTurnstileToken}
+            onError={(msg) => setErrorMessage(msg)}
+            resetSignal={turnstileReset}
+          />
+
           <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
+            style={[
+              styles.button,
+              (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                styles.buttonDisabled,
+            ]}
             onPress={handleLogin}
-            disabled={loading}
+            disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
           >
             {loading ? (
               <ActivityIndicator color="#ffffff" />
@@ -232,6 +298,20 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 14,
     fontWeight: '700',
+  },
+  errorBox: {
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
 

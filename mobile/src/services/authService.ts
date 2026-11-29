@@ -9,6 +9,7 @@
 
 import api from '../api';
 import { User } from '../types';
+import { buildTurnstileConfig } from '../utils/turnstileHelpers';
 
 export interface LoginCredentials {
   identifier?: string;
@@ -37,13 +38,13 @@ export interface AuthResponse {
 }
 
 export const authService = {
-  login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
-    const res = await api.post('/auth/login', credentials);
+  login: async (credentials: LoginCredentials, turnstileToken?: string): Promise<AuthResponse> => {
+    const res = await api.post('/auth/login', credentials, buildTurnstileConfig(turnstileToken));
     return res.data?.data;
   },
 
-  register: async (payload: RegisterPayload): Promise<AuthResponse> => {
-    const res = await api.post('/auth/register', payload);
+  register: async (payload: RegisterPayload, turnstileToken?: string): Promise<AuthResponse> => {
+    const res = await api.post('/auth/register', payload, buildTurnstileConfig(turnstileToken));
     return res.data?.data;
   },
 
@@ -57,8 +58,17 @@ export const authService = {
     return res.data?.data;
   },
 
-  resendOtp: async (phone: string): Promise<void> => {
-    await api.post(`/auth/resend-otp?phone=${encodeURIComponent(phone)}`);
+  resendOtp: async (phone: string, turnstileToken?: string): Promise<void> => {
+    await api.post(
+      `/auth/resend-otp?phone=${encodeURIComponent(phone)}`,
+      undefined,
+      buildTurnstileConfig(turnstileToken)
+    );
+  },
+
+  setPassword: async (payload: { password: string; currentPassword?: string }): Promise<User> => {
+    const res = await api.post('/auth/set-password', payload);
+    return res.data?.data;
   },
 
   logout: async (refreshToken?: string | null): Promise<void> => {
