@@ -26,6 +26,11 @@ import { Header } from '../components/common/Header';
 import { Phone, Lock, Eye, EyeOff } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { authService, sellerService } from '../services';
+import { TurnstileWidget, isTurnstileEnabled } from '../components/security/TurnstileWidget';
+import {
+  canSubmitWithTurnstile,
+  extractTurnstileErrorMessage,
+} from '../utils/turnstileHelpers';
 
 export const LoginScreen = ({ route, navigation }: any) => {
   const { login } = useAuth();
@@ -34,6 +39,13 @@ export const LoginScreen = ({ route, navigation }: any) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    setTurnstileReset((n) => n + 1);
+  };
 
   const handleBack = () => {
     if (navigation.canGoBack()) {
@@ -54,12 +66,24 @@ export const LoginScreen = ({ route, navigation }: any) => {
       return;
     }
 
+    if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
+      const msg = 'Veuillez valider la vérification anti-bot Cloudflare Turnstile avant de vous connecter.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Vérification requise', msg);
+      }
+      return;
+    }
+
     setLoading(true);
     try {
-      const data = await authService.login({
-        identifier: identifier.trim(),
-        password,
-      });
+      const data = await authService.login(
+        {
+          identifier: identifier.trim(),
+          password,
+        },
+        turnstileToken || undefined
+      );
 
       if (data?.token) {
         login(data.token, data.user, data.refreshToken);
@@ -75,7 +99,8 @@ export const LoginScreen = ({ route, navigation }: any) => {
         navigation.replace('SellerSpace', { eligible });
       }
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Identifiants incorrects.';
+      resetTurnstile();
+      const msg = extractTurnstileErrorMessage(err, 'Identifiants incorrects.');
       setErrorMessage(msg);
       if (Platform.OS !== 'web') {
         Alert.alert('Erreur de connexion', msg);
@@ -155,10 +180,20 @@ export const LoginScreen = ({ route, navigation }: any) => {
             </View>
           ) : null}
 
+          <TurnstileWidget
+            onToken={setTurnstileToken}
+            onError={(msg) => setErrorMessage(msg)}
+            resetSignal={turnstileReset}
+          />
+
           <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
+            style={[
+              styles.button,
+              (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                styles.buttonDisabled,
+            ]}
             onPress={handleLogin}
-            disabled={loading}
+            disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
           >
             {loading ? (
               <ActivityIndicator color="#ffffff" />

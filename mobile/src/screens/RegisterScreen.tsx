@@ -24,6 +24,11 @@ import { Header } from '../components/common/Header';
 import { Phone, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services';
+import { TurnstileWidget, isTurnstileEnabled } from '../components/security/TurnstileWidget';
+import {
+  canSubmitWithTurnstile,
+  extractTurnstileErrorMessage,
+} from '../utils/turnstileHelpers';
 
 const formatSenegalPhone = (raw: string): string => {
   const digits = raw.replace(/\D/g, '').slice(0, 9);
@@ -46,6 +51,13 @@ export const RegisterScreen = ({ navigation }: any) => {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    setTurnstileReset((n) => n + 1);
+  };
 
   const handleBack = () => {
     setErrorMessage(null);
@@ -79,16 +91,29 @@ export const RegisterScreen = ({ navigation }: any) => {
     }
 
     const fullPhone = `+221${digits}`;
+    if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
+      showError(
+        'Vérification requise',
+        'Veuillez valider la vérification anti-bot Cloudflare Turnstile avant de continuer.'
+      );
+      return;
+    }
+
     setLoading(true);
     try {
-      await authService.register({
-        phone: fullPhone,
-        countryCode: 'SN',
-      });
+      await authService.register(
+        {
+          phone: fullPhone,
+          countryCode: 'SN',
+        },
+        turnstileToken || undefined
+      );
       setFullPhoneForOtp(fullPhone);
+      resetTurnstile();
       setIsOtpStep(true);
     } catch (err: any) {
-      showError('Erreur', err.response?.data?.message || "L'inscription a échoué.");
+      resetTurnstile();
+      showError('Erreur', extractTurnstileErrorMessage(err, "L'inscription a échoué."));
     } finally {
       setLoading(false);
     }
@@ -137,16 +162,26 @@ export const RegisterScreen = ({ navigation }: any) => {
 
   const handleResend = async () => {
     setErrorMessage(null);
+    if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
+      showError(
+        'Vérification requise',
+        'Veuillez valider la vérification anti-bot avant de demander un nouveau code OTP.'
+      );
+      return;
+    }
+
     setLoading(true);
     try {
-      await authService.resendOtp(fullPhoneForOtp);
+      await authService.resendOtp(fullPhoneForOtp, turnstileToken || undefined);
+      resetTurnstile();
       const msg = 'Un nouveau code OTP a été envoyé par SMS.';
       setInfoMessage(msg);
       if (Platform.OS !== 'web') {
         Alert.alert('Code envoyé', msg);
       }
     } catch (err: any) {
-      showError('Erreur', err.response?.data?.message || 'Impossible de renvoyer le code.');
+      resetTurnstile();
+      showError('Erreur', extractTurnstileErrorMessage(err, 'Impossible de renvoyer le code.'));
     } finally {
       setLoading(false);
     }
@@ -209,10 +244,20 @@ export const RegisterScreen = ({ navigation }: any) => {
               </View>
             </View>
 
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              onError={(msg) => setErrorMessage(msg)}
+              resetSignal={turnstileReset}
+            />
+
             <TouchableOpacity
-              style={[styles.button, loading && styles.buttonDisabled]}
+              style={[
+                styles.button,
+                (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                  styles.buttonDisabled,
+              ]}
               onPress={handleRegister}
-              disabled={loading}
+              disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
             >
               {loading ? (
                 <ActivityIndicator color="#ffffff" />
@@ -277,8 +322,26 @@ export const RegisterScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.resendWrap} onPress={handleResend} disabled={loading}>
-              <Text style={styles.footerLink}>Renvoyer le code</Text>
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              onError={(msg) => setErrorMessage(msg)}
+              resetSignal={turnstileReset}
+            />
+
+            <TouchableOpacity
+              style={styles.resendWrap}
+              onPress={handleResend}
+              disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
+            >
+              <Text
+                style={[
+                  styles.footerLink,
+                  (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                    styles.buttonDisabled,
+                ]}
+              >
+                Renvoyer le code
+              </Text>
             </TouchableOpacity>
           </>
         )}
