@@ -20,6 +20,7 @@ import {
   Alert,
   ActivityIndicator,
   Linking,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -66,6 +67,22 @@ export const SellScreen = ({ navigation, route }: any) => {
   const [selectedImages, setSelectedImages] = useState<ListingImage[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [profileFormError, setProfileFormError] = useState<string | null>(null);
+
+  const reportFormError = (title: string, message: string) => {
+    setFormError(message);
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, message);
+    }
+  };
+
+  const reportProfileError = (title: string, message: string) => {
+    setProfileFormError(message);
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, message);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -108,12 +125,15 @@ export const SellScreen = ({ navigation, route }: any) => {
       .getCategories()
       .then((cats) => {
         setCategories(cats);
-        if (cats.length > 0) setSelectedCategoryId(cats[0].id);
+        if (cats.length > 0 && !editingProduct) {
+          setSelectedCategoryId((prev) => prev ?? cats[0].id);
+        }
       })
       .catch((err) => console.warn('Error loading categories', err));
-  }, []);
+  }, [editingProduct]);
 
   useEffect(() => {
+    setFormError(null);
     if (editingProduct) {
       setTitle(editingProduct.title);
       setDescription(editingProduct.description || '');
@@ -140,36 +160,44 @@ export const SellScreen = ({ navigation, route }: any) => {
       setSize('');
       setCity(user?.city || 'Dakar');
       setCondition('VERY_GOOD');
-      setSelectedCategoryId(null);
+      setSelectedCategoryId(categories[0]?.id ?? null);
       setSelectedImages([]);
     }
-  }, [editingProduct?.id, openedFromSellerSpace, route?.params?.formSessionId, user?.city]);
+  }, [editingProduct?.id, openedFromSellerSpace, route?.params?.formSessionId, user?.city, categories]);
 
   const price = parseFloat(priceStr) || 0;
   const maxPhotos = 5;
 
   const handlePickImages = async () => {
+    setFormError(null);
     const remainingSlots = maxPhotos - selectedImages.length;
     if (remainingSlots <= 0) {
-      Alert.alert('Limite atteinte', `Vous pouvez ajouter jusqu’à ${maxPhotos} photos.`);
+      reportFormError('Limite atteinte', `Vous pouvez ajouter jusqu’à ${maxPhotos} photos.`);
       return;
     }
 
     setUploadingImages(true);
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert(
-          'Accès aux photos refusé',
-          'Autorisez ReVibe FliP à accéder à vos photos dans les réglages pour ajouter des images à votre article.',
-          permission.canAskAgain
-            ? [{ text: 'Compris', style: 'cancel' }]
-            : [
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          if (permission.canAskAgain) {
+            reportFormError(
+              'Accès aux photos refusé',
+              'Autorisez ReVibe FliP à accéder à vos photos dans les réglages pour ajouter des images à votre article.'
+            );
+          } else {
+            Alert.alert(
+              'Accès aux photos refusé',
+              'Autorisez ReVibe FliP à accéder à vos photos dans les réglages pour ajouter des images à votre article.',
+              [
                 { text: 'Annuler', style: 'cancel' },
                 { text: 'Réglages', onPress: () => Linking.openSettings() },
-              ],
-        );
-        return;
+              ]
+            );
+          }
+          return;
+        }
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -187,7 +215,7 @@ export const SellScreen = ({ navigation, route }: any) => {
         ].slice(0, maxPhotos));
       }
     } catch (err: any) {
-      Alert.alert('Erreur', err.message || 'Impossible d’ouvrir votre galerie.');
+      reportFormError('Erreur', err.message || 'Impossible d’ouvrir votre galerie.');
     } finally {
       setUploadingImages(false);
     }
@@ -198,15 +226,16 @@ export const SellScreen = ({ navigation, route }: any) => {
   };
 
   const handleProfileSave = async () => {
+    setProfileFormError(null);
     if (firstName.trim().length < 2 || lastName.trim().length < 2 || profileCity.trim().length < 2 || address.trim().length < 5) {
-      Alert.alert(
+      reportProfileError(
         'Coordonnées incomplètes',
         'Le prénom et le nom doivent contenir au moins 2 caractères, la ville au moins 2 caractères et l’adresse au moins 5 caractères.',
       );
       return;
     }
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert('Email invalide', 'Vérifiez le format de votre adresse e-mail.');
+      reportProfileError('Email invalide', 'Vérifiez le format de votre adresse e-mail.');
       return;
     }
 
@@ -244,10 +273,10 @@ export const SellScreen = ({ navigation, route }: any) => {
           ...(result.missingFields || []).map((field) => `Champ manquant : ${field}`),
           ...Object.values(result.invalidFields || {}),
         ].join('\n');
-        Alert.alert('Informations à vérifier', details || result.message || 'Votre profil doit être complété.');
+        reportProfileError('Informations à vérifier', details || result.message || 'Votre profil doit être complété.');
       }
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible d’enregistrer vos coordonnées.');
+      reportProfileError('Erreur', err.response?.data?.message || 'Impossible d’enregistrer vos coordonnées.');
     } finally {
       setProfileSaving(false);
     }
@@ -361,6 +390,13 @@ export const SellScreen = ({ navigation, route }: any) => {
             <Text style={styles.fieldHint}>Indiquez au moins 5 caractères pour votre adresse.</Text>
           </View>
 
+          {profileFormError ? (
+            <View style={styles.errorBanner}>
+              <AlertCircle size={16} color={colors.danger} />
+              <Text style={styles.errorBannerText}>{profileFormError}</Text>
+            </View>
+          ) : null}
+
           <TouchableOpacity
             style={[styles.submitButton, profileSaving && styles.btnDisabled]}
             onPress={handleProfileSave}
@@ -376,16 +412,17 @@ export const SellScreen = ({ navigation, route }: any) => {
   }
 
   const handleSubmit = async () => {
+    setFormError(null);
     if (!title.trim() || price <= 0 || !selectedCategoryId) {
-      Alert.alert('Champs requis', 'Veuillez renseigner un titre, un prix et une catégorie.');
+      reportFormError('Champs requis', 'Veuillez renseigner un titre, un prix et une catégorie.');
       return;
     }
     if (editingProduct && description.trim().length < 10) {
-      Alert.alert('Description trop courte', 'La description doit contenir au moins 10 caractères.');
+      reportFormError('Description trop courte', 'La description doit contenir au moins 10 caractères.');
       return;
     }
     if (editingProduct && selectedImages.length === 0) {
-      Alert.alert('Photo obligatoire', 'Conservez ou ajoutez au moins une photo pour cette annonce.');
+      reportFormError('Photo obligatoire', 'Conservez ou ajoutez au moins une photo pour cette annonce.');
       return;
     }
 
@@ -416,9 +453,11 @@ export const SellScreen = ({ navigation, route }: any) => {
           images: imageUrls,
           isDraft: editingProduct.status === 'DRAFT',
         });
-        Alert.alert('Annonce modifiée', 'Les changements ont été enregistrés.', [
-          { text: 'Terminé', onPress: () => navigation.goBack() },
-        ]);
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.navigate('SellerSpace', { eligible: true });
+        }
         return;
       }
 
@@ -434,14 +473,7 @@ export const SellScreen = ({ navigation, route }: any) => {
         imageUrls: imageUrls.length ? imageUrls : undefined,
       });
 
-      Alert.alert('Succès !', 'Votre annonce a été publiée avec succès.', [
-        {
-          text: 'Voir mon article',
-          onPress: () => {
-            navigation.navigate('ProductDetail', { id: created.id });
-          },
-        },
-      ]);
+      navigation.navigate('ProductDetail', { id: created.id, product: created });
     } catch (err: any) {
       const responseData = err.response?.data;
       const validationMessages = responseData?.data && typeof responseData.data === 'object'
@@ -453,7 +485,7 @@ export const SellScreen = ({ navigation, route }: any) => {
           ? 'Impossible d’enregistrer les modifications.'
           : 'Impossible de créer votre annonce.');
       const trackingId = responseData?.trackingId;
-      Alert.alert(
+      reportFormError(
         'Erreur',
         trackingId ? `${message}\n\nRéférence : ${trackingId}` : message,
       );
@@ -586,6 +618,13 @@ export const SellScreen = ({ navigation, route }: any) => {
 
         {/* Commission Calculator Subcomponent */}
         {price > 0 && <CommissionCalculatorCard price={price} />}
+
+        {formError ? (
+          <View style={styles.errorBanner}>
+            <AlertCircle size={16} color={colors.danger} />
+            <Text style={styles.errorBannerText}>{formError}</Text>
+          </View>
+        ) : null}
 
         {/* Submit Button */}
         <TouchableOpacity
@@ -806,6 +845,24 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '700',
+  },
+  errorBanner: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorBannerText: {
+    color: colors.danger,
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
 

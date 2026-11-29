@@ -2,15 +2,15 @@
  * Espace Vendeur Mobile ReVibe FliP
  *
  * Centralise la gestion vendeur sur mobile (aligné sur le site Web) :
- * - Annonces publiées et accès direct à la publication / édition
+ * - Annonces publiées : filtres par statut, création, modification, masquer/réactiver et suppression
  * - Offres directes négociées (équivalent mobile de SellerOffersTab) avec accès à la discussion
  * - Suivi des ventes et commandes vendeur (équivalent mobile de SellerOrdersTab)
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Modal,
   RefreshControl,
   SafeAreaView,
   ScrollView,
@@ -24,11 +24,15 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeCheck,
+  CheckCircle2,
+  Eye,
+  EyeOff,
   PackagePlus,
   Pencil,
   ShoppingBag,
   Store,
   Tag,
+  Trash2,
 } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { Header } from '../components/common/Header';
@@ -37,9 +41,24 @@ import { SellerOffersTab, SellerOrdersTab } from '../components/seller';
 import type { ChatOffer, Order, Product } from '../types';
 import { chatService, sellerService } from '../services';
 import { colors, formatPrice } from '../theme/colors';
-import { buildChatParamsFromOffer } from '../utils/sellerHelpers';
+import {
+  SELLER_LISTING_FILTERS,
+  SellerListingFilter,
+  buildChatParamsFromOffer,
+  canToggleProductStatus,
+  filterSellerProducts,
+  getNextProductToggleStatus,
+  getProductStatusLabel,
+} from '../utils/sellerHelpers';
 
 type SellerTab = 'listings' | 'offers' | 'orders';
+
+interface ConfirmDialogState {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<void>;
+}
 
 export const SellerSpaceScreen = ({ navigation, route }: any) => {
   const { user } = useAuth();
@@ -47,11 +66,18 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
   const initialTab: SellerTab = route.params?.initialTab || 'listings';
 
   const [activeTab, setActiveTab] = useState<SellerTab>(initialTab);
+  const [listingFilter, setListingFilter] = useState<SellerListingFilter>('ALL');
   const [products, setProducts] = useState<Product[]>([]);
   const [offers, setOffers] = useState<ChatOffer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [busyProductId, setBusyProductId] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
+    null
+  );
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const loadSellerData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -83,6 +109,11 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
     }, [loadSellerData, products.length, offers.length, orders.length])
   );
 
+  const filteredProducts = useMemo(
+    () => filterSellerProducts(products, listingFilter),
+    [products, listingFilter]
+  );
+
   const onRefresh = () => {
     setRefreshing(true);
     loadSellerData(true);
@@ -99,80 +130,139 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
     navigation.navigate('EditProduct', { product });
   };
 
+  const handleToggleProductStatus = async (product: Product) => {
+    if (!canToggleProductStatus(product)) return;
+    const nextStatus = getNextProductToggleStatus(product.status);
+    setBusyProductId(product.id);
+    setFeedback(null);
+    try {
+      const updated = await sellerService.toggleProductStatus(product.id, nextStatus);
+      setProducts((prev) =>
+        prev.map((item) =>
+          item.id === product.id ? { ...item, ...(updated || {}), status: nextStatus } : item
+        )
+      );
+      setFeedback({
+        type: 'success',
+        message:
+          nextStatus === 'ACTIVE'
+            ? `« ${product.title} » est de nouveau en vente.`
+            : `« ${product.title} » a été masquée du catalogue.`,
+      });
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message:
+          err?.response?.data?.message || "Impossible de modifier le statut de l'annonce.",
+      });
+    } finally {
+      setBusyProductId(null);
+    }
+  };
+
+  const handleRequestDeleteProduct = (product: Product) => {
+    setFeedback(null);
+    setConfirmDialog({
+      title: 'Supprimer cette annonce ?',
+      message: `Voulez-vous vraiment supprimer « ${product.title} » ? Cette action est définitive.`,
+      confirmLabel: 'Supprimer',
+      onConfirm: async () => {
+        try {
+          await sellerService.deleteProduct(product.id);
+          setProducts((prev) => prev.filter((item) => item.id !== product.id));
+          setFeedback({
+            type: 'success',
+            message: `« ${product.title} » a été supprimée.`,
+          });
+        } catch (err: any) {
+          setFeedback({
+            type: 'error',
+            message:
+              err?.response?.data?.message ||
+              "Impossible de supprimer l'annonce (une commande est peut-être liée).",
+          });
+        }
+      },
+    });
+  };
+
   const handleOpenOfferConversation = (offer: ChatOffer) => {
     navigation.navigate('Chat', buildChatParamsFromOffer(offer, user?.id));
   };
 
   const handleCancelOffer = (offerId: number) => {
-    Alert.alert(
-      'Annuler cette offre ?',
-      "L'acheteur ne pourra plus accepter cette proposition de prix.",
-      [
-        { text: 'Garder', style: 'cancel' },
-        {
-          text: 'Annuler l’offre',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await chatService.cancelOffer(offerId);
-              await loadSellerData(true);
-            } catch (err: any) {
-              Alert.alert(
-                'Erreur',
-                err?.response?.data?.message || "Impossible d'annuler cette offre."
-              );
-            }
-          },
-        },
-      ]
-    );
+    setFeedback(null);
+    setConfirmDialog({
+      title: 'Annuler cette offre ?',
+      message: "L'acheteur ne pourra plus accepter cette proposition de prix.",
+      confirmLabel: 'Annuler l’offre',
+      onConfirm: async () => {
+        try {
+          await chatService.cancelOffer(offerId);
+          setFeedback({ type: 'success', message: 'Offre annulée.' });
+          await loadSellerData(true);
+        } catch (err: any) {
+          setFeedback({
+            type: 'error',
+            message: err?.response?.data?.message || "Impossible d'annuler cette offre.",
+          });
+        }
+      },
+    });
   };
 
   const handleAcceptOrder = async (orderId: number) => {
+    setFeedback(null);
     try {
       await sellerService.acceptOrder(orderId);
-      Alert.alert('Commande acceptée', 'Vous pouvez préparer le colis pour la remise au livreur.');
+      setFeedback({
+        type: 'success',
+        message: 'Commande acceptée ! Vous pouvez préparer le colis pour la remise au livreur.',
+      });
       await loadSellerData(true);
     } catch (err: any) {
-      Alert.alert('Erreur', err?.response?.data?.message || "Impossible d'accepter la commande.");
+      setFeedback({
+        type: 'error',
+        message: err?.response?.data?.message || "Impossible d'accepter la commande.",
+      });
     }
   };
 
   const handleRefuseOrder = (orderId: number) => {
-    Alert.alert(
-      'Refuser cette commande ?',
-      "L'acheteur sera remboursé intégralement depuis le séquestre.",
-      [
-        { text: 'Retour', style: 'cancel' },
-        {
-          text: 'Refuser',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await sellerService.refuseOrder(orderId);
-              await loadSellerData(true);
-            } catch (err: any) {
-              Alert.alert(
-                'Erreur',
-                err?.response?.data?.message || 'Impossible de refuser la commande.'
-              );
-            }
-          },
-        },
-      ]
-    );
+    setFeedback(null);
+    setConfirmDialog({
+      title: 'Refuser cette commande ?',
+      message: "L'acheteur sera remboursé intégralement depuis le séquestre.",
+      confirmLabel: 'Refuser',
+      onConfirm: async () => {
+        try {
+          await sellerService.refuseOrder(orderId);
+          setFeedback({ type: 'success', message: 'Commande refusée.' });
+          await loadSellerData(true);
+        } catch (err: any) {
+          setFeedback({
+            type: 'error',
+            message: err?.response?.data?.message || 'Impossible de refuser la commande.',
+          });
+        }
+      },
+    });
   };
 
   const handleMarkReadyForPickup = async (orderId: number) => {
+    setFeedback(null);
     try {
       await sellerService.markReadyForPickup(orderId);
-      Alert.alert('Colis signalé', 'Le colis est marqué comme remis au livreur.');
+      setFeedback({
+        type: 'success',
+        message: 'Le colis est marqué comme remis au livreur.',
+      });
       await loadSellerData(true);
     } catch (err: any) {
-      Alert.alert(
-        'Erreur',
-        err?.response?.data?.message || 'Impossible de mettre à jour la livraison.'
-      );
+      setFeedback({
+        type: 'error',
+        message: err?.response?.data?.message || 'Impossible de mettre à jour la livraison.',
+      });
     }
   };
 
@@ -182,7 +272,17 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Header title="Espace Vendeur" showBack onBack={() => navigation.goBack()} />
+      <Header
+        title="Espace Vendeur"
+        showBack
+        onBack={() => {
+          if (navigation.canGoBack()) {
+            navigation.goBack();
+          } else {
+            navigation.navigate('MainTabs', { screen: 'Profil' });
+          }
+        }}
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -235,6 +335,29 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
           </TouchableOpacity>
         </View>
 
+        {feedback ? (
+          <View
+            style={[
+              styles.feedbackBanner,
+              feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError,
+            ]}
+          >
+            {feedback.type === 'success' ? (
+              <CheckCircle2 size={16} color="#047857" />
+            ) : (
+              <AlertCircle size={16} color={colors.danger} />
+            )}
+            <Text
+              style={[
+                styles.feedbackText,
+                feedback.type === 'success' ? styles.feedbackSuccessText : styles.feedbackErrorText,
+              ]}
+            >
+              {feedback.message}
+            </Text>
+          </View>
+        ) : null}
+
         {/* Barre d'onglets Espace Vendeur : Annonces / Offres / Ventes */}
         <View style={styles.tabsContainer}>
           <TouchableOpacity
@@ -284,43 +407,133 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
           {activeTab === 'listings' && (
             <>
               <Text style={styles.sectionTitle}>Mes annonces</Text>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                {SELLER_LISTING_FILTERS.map((filter) => {
+                  const selected = listingFilter === filter.id;
+                  const count =
+                    filter.id === 'ALL'
+                      ? products.length
+                      : products.filter((p) => p.status === filter.id).length;
+                  return (
+                    <TouchableOpacity
+                      key={filter.id}
+                      onPress={() => setListingFilter(filter.id)}
+                      style={[styles.filterPill, selected && styles.filterPillActive]}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.filterText, selected && styles.filterTextActive]}>
+                        {filter.label} ({count})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
               {loading ? (
                 <ActivityIndicator color={colors.primary} style={styles.listingsLoading} />
-              ) : products.length === 0 ? (
-                <Text style={styles.emptyListings}>Vos articles publiés apparaîtront ici.</Text>
+              ) : filteredProducts.length === 0 ? (
+                <Text style={styles.emptyListings}>
+                  {products.length === 0
+                    ? 'Vos articles publiés apparaîtront ici.'
+                    : 'Aucune annonce trouvée pour ce filtre.'}
+                </Text>
               ) : (
-                products.map((product) => (
-                  <View key={product.id} style={styles.productRow}>
-                    <ImageWithFallback
-                      uri={product.primaryImage || product.images?.[0]}
-                      label={product.title}
-                      style={styles.productImage}
-                    />
-                    <View style={styles.productCopy}>
-                      <Text style={styles.productTitle} numberOfLines={1}>
-                        {product.title}
-                      </Text>
-                      <Text style={styles.productPrice}>{formatPrice(product.price)}</Text>
-                      <Text style={styles.productStatus}>
-                        {product.status === 'ACTIVE'
-                          ? 'En vente'
-                          : product.status === 'SOLD'
-                          ? 'Vendu'
-                          : product.status === 'DRAFT'
-                          ? 'Brouillon'
-                          : 'Indisponible'}
-                      </Text>
+                filteredProducts.map((product) => {
+                  const isBusy = busyProductId === product.id;
+                  const toggleAllowed = canToggleProductStatus(product);
+                  const isActive = product.status === 'ACTIVE';
+
+                  return (
+                    <View key={product.id} style={styles.productCard}>
+                      <View style={styles.productRow}>
+                        <ImageWithFallback
+                          uri={product.primaryImage || product.images?.[0]}
+                          label={product.title}
+                          style={styles.productImage}
+                        />
+                        <View style={styles.productCopy}>
+                          <Text style={styles.productTitle} numberOfLines={1}>
+                            {product.title}
+                          </Text>
+                          <Text style={styles.productPrice}>{formatPrice(product.price)}</Text>
+                          <View
+                            style={[
+                              styles.statusPill,
+                              isActive
+                                ? styles.statusActivePill
+                                : product.status === 'SOLD'
+                                ? styles.statusSoldPill
+                                : styles.statusMutedPill,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.statusPillText,
+                                isActive
+                                  ? styles.statusActiveText
+                                  : product.status === 'SOLD'
+                                  ? styles.statusSoldText
+                                  : styles.statusMutedText,
+                              ]}
+                            >
+                              {getProductStatusLabel(product.status)}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+
+                      <View style={styles.productActionsRow}>
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Modifier ${product.title}`}
+                          style={styles.actionPill}
+                          onPress={() => editProduct(product)}
+                          disabled={isBusy}
+                        >
+                          <Pencil size={14} color={colors.textPrimary} />
+                          <Text style={styles.actionPillText}>Modifier</Text>
+                        </TouchableOpacity>
+
+                        {toggleAllowed && (
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={`${isActive ? 'Masquer' : 'Activer'} ${product.title}`}
+                            style={styles.togglePill}
+                            onPress={() => handleToggleProductStatus(product)}
+                            disabled={isBusy}
+                          >
+                            {isBusy ? (
+                              <ActivityIndicator size="small" color={colors.primary} />
+                            ) : isActive ? (
+                              <EyeOff size={14} color={colors.primary} />
+                            ) : (
+                              <Eye size={14} color={colors.primary} />
+                            )}
+                            <Text style={styles.togglePillText}>
+                              {isActive ? 'Masquer' : 'Activer'}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Supprimer ${product.title}`}
+                          style={styles.deletePill}
+                          onPress={() => handleRequestDeleteProduct(product)}
+                          disabled={isBusy}
+                        >
+                          <Trash2 size={14} color={colors.danger} />
+                          <Text style={styles.deletePillText}>Supprimer</Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel={`Modifier ${product.title}`}
-                      style={styles.editProductButton}
-                      onPress={() => editProduct(product)}
-                    >
-                      <Pencil size={17} color={colors.primary} />
-                    </TouchableOpacity>
-                  </View>
-                ))
+                  );
+                })
               )}
             </>
           )}
@@ -369,6 +582,50 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
           </Text>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={!!confirmDialog}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !confirmLoading && setConfirmDialog(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconCircle}>
+              <Trash2 size={24} color={colors.danger} />
+            </View>
+            <Text style={styles.modalTitle}>{confirmDialog?.title}</Text>
+            <Text style={styles.modalSubtitle}>{confirmDialog?.message}</Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setConfirmDialog(null)}
+                disabled={confirmLoading}
+              >
+                <Text style={styles.modalCancelText}>Annuler</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalConfirmBtn, confirmLoading && styles.modalBtnDisabled]}
+                disabled={confirmLoading}
+                onPress={async () => {
+                  if (!confirmDialog) return;
+                  setConfirmLoading(true);
+                  try {
+                    await confirmDialog.onConfirm();
+                  } finally {
+                    setConfirmLoading(false);
+                    setConfirmDialog(null);
+                  }
+                }}
+              >
+                <Text style={styles.modalConfirmText}>
+                  {confirmLoading ? 'Patientez...' : confirmDialog?.confirmLabel}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -447,6 +704,27 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   actionButtonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
+  feedbackBanner: {
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  feedbackSuccess: {
+    backgroundColor: colors.successLight,
+    borderColor: '#A7F3D0',
+  },
+  feedbackError: {
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+  },
+  feedbackText: { flex: 1, fontSize: 13, fontWeight: '600' },
+  feedbackSuccessText: { color: '#047857' },
+  feedbackErrorText: { color: colors.danger },
   tabsContainer: {
     backgroundColor: colors.white,
     borderColor: colors.border,
@@ -454,7 +732,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     gap: 6,
-    marginTop: 18,
+    marginTop: 16,
     padding: 5,
   },
   tabButton: {
@@ -487,6 +765,30 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginBottom: 10,
   },
+  filterRow: {
+    gap: 8,
+    paddingBottom: 12,
+  },
+  filterPill: {
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  filterPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  filterTextActive: {
+    color: colors.white,
+  },
   listingsLoading: { padding: 20 },
   emptyListings: {
     backgroundColor: colors.white,
@@ -496,30 +798,78 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     padding: 16,
   },
-  productRow: {
-    alignItems: 'center',
+  productCard: {
     backgroundColor: colors.white,
     borderColor: colors.border,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
+    gap: 10,
+    marginBottom: 10,
+    padding: 12,
+  },
+  productRow: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 9,
-    padding: 10,
   },
   productImage: { backgroundColor: colors.background, borderRadius: 10, height: 64, width: 64 },
-  productCopy: { flex: 1, minWidth: 0 },
-  productTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
-  productPrice: { color: colors.primary, fontSize: 13, fontWeight: '800', marginTop: 3 },
-  productStatus: { color: colors.textSecondary, fontSize: 11, marginTop: 2 },
-  editProductButton: {
+  productCopy: { flex: 1, minWidth: 0, gap: 4 },
+  productTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
+  productPrice: { color: colors.primary, fontSize: 13, fontWeight: '800' },
+  statusPill: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  statusActivePill: { backgroundColor: colors.successLight },
+  statusSoldPill: { backgroundColor: colors.primaryLight },
+  statusMutedPill: { backgroundColor: '#F1F5F9' },
+  statusPillText: { fontSize: 11, fontWeight: '700' },
+  statusActiveText: { color: '#047857' },
+  statusSoldText: { color: colors.primary },
+  statusMutedText: { color: colors.textSecondary },
+  productActionsRow: {
+    borderTopColor: colors.borderLight,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingTop: 10,
+  },
+  actionPill: {
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  actionPillText: { color: colors.textPrimary, fontSize: 12, fontWeight: '700' },
+  togglePill: {
     alignItems: 'center',
     backgroundColor: colors.primaryLight,
     borderRadius: 10,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
+  togglePillText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  deletePill: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerLight,
+    borderRadius: 10,
+    flexDirection: 'row',
+    gap: 5,
+    marginLeft: 'auto',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  deletePillText: { color: colors.danger, fontSize: 12, fontWeight: '700' },
   editProfileButton: {
     alignItems: 'center',
     backgroundColor: colors.white,
@@ -541,6 +891,69 @@ const styles = StyleSheet.create({
   },
   tipTitle: { color: colors.primaryDark, fontSize: 14, fontWeight: '800' },
   tipText: { color: colors.primaryDark, fontSize: 13, lineHeight: 19, marginTop: 5 },
+  modalBackdrop: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: 22,
+    maxWidth: 360,
+    paddingHorizontal: 22,
+    paddingVertical: 24,
+    width: '100%',
+  },
+  modalIconCircle: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerLight,
+    borderRadius: 28,
+    height: 54,
+    justifyContent: 'center',
+    marginBottom: 14,
+    width: 54,
+  },
+  modalTitle: {
+    color: colors.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  modalSubtitle: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  modalCancelBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    flex: 1,
+    paddingVertical: 12,
+  },
+  modalCancelText: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+  modalConfirmBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.danger,
+    borderRadius: 12,
+    flex: 1,
+    paddingVertical: 12,
+  },
+  modalConfirmText: { color: colors.white, fontSize: 14, fontWeight: '700' },
+  modalBtnDisabled: { opacity: 0.6 },
 });
 
 export default SellerSpaceScreen;
