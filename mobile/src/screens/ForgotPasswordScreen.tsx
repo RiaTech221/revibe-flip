@@ -1,9 +1,10 @@
 /**
  * Écran de Réinitialisation de Mot de Passe (ForgotPasswordScreen) ReVibe FliP Mobile
  *
- * Flux en 2 étapes aligné avec le backend :
+ * Flux en 3 étapes aligné avec le backend et le web :
  *  1. Saisie du numéro de téléphone et envoi du code OTP SMS (/auth/forgot-password)
- *  2. Saisie du code OTP + nouveau mot de passe (/auth/reset-password)
+ *  2. Saisie du code OTP (/auth/verify-reset-otp) ou bouton Passer avant l'accès au nouveau mot de passe
+ *  3. Saisie du nouveau mot de passe (/auth/reset-password ou /auth/skip-reset-otp)
  */
 
 import React, { useState } from 'react';
@@ -39,9 +40,10 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
   const initialIdentifier: string = route?.params?.initialIdentifier || '';
   const initialPhone = initialIdentifier.includes('@') ? '' : initialIdentifier;
 
-  const [step, setStep] = useState<'request' | 'reset'>('request');
+  const [step, setStep] = useState<'request' | 'otp' | 'password'>('request');
   const [phone, setPhone] = useState(initialPhone);
   const [otpCode, setOtpCode] = useState('');
+  const [skippedOtp, setSkippedOtp] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -58,7 +60,9 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
     try {
       const msg = await authService.forgotPassword(normalized);
       setPhone(normalized);
-      setStep('reset');
+      setOtpCode('');
+      setSkippedOtp(false);
+      setStep('otp');
       Alert.alert(
         'Code envoyé',
         msg || 'Si ce numéro est associé à un compte, un code de réinitialisation a été envoyé par SMS.'
@@ -73,14 +77,33 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleResetPassword = async () => {
+  const handleVerifyOtp = async () => {
     const normalized = normalizePhone(phone.trim());
     const cleanOtp = otpCode.trim();
-
-    if (cleanOtp.length < 4) {
-      Alert.alert('Code requis', 'Veuillez saisir le code OTP reçu par SMS.');
+    if (cleanOtp.length < 6) {
+      Alert.alert('Code requis', 'Veuillez saisir le code OTP à 6 chiffres reçu par SMS, ou appuyez sur Passer.');
       return;
     }
+
+    setLoading(true);
+    try {
+      await authService.verifyResetOtp({ phone: normalized, otpCode: cleanOtp });
+      setSkippedOtp(false);
+      setStep('password');
+    } catch (err: any) {
+      Alert.alert('Erreur', err.response?.data?.message || 'Code OTP invalide ou expiré.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSkipOtp = () => {
+    setSkippedOtp(true);
+    setStep('password');
+  };
+
+  const handleSaveNewPassword = async () => {
+    const normalized = normalizePhone(phone.trim());
     if (!PASSWORD_REGEX.test(newPassword)) {
       Alert.alert(
         'Mot de passe invalide',
@@ -95,11 +118,15 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
 
     setLoading(true);
     try {
-      await authService.resetPassword({
-        phone: normalized,
-        otpCode: cleanOtp,
-        newPassword,
-      });
+      if (skippedOtp) {
+        await authService.skipResetOtp({ phone: normalized, newPassword });
+      } else {
+        await authService.resetPassword({
+          phone: normalized,
+          otpCode: otpCode.trim(),
+          newPassword,
+        });
+      }
       Alert.alert(
         'Mot de passe réinitialisé',
         'Votre nouveau mot de passe a été enregistré. Vous pouvez maintenant vous connecter.',
@@ -113,18 +140,24 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
     } catch (err: any) {
       Alert.alert(
         'Erreur',
-        err.response?.data?.message || 'Code OTP invalide ou expiré.'
+        err.response?.data?.message || 'Impossible de réinitialiser le mot de passe.'
       );
     } finally {
       setLoading(false);
     }
   };
 
+  const handleBack = () => {
+    if (step === 'password') setStep('otp');
+    else if (step === 'otp') setStep('request');
+    else navigation.goBack();
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header
         showBack
-        onBack={() => (step === 'reset' ? setStep('request') : navigation.goBack())}
+        onBack={handleBack}
         title="Mot de passe oublié"
       />
 
@@ -140,16 +173,22 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
         >
           <View style={styles.header}>
             <Text style={styles.title}>
-              {step === 'request' ? 'Récupérer votre accès' : 'Nouveau mot de passe'}
+              {step === 'request'
+                ? 'Récupérer votre accès'
+                : step === 'otp'
+                ? 'Vérification OTP'
+                : 'Nouveau mot de passe'}
             </Text>
             <Text style={styles.subtitle}>
               {step === 'request'
                 ? 'Entrez votre numéro de téléphone pour recevoir un code de réinitialisation par SMS (valable 10 minutes).'
-                : `Saisissez le code reçu au ${phone} puis choisissez votre nouveau mot de passe.`}
+                : step === 'otp'
+                ? `Saisissez le code reçu au ${phone} ou appuyez sur Passer pour continuer.`
+                : 'Choisissez un nouveau mot de passe sécurisé pour votre compte.'}
             </Text>
           </View>
 
-          {step === 'request' ? (
+          {step === 'request' && (
             <>
               <View style={styles.formGroup}>
                 <Text style={styles.label}>Numéro de téléphone</Text>
@@ -179,7 +218,9 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
                 )}
               </TouchableOpacity>
             </>
-          ) : (
+          )}
+
+          {step === 'otp' && (
             <>
               <View style={styles.formGroup}>
                 <Text style={styles.label}>Code OTP reçu par SMS</Text>
@@ -197,6 +238,39 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
                 </View>
               </View>
 
+              <View style={styles.actionsRow}>
+                <TouchableOpacity
+                  style={[styles.skipButton, loading && styles.buttonDisabled]}
+                  onPress={handleSkipOtp}
+                  disabled={loading}
+                >
+                  <Text style={styles.skipButtonText}>Passer</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.button, styles.flexButton, loading && styles.buttonDisabled]}
+                  onPress={handleVerifyOtp}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <Text style={styles.buttonText}>Valider le code</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.resendBtn}
+                onPress={handleRequestOtp}
+                disabled={loading}
+              >
+                <Text style={styles.resendText}>Renvoyer un code par SMS</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {step === 'password' && (
+            <>
               <View style={styles.formGroup}>
                 <Text style={styles.label}>Nouveau mot de passe</Text>
                 <View style={styles.inputWrap}>
@@ -239,7 +313,7 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
 
               <TouchableOpacity
                 style={[styles.button, loading && styles.buttonDisabled]}
-                onPress={handleResetPassword}
+                onPress={handleSaveNewPassword}
                 disabled={loading}
               >
                 {loading ? (
@@ -247,14 +321,6 @@ export const ForgotPasswordScreen = ({ route, navigation }: any) => {
                 ) : (
                   <Text style={styles.buttonText}>Réinitialiser le mot de passe</Text>
                 )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.resendBtn}
-                onPress={handleRequestOtp}
-                disabled={loading}
-              >
-                <Text style={styles.resendText}>Renvoyer un code par SMS</Text>
               </TouchableOpacity>
             </>
           )}
@@ -337,6 +403,30 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '800',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  flexButton: {
+    flex: 1,
+    marginTop: 0,
+  },
+  skipButton: {
+    flex: 1,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipButtonText: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '700',
   },
   resendBtn: {
     marginTop: 16,

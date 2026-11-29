@@ -119,7 +119,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (normalized.startsWith("/api/auth/login")
                 || normalized.startsWith("/api/auth/register")
                 || normalized.startsWith("/api/auth/forgot-password")
+                || normalized.startsWith("/api/auth/verify-reset-otp")
                 || normalized.startsWith("/api/auth/reset-password")
+                || normalized.startsWith("/api/auth/skip-reset-otp")
                 || normalized.startsWith("/api/auth/resend-otp")
                 || normalized.startsWith("/api/auth/verify-otp")
                 || normalized.startsWith("/api/auth/skip-otp")) {

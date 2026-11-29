@@ -16,9 +16,10 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
   onSuccess,
   onBackToLogin,
 }) => {
-  const [step, setStep] = useState<'request' | 'reset'>('request');
+  const [step, setStep] = useState<'request' | 'otp' | 'password'>('request');
   const [phone, setPhone] = useState(initialPhone);
   const [otpCode, setOtpCode] = useState('');
+  const [skippedOtp, setSkippedOtp] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -48,11 +49,13 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
     setLoading(true);
     try {
       const res = await authApi.forgotPassword(cleaned, turnstileToken || undefined);
+      setOtpCode('');
+      setSkippedOtp(false);
       setInfoMessage(
         res.data?.message ||
           'Si ce numéro est associé à un compte, un code de réinitialisation a été envoyé par SMS.'
       );
-      setStep('reset');
+      setStep('otp');
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
@@ -63,14 +66,44 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (otpCode.trim().length < 4) {
-      setError('Veuillez saisir le code OTP reçu par SMS.');
+    if (otpCode.trim().length < 6) {
+      setError('Veuillez saisir le code OTP à 6 chiffres reçu par SMS, ou cliquez sur « Passer ».');
       return;
     }
+
+    setLoading(true);
+    try {
+      await authApi.verifyResetOtp({
+        phone: phone.trim(),
+        otpCode: otpCode.trim(),
+      });
+      setSkippedOtp(false);
+      setInfoMessage('Code OTP validé. Définissez votre nouveau mot de passe.');
+      setStep('password');
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message || 'Code OTP invalide ou expiré. Veuillez réessayer.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSkipOtp = () => {
+    setError(null);
+    setSkippedOtp(true);
+    setInfoMessage('Vérification SMS contournée (mode test). Définissez votre nouveau mot de passe.');
+    setStep('password');
+  };
+
+  const handleSaveNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
     if (!PASSWORD_REGEX.test(newPassword)) {
       setError(
         'Le mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.'
@@ -84,15 +117,22 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
 
     setLoading(true);
     try {
-      await authApi.resetPassword({
-        phone: phone.trim(),
-        otpCode: otpCode.trim(),
-        newPassword,
-      });
+      if (skippedOtp) {
+        await authApi.skipResetOtp({
+          phone: phone.trim(),
+          newPassword,
+        });
+      } else {
+        await authApi.resetPassword({
+          phone: phone.trim(),
+          otpCode: otpCode.trim(),
+          newPassword,
+        });
+      }
       onSuccess(phone.trim());
     } catch (err: any) {
       setError(
-        err.response?.data?.message || 'Code OTP invalide ou expiré. Veuillez réessayer.'
+        err.response?.data?.message || 'Impossible de réinitialiser le mot de passe. Veuillez réessayer.'
       );
     } finally {
       setLoading(false);
@@ -117,14 +157,14 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
         </div>
       )}
 
-      {infoMessage && step === 'reset' && (
+      {infoMessage && step !== 'request' && (
         <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-semibold flex items-start gap-2 animate-fadeIn">
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{infoMessage}</span>
         </div>
       )}
 
-      {step === 'request' ? (
+      {step === 'request' && (
         <form onSubmit={handleRequestOtp} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -156,8 +196,10 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
             {loading ? 'Envoi en cours...' : 'Envoyer le code par SMS'}
           </button>
         </form>
-      ) : (
-        <form onSubmit={handleResetPassword} className="space-y-4">
+      )}
+
+      {step === 'otp' && (
+        <form onSubmit={handleVerifyOtp} className="space-y-4">
           <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
             <span className="font-semibold truncate">{phone}</span>
             <button
@@ -181,14 +223,55 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
               <input
                 type="text"
                 inputMode="numeric"
-                required
+                autoComplete="one-time-code"
+                name="otp_reset_code"
                 maxLength={6}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="Ex: 123456"
+                placeholder="123456"
                 className="w-full h-11 pl-10 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition-all font-bold tracking-widest"
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={handleSkipOtp}
+              disabled={loading}
+              className="w-full h-11 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Passer
+            </button>
+            <button
+              type="submit"
+              disabled={loading || otpCode.trim().length < 6}
+              className="w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+            >
+              {loading ? 'Vérification...' : 'Valider le code'}
+            </button>
+          </div>
+
+          <p className="text-[11px] text-slate-500 text-center">
+            En attente d&apos;activation SMS ? Cliquez sur <strong>Passer</strong> pour accéder au changement de mot de passe.
+          </p>
+        </form>
+      )}
+
+      {step === 'password' && (
+        <form onSubmit={handleSaveNewPassword} className="space-y-4">
+          <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+            <span className="font-semibold truncate">{phone}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setStep('otp');
+              }}
+              className="text-purple-700 hover:text-purple-800 font-bold shrink-0 ml-2 cursor-pointer"
+            >
+              Retour OTP
+            </button>
           </div>
 
           <div>
@@ -200,6 +283,7 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Min. 8 car., 1 maj., 1 min., 1 chiffre"
@@ -225,6 +309,7 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
