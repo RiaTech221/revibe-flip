@@ -21,9 +21,17 @@ import {
 } from 'react-native';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
-import { Phone, ShieldCheck } from 'lucide-react-native';
+import { CheckCircle2, Eye, EyeOff, Lock, Phone, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services';
+import { TurnstileWidget, isTurnstileEnabled } from '../components/security/TurnstileWidget';
+import {
+  canSubmitWithTurnstile,
+  extractTurnstileErrorMessage,
+} from '../utils/turnstileHelpers';
+import { validateNewPassword } from '../utils/passwordHelpers';
+
+type RegisterStep = 'phone' | 'otp' | 'password';
 
 const formatSenegalPhone = (raw: string): string => {
   const digits = raw.replace(/\D/g, '').slice(0, 9);
@@ -38,40 +46,96 @@ const formatSenegalPhone = (raw: string): string => {
 };
 
 export const RegisterScreen = ({ navigation }: any) => {
-  const { login } = useAuth();
+  const { login, token: currentToken } = useAuth();
   const [phoneDisplay, setPhoneDisplay] = useState('');
-  const [isOtpStep, setIsOtpStep] = useState(false);
+  const [step, setStep] = useState<RegisterStep>('phone');
   const [fullPhoneForOtp, setFullPhoneForOtp] = useState('');
   const [otpCode, setOtpCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    setTurnstileReset((n) => n + 1);
+  };
+
+  const handleBack = () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+    if (step === 'otp') {
+      setStep('phone');
+      return;
+    }
+    if (step === 'password') {
+      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+      return;
+    }
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Accueil' });
+    }
+  };
+
+  const showError = (title: string, msg: string) => {
+    setErrorMessage(msg);
+    setInfoMessage(null);
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, msg);
+    }
+  };
 
   const handleRegister = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
     const digits = phoneDisplay.replace(/\D/g, '');
     if (!/^7\d{8}$/.test(digits)) {
-      Alert.alert('Numéro invalide', 'Veuillez saisir un numéro sénégalais au format 7X XXX XX XX.');
+      showError('Numéro invalide', 'Veuillez saisir un numéro sénégalais au format 7X XXX XX XX.');
       return;
     }
 
     const fullPhone = `+221${digits}`;
+    if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
+      showError(
+        'Vérification requise',
+        'Veuillez valider la vérification anti-bot Cloudflare Turnstile avant de continuer.'
+      );
+      return;
+    }
+
     setLoading(true);
     try {
-      await authService.register({
-        phone: fullPhone,
-        countryCode: 'SN',
-      });
+      await authService.register(
+        {
+          phone: fullPhone,
+          countryCode: 'SN',
+        },
+        turnstileToken || undefined
+      );
       setFullPhoneForOtp(fullPhone);
-      setIsOtpStep(true);
+      resetTurnstile();
+      setStep('otp');
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || "L'inscription a échoué.");
+      resetTurnstile();
+      showError('Erreur', extractTurnstileErrorMessage(err, "L'inscription a échoué."));
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
     const cleanOtp = otpCode.trim();
     if (cleanOtp.length < 4) {
-      Alert.alert('Code requis', 'Veuillez saisir le code OTP reçu par SMS.');
+      showError('Code requis', 'Veuillez saisir le code OTP reçu par SMS.');
       return;
     }
 
@@ -83,48 +147,108 @@ export const RegisterScreen = ({ navigation }: any) => {
       });
       if (data?.token && data?.user) {
         login(data.token, data.user, data.refreshToken);
+        setSessionToken(data.token);
       }
-      navigation.navigate('MainTabs');
+      setStep('password');
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Code OTP invalide ou expiré.');
+      showError('Erreur', err.response?.data?.message || 'Code OTP invalide ou expiré.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleSkipOtp = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
     setLoading(true);
     try {
       const data = await authService.skipOtp(fullPhoneForOtp);
       if (data?.token && data?.user) {
         login(data.token, data.user, data.refreshToken);
+        setSessionToken(data.token);
       }
-      navigation.navigate('MainTabs');
+      setStep('password');
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible de passer la vérification OTP.');
+      showError('Erreur', err.response?.data?.message || 'Impossible de passer la vérification OTP.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleResend = async () => {
+  const handleSetPassword = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    const validationError = validateNewPassword(password, confirmPassword);
+    if (validationError) {
+      showError('Mot de passe invalide', validationError);
+      return;
+    }
+
     setLoading(true);
     try {
-      await authService.resendOtp(fullPhoneForOtp);
-      Alert.alert('Code envoyé', 'Un nouveau code OTP a été envoyé par SMS.');
+      const updatedUser = await authService.setPassword({ password });
+      const activeToken = sessionToken || currentToken;
+      if (activeToken && updatedUser) {
+        // Le backend révoque les anciens refresh tokens lors de setPassword
+        login(activeToken, updatedUser, null);
+      }
+      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible de renvoyer le code.');
+      showError(
+        'Erreur',
+        err.response?.data?.message || "Erreur lors de l'enregistrement du mot de passe."
+      );
     } finally {
       setLoading(false);
     }
   };
+
+  const handleSkipPassword = () => {
+    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+  };
+
+  const handleResend = async () => {
+    setErrorMessage(null);
+    if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
+      showError(
+        'Vérification requise',
+        'Veuillez valider la vérification anti-bot avant de demander un nouveau code OTP.'
+      );
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authService.resendOtp(fullPhoneForOtp, turnstileToken || undefined);
+      resetTurnstile();
+      const msg = 'Un nouveau code OTP a été envoyé par SMS.';
+      setInfoMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Code envoyé', msg);
+      }
+    } catch (err: any) {
+      resetTurnstile();
+      showError('Erreur', extractTurnstileErrorMessage(err, 'Impossible de renvoyer le code.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const headerTitle =
+    step === 'phone'
+      ? 'Créer un compte'
+      : step === 'otp'
+      ? 'Vérification OTP'
+      : 'Créer un mot de passe';
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header
         showBack
-        onBack={() => (isOtpStep ? setIsOtpStep(false) : navigation.goBack())}
-        title={isOtpStep ? 'Vérification OTP' : 'Créer un compte'}
+        onBack={handleBack}
+        title={headerTitle}
+        hideNotifications
       />
 
       <KeyboardAvoidingView
@@ -137,7 +261,25 @@ export const RegisterScreen = ({ navigation }: any) => {
           keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
         >
-        {!isOtpStep ? (
+        <View style={styles.stepIndicatorRow}>
+          <View style={[styles.stepDot, step === 'phone' && styles.stepDotActive]} />
+          <View style={[styles.stepDot, step === 'otp' && styles.stepDotActive]} />
+          <View style={[styles.stepDot, step === 'password' && styles.stepDotActive]} />
+          <Text style={styles.stepLabel}>
+            Étape {step === 'phone' ? '1' : step === 'otp' ? '2' : '3'} / 3
+          </Text>
+        </View>
+        {errorMessage ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          </View>
+        ) : null}
+        {infoMessage ? (
+          <View style={styles.infoBox}>
+            <Text style={styles.infoText}>{infoMessage}</Text>
+          </View>
+        ) : null}
+        {step === 'phone' ? (
           <>
             <View style={styles.header}>
               <Text style={styles.title}>Rejoignez la communauté</Text>
@@ -165,10 +307,20 @@ export const RegisterScreen = ({ navigation }: any) => {
               </View>
             </View>
 
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              onError={(msg) => setErrorMessage(msg)}
+              resetSignal={turnstileReset}
+            />
+
             <TouchableOpacity
-              style={[styles.button, loading && styles.buttonDisabled]}
+              style={[
+                styles.button,
+                (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                  styles.buttonDisabled,
+              ]}
               onPress={handleRegister}
-              disabled={loading}
+              disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
             >
               {loading ? (
                 <ActivityIndicator color="#ffffff" />
@@ -184,7 +336,7 @@ export const RegisterScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             </View>
           </>
-        ) : (
+        ) : step === 'otp' ? (
           <>
             <View style={styles.header}>
               <View style={styles.otpIconWrap}>
@@ -233,8 +385,103 @@ export const RegisterScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.resendWrap} onPress={handleResend} disabled={loading}>
-              <Text style={styles.footerLink}>Renvoyer le code</Text>
+            <TurnstileWidget
+              onToken={setTurnstileToken}
+              onError={(msg) => setErrorMessage(msg)}
+              resetSignal={turnstileReset}
+            />
+
+            <TouchableOpacity
+              style={styles.resendWrap}
+              onPress={handleResend}
+              disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
+            >
+              <Text
+                style={[
+                  styles.footerLink,
+                  (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                    styles.buttonDisabled,
+                ]}
+              >
+                Renvoyer le code
+              </Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <View style={styles.header}>
+              <View style={styles.verifiedBadge}>
+                <CheckCircle2 size={15} color="#047857" />
+                <Text style={styles.verifiedBadgeText}>Numéro vérifié !</Text>
+              </View>
+              <Text style={styles.title}>Créer votre mot de passe</Text>
+              <Text style={styles.subtitle}>
+                Définissez un mot de passe pour vous reconnecter facilement avec votre numéro ({fullPhoneForOtp}).
+              </Text>
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Nouveau mot de passe *</Text>
+              <View style={styles.inputWrap}>
+                <Lock size={18} color={colors.textSecondary} style={styles.passwordIcon} />
+                <TextInput
+                  style={styles.input}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Min. 8 car. (majuscule, minuscule, chiffre)"
+                  placeholderTextColor={colors.textSecondary}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  hitSlop={10}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={20} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Confirmer le mot de passe *</Text>
+              <View style={styles.inputWrap}>
+                <Lock size={18} color={colors.textSecondary} style={styles.passwordIcon} />
+                <TextInput
+                  style={styles.input}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder="Retapez votre mot de passe"
+                  placeholderTextColor={colors.textSecondary}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.button, loading && styles.buttonDisabled]}
+              onPress={handleSetPassword}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <Text style={styles.buttonText}>Enregistrer et accéder à la marketplace</Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.skipPasswordButton}
+              onPress={handleSkipPassword}
+              disabled={loading}
+            >
+              <Text style={styles.skipButtonText}>Passer pour le moment</Text>
             </TouchableOpacity>
           </>
         )}
@@ -394,6 +641,84 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 14,
     fontWeight: '700',
+  },
+  errorBox: {
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  infoBox: {
+    backgroundColor: colors.successLight,
+    borderColor: '#A7F3D0',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  infoText: {
+    color: '#047857',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  stepIndicatorRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 16,
+  },
+  stepDot: {
+    backgroundColor: colors.border,
+    borderRadius: 4,
+    height: 6,
+    width: 18,
+  },
+  stepDotActive: {
+    backgroundColor: colors.primary,
+    width: 28,
+  },
+  stepLabel: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginLeft: 6,
+  },
+  verifiedBadge: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.successLight,
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  verifiedBadgeText: {
+    color: '#047857',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  passwordIcon: {
+    marginRight: 10,
+  },
+  skipPasswordButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
+    paddingVertical: 14,
   },
 });
 

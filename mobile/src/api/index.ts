@@ -33,6 +33,8 @@ export const setAuthToken = (token: string | null) => {
   authToken = token;
 };
 
+export const getAuthToken = (): string | null => authToken;
+
 export const setRefreshToken = (token: string | null) => {
   refreshTokenValue = token;
 };

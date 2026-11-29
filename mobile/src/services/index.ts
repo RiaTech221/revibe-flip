@@ -11,3 +11,4 @@ export * from './chatService';
 export * from './paymentService';
 export * from './sellerService';
 export * from './uploadService';
+export * from './notificationService';

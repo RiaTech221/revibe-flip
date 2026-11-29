@@ -21,6 +21,7 @@ export interface User {
   address?: string;
   isSuspended?: boolean;
   avatarUrl?: string;
+  profilePicture?: string;
 }
 
 export interface Category {
@@ -47,7 +48,7 @@ export interface Product {
   description: string;
   price: number;
   originalPrice?: number;
-  status: 'ACTIVE' | 'INACTIVE' | 'SOLD' | 'PENDING_APPROVAL' | 'DRAFT';
+  status: 'ACTIVE' | 'INACTIVE' | 'SOLD' | 'RESERVED' | 'PENDING_APPROVAL' | 'DRAFT';
   condition: ProductCondition;
   conditionLabel?: string;
   brand?: string;
@@ -71,6 +72,8 @@ export interface Product {
   createdAt?: string;
 }
 
+export type DeliveryMode = 'HOME_DELIVERY' | 'DIRECT_HANDOVER';
+
 export type DeliveryStatus =
   | 'PENDING'
   | 'PICKED_UP'
@@ -79,21 +82,57 @@ export type DeliveryStatus =
   | 'OUT_FOR_DELIVERY'
   | 'DELIVERED';
 
+export type EscrowStatus = 'LOCKED' | 'RELEASED_TO_SELLER' | 'REFUNDED_TO_BUYER';
+
 export interface Delivery {
   id: number;
+  orderId?: number;
   trackingNumber: string;
+  mode?: DeliveryMode;
+  modeLabel?: string;
   status: DeliveryStatus;
+  statusLabel?: string;
   carrierName?: string;
+  carrierPhone?: string;
   deliveryAddress: string;
   recipientPhone: string;
   estimatedDeliveryDate?: string;
+  estimatedDelivery?: string;
   updatedAt?: string;
+}
+
+export interface Payment {
+  id: number;
+  orderId?: number;
+  paymentMethod: PaymentMethod | string;
+  paymentMethodName?: string;
+  transactionReference: string;
+  amount: number;
+  validationFee?: number;
+  status: string;
+  escrowStatus?: EscrowStatus | string;
+  escrowStatusDescription?: string;
+  payerPhoneNumber?: string;
+  paymentDate?: string;
+  escrowReleasedDate?: string;
+}
+
+export interface OrderItem {
+  id: number;
+  productId: number;
+  productTitle?: string;
+  title?: string;
+  productImageUrl?: string;
+  imageUrl?: string;
+  price: number;
 }
 
 export interface Order {
   id: number;
   orderNumber: string;
+  productId?: number;
   productTitle: string;
+  productImageUrl?: string;
   itemPrice: number;
   agreedPrice?: number;
   originalPrice?: number;
@@ -106,40 +145,83 @@ export interface Order {
   paymentMethod?: string;
   paymentStatus?: string;
   escrowStatus?: string;
+  deliveryMode?: DeliveryMode | string;
+  deliveryModeLabel?: string;
+  deliveryStatusLabel?: string;
   buyer?: User;
   seller?: User;
   product?: Product;
   delivery?: Delivery;
+  payment?: Payment;
+  items?: OrderItem[];
+  itemCount?: number;
   deliveryStatus?: DeliveryStatus;
   deliveryAddress?: string;
   deliveryCity?: string;
+  deliveryPhone?: string;
+  deliveryNotes?: string;
   createdAt: string;
 }
 
 export interface Message {
   id: number;
+  conversationId?: number;
   senderId: number;
   senderName: string;
+  senderAvatar?: string;
   content: string;
+  messageType?: string;
   imageUrl?: string;
   productId?: number;
   productTitle?: string;
   productImageUrl?: string;
+  offer?: ChatOffer;
   sentAt: string;
   createdAt?: string;
   isRead?: boolean;
   read?: boolean;
 }
 
+export type ChatOfferStatus =
+  | 'OFFER_SENT'
+  | 'OFFER_ACCEPTED'
+  | 'OFFER_DECLINED'
+  | 'OFFER_CANCELLED'
+  | 'OFFER_EXPIRED'
+  | 'PAID_ESCROW'
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'DECLINED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'PAID'
+  | 'EXPIRED';
+
 export interface ChatOffer {
   id: number;
   conversationId: number;
+  sellerId?: number;
+  sellerName?: string;
+  buyerId?: number;
+  buyerName?: string;
+  productId?: number;
+  productTitle?: string;
+  productImageUrl?: string;
+  productCondition?: string;
+  initialPrice?: number;
   agreedPrice: number;
   offeredPrice?: number;
   deliveryMode: string;
+  deliveryModeLabel?: string;
   deliveryFee: number;
   validationFee: number;
-  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'REJECTED' | 'CANCELLED' | 'PAID' | 'EXPIRED';
+  totalAmount?: number;
+  validityHours?: number;
+  status: ChatOfferStatus;
+  orderId?: number;
+  orderNumber?: string;
+  isExpired?: boolean;
+  secondsRemaining?: number;
   expiresAt: string;
   createdAt: string;
 }
@@ -148,15 +230,48 @@ export interface Conversation {
   id: number;
   productId?: number;
   productTitle?: string;
-  productPrice?: number;
+  productPrice?: string | number;
   productImage?: string;
+  productImageUrl?: string;
+  productCondition?: string;
   product?: Product;
-  otherUserId: number;
-  otherUserName: string;
+  referencedProducts?: Product[];
+  buyer?: User;
+  seller?: User;
+  otherUserId?: number;
+  otherUserName?: string;
+  lastMessagePreview?: string;
   lastMessageContent?: string;
   lastMessage?: string;
+  lastMessageAt?: string;
   lastMessageDate?: string;
   lastMessageTime?: string;
+  createdAt?: string;
   unreadCount?: number;
   activeOffer?: ChatOffer;
+}
+
+export type NotificationType =
+  | 'OTP'
+  | 'NEW_MESSAGE'
+  | 'NEW_OFFER'
+  | 'OFFER_ACCEPTED'
+  | 'OFFER_DECLINED'
+  | 'OFFER_EXPIRING'
+  | 'ORDER_CREATED'
+  | 'ORDER_EXPIRED'
+  | 'PAYMENT_CONFIRMED'
+  | 'DELIVERY_STATUS_CHANGED'
+  | 'ORDER_DELIVERED'
+  | 'NEW_REVIEW'
+  | 'SYSTEM';
+
+export interface AppNotification {
+  id: number;
+  title: string;
+  message: string;
+  type: NotificationType | string;
+  link?: string | null;
+  isRead: boolean;
+  createdAt: string;
 }

@@ -32,6 +32,8 @@ class SellerServiceTest {
     @Mock private ProductImageRepository productImageRepository;
     @Mock private CategoryRepository categoryRepository;
     @Mock private OrderRepository orderRepository;
+    @Mock private OrderItemRepository orderItemRepository;
+    @Mock private CartItemRepository cartItemRepository;
     @Mock private PaymentRepository paymentRepository;
     @Mock private ReviewRepository reviewRepository;
     @Mock private ConversationRepository conversationRepository;
@@ -271,6 +273,37 @@ class SellerServiceTest {
 
         assertThrows(IllegalStateException.class, () -> sellerService.deleteProduct(sellerA, 100L));
         verify(productRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("Règle Métier: Suppression refusée avec message clair si liée à une commande historique")
+    void testDeleteProduct_BlockedWithClearMessageIfHistoricalOrderExists() {
+        when(productRepository.findById(100L)).thenReturn(Optional.of(productA));
+        when(orderRepository.existsByProductIdAndStatusIn(eq(100L), anyCollection())).thenReturn(false);
+        when(orderRepository.existsByProductId(100L)).thenReturn(true);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> sellerService.deleteProduct(sellerA, 100L));
+        assertTrue(ex.getMessage().contains("masquer"));
+        verify(productRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("Suppression Annonce: Nettoie panier, offres, conversations, signalements et images avant suppression")
+    void testDeleteProduct_CleansUpReferencesBeforeDelete() {
+        when(productRepository.findById(100L)).thenReturn(Optional.of(productA));
+        when(orderRepository.existsByProductIdAndStatusIn(eq(100L), anyCollection())).thenReturn(false);
+        when(orderRepository.existsByProductId(100L)).thenReturn(false);
+        when(orderItemRepository.existsByProductId(100L)).thenReturn(false);
+
+        sellerService.deleteProduct(sellerA, 100L);
+
+        verify(cartItemRepository).deleteByProductId(100L);
+        verify(chatOfferRepository).deleteByProductId(100L);
+        verify(conversationRepository).clearProduct(100L);
+        verify(conversationRepository).deleteConversationProductRefs(100L);
+        verify(reportRepository).clearReportedProduct(100L);
+        verify(productImageRepository).deleteByProductId(100L);
+        verify(productRepository).delete(productA);
     }
 
     @Test

@@ -14,7 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { CheckCircle, MapPin } from 'lucide-react-native';
+import { AlertCircle, CheckCircle, MapPin } from 'lucide-react-native';
 import { Header } from '../components/common/Header';
 import { useAuth } from '../context/AuthContext';
 import { sellerService } from '../services';
@@ -28,6 +28,22 @@ export const EditProfileScreen = ({ navigation }: any) => {
   const [city, setCity] = useState(user?.city || '');
   const [address, setAddress] = useState(user?.address || '');
   const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Profil' });
+    }
+  };
+
+  const reportError = (title: string, msg: string) => {
+    setErrorMessage(msg);
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, msg);
+    }
+  };
 
   useEffect(() => {
     setFirstName(user?.firstName || '');
@@ -38,15 +54,16 @@ export const EditProfileScreen = ({ navigation }: any) => {
   }, [user]);
 
   const handleSave = async () => {
+    setErrorMessage(null);
     if (firstName.trim().length < 2 || lastName.trim().length < 2 || city.trim().length < 2 || address.trim().length < 5) {
-      Alert.alert(
+      reportError(
         'Coordonnées incomplètes',
         'Le prénom et le nom doivent contenir au moins 2 caractères, la ville au moins 2 caractères et l’adresse au moins 5 caractères.',
       );
       return;
     }
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert('Email invalide', 'Vérifiez le format de votre adresse e-mail.');
+      reportError('Email invalide', 'Vérifiez le format de votre adresse e-mail.');
       return;
     }
 
@@ -69,11 +86,9 @@ export const EditProfileScreen = ({ navigation }: any) => {
           fullName: `${updatedProfile.firstName} ${updatedProfile.lastName}`.trim(),
         });
       }
-      Alert.alert('Profil mis à jour', 'Vos coordonnées ont bien été enregistrées.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      handleBack();
     } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || 'Impossible de mettre à jour vos coordonnées.');
+      reportError('Erreur', err.response?.data?.message || 'Impossible de mettre à jour vos coordonnées.');
     } finally {
       setSaving(false);
     }
@@ -82,7 +97,7 @@ export const EditProfileScreen = ({ navigation }: any) => {
   if (!isAuthenticated) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <Header title="Modifier mon profil" showBack onBack={() => navigation.goBack()} />
+        <Header title="Modifier mon profil" showBack onBack={handleBack} />
         <View style={styles.centerState}>
           <Text style={styles.description}>Connectez-vous pour modifier vos coordonnées.</Text>
           <TouchableOpacity style={styles.saveButton} onPress={() => navigation.navigate('Login')}>
@@ -95,7 +110,7 @@ export const EditProfileScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Header title="Modifier mon profil" showBack onBack={() => navigation.goBack()} />
+      <Header title="Modifier mon profil" showBack onBack={handleBack} />
       <KeyboardAvoidingView
         style={styles.keyboardArea}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -180,6 +195,13 @@ export const EditProfileScreen = ({ navigation }: any) => {
             <Text style={styles.hint}>L’adresse doit contenir au moins 5 caractères pour vendre.</Text>
           </View>
 
+          {errorMessage ? (
+            <View style={styles.errorBanner}>
+              <AlertCircle size={16} color={colors.danger} />
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
+            </View>
+          ) : null}
+
           <TouchableOpacity
             style={[styles.saveButton, saving && styles.disabledButton]}
             onPress={handleSave}
@@ -253,6 +275,24 @@ const styles = StyleSheet.create({
   saveButtonText: { color: colors.white, fontSize: 14, fontWeight: '800' },
   disabledButton: { opacity: 0.6 },
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  errorBanner: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorBannerText: {
+    color: colors.danger,
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+  },
 });
 
 export default EditProfileScreen;
