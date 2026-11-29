@@ -20,12 +20,13 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Product, Category } from '../types';
-import { colors, formatPrice } from '../theme/colors';
+import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { ProductCard } from '../components/common/ProductCard';
 import { EscrowBadge } from '../components/common/EscrowBadge';
-import { Sparkles, ArrowRight, Plus } from 'lucide-react-native';
+import { Sparkles } from 'lucide-react-native';
 import { productService } from '../services';
+import { getCategoryIcon } from '../utils/categoryIcons';
 
 export const HomeScreen = ({ navigation }: any) => {
   const [products, setProducts] = useState<Product[]>([]);
@@ -86,21 +87,29 @@ export const HomeScreen = ({ navigation }: any) => {
         {/* Categories Carousel */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Catégories populaires</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Catalogue')}>
+          <TouchableOpacity onPress={() => navigation.navigate('Categories')}>
             <Text style={styles.seeAll}>Tout voir</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
-          {categories.map((cat) => (
-            <TouchableOpacity
-              key={cat.id}
-              style={styles.categoryCard}
-              onPress={() => navigation.navigate('Catalogue', { categoryId: cat.id })}
-            >
-              <Text style={styles.categoryName}>{cat.name}</Text>
-            </TouchableOpacity>
-          ))}
+          {categories.map((cat) => {
+            const CategoryIcon = getCategoryIcon(cat.icon);
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={styles.categoryCard}
+                onPress={() => navigation.navigate('Catalogue', { categoryId: cat.id })}
+              >
+                <View style={styles.categoryIconCircle}>
+                  <CategoryIcon size={22} color={colors.primary} />
+                </View>
+                <Text style={styles.categoryName} numberOfLines={2}>
+                  {cat.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
         {/* Feed Section */}
@@ -134,15 +143,6 @@ export const HomeScreen = ({ navigation }: any) => {
           </View>
         )}
       </ScrollView>
-
-      {/* Floating Sell Button */}
-      <TouchableOpacity
-        style={styles.floatingButton}
-        onPress={() => navigation.navigate('Vendre')}
-      >
-        <Plus size={24} color="#ffffff" />
-        <Text style={styles.floatingButtonText}>Vendre un article</Text>
-      </TouchableOpacity>
     </SafeAreaView>
   );
 };
@@ -153,12 +153,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   heroBanner: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     margin: 16,
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderColor: colors.primaryBorder,
   },
   heroBadge: {
     flexDirection: 'row',
@@ -203,21 +203,31 @@ const styles = StyleSheet.create({
   },
   categoryList: {
     paddingHorizontal: 16,
-    gap: 10,
+    gap: 12,
+    paddingVertical: 4,
     marginBottom: 8,
   },
   categoryCard: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
+    alignItems: 'center',
+    width: 76,
+  },
+  categoryIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryLight,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
   },
   categoryName: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: 'center',
+    lineHeight: 14,
   },
   grid: {
     paddingHorizontal: 10,
@@ -229,28 +239,6 @@ const styles = StyleSheet.create({
   emptyGridCell: {
     flex: 1,
     margin: 6,
-  },
-  floatingButton: {
-    position: 'absolute',
-    bottom: 20,
-    alignSelf: 'center',
-    backgroundColor: colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 22,
-    borderRadius: 30,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 6,
-  },
-  floatingButtonText: {
-    color: '#ffffff',
-    fontWeight: '700',
-    fontSize: 15,
   },
 });
 

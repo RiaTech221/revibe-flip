@@ -30,6 +30,7 @@ export interface Category {
   slug: string;
   icon?: string;
   description?: string;
+  displayOrder?: number;
 }
 
 export type PaymentMethod = 'WAVE' | 'ORANGE_MONEY' | 'FREE_MONEY' | 'CARD';

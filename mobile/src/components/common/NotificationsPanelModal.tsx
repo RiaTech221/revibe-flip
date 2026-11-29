@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   itemRowUnread: {
-    backgroundColor: '#FAF5FF',
+    backgroundColor: colors.primaryLight,
   },
   iconCircle: {
     alignItems: 'center',

@@ -22,6 +22,7 @@ import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { SellerSpaceScreen } from '../screens/SellerSpaceScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { SellScreen } from '../screens/SellScreen';
+import { CategoriesScreen } from '../screens/CategoriesScreen';
 import { NotificationsPanelModal } from '../components/common/NotificationsPanelModal';
 
 const Stack = createNativeStackNavigator<RootStackParamList, 'RootStack'>();
@@ -47,6 +48,7 @@ export const RootNavigator = () => {
         <Stack.Screen name="SellerSpace" component={SellerSpaceScreen} />
         <Stack.Screen name="EditProduct" component={SellScreen} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+        <Stack.Screen name="Categories" component={CategoriesScreen} />
       </Stack.Navigator>
       <NotificationsPanelModal />
     </>

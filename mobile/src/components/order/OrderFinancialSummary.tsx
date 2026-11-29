@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   },
   escrowNotice: {
     flexDirection: 'row',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     padding: 12,
     borderRadius: 10,
     marginTop: 8,

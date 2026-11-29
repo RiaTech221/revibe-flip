@@ -870,7 +870,7 @@ const styles = StyleSheet.create({
   },
   editProfileText: { color: colors.primary, flex: 1, fontSize: 13, fontWeight: '700' },
   tipCard: {
-    backgroundColor: '#F3E8FF',
+    backgroundColor: colors.primaryLight,
     borderRadius: 16,
     marginTop: 16,
     padding: 16,
