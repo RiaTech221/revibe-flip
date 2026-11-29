@@ -133,6 +133,19 @@ export const SellScreen = ({ navigation, route }: any) => {
       .catch((err) => console.warn('Error loading categories', err));
   }, [editingProduct]);
 
+  const resetListingForm = useCallback(() => {
+    setTitle('');
+    setDescription('');
+    setPriceStr('');
+    setBrand('');
+    setSize('');
+    setCity(user?.city || 'Dakar');
+    setCondition('VERY_GOOD');
+    setSelectedCategoryId(categories[0]?.id ?? null);
+    setSelectedImages([]);
+    setFormError(null);
+  }, [categories, user?.city]);
+
   useEffect(() => {
     setFormError(null);
     if (editingProduct) {
@@ -154,17 +167,9 @@ export const SellScreen = ({ navigation, route }: any) => {
     }
 
     if (openedFromSellerSpace) {
-      setTitle('');
-      setDescription('');
-      setPriceStr('');
-      setBrand('');
-      setSize('');
-      setCity(user?.city || 'Dakar');
-      setCondition('VERY_GOOD');
-      setSelectedCategoryId(categories[0]?.id ?? null);
-      setSelectedImages([]);
+      resetListingForm();
     }
-  }, [editingProduct?.id, openedFromSellerSpace, route?.params?.formSessionId, user?.city, categories]);
+  }, [editingProduct?.id, openedFromSellerSpace, route?.params?.formSessionId, resetListingForm]);
 
   const price = parseFloat(priceStr) || 0;
   const maxPhotos = 5;
@@ -478,6 +483,7 @@ export const SellScreen = ({ navigation, route }: any) => {
         imageUrls: imageUrls.length ? imageUrls : undefined,
       });
 
+      resetListingForm();
       navigation.navigate('ProductDetail', { id: created.id, product: created });
     } catch (err: any) {
       const responseData = err.response?.data;
