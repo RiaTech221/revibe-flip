@@ -384,12 +384,12 @@ const styles = StyleSheet.create({
   guaranteeCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     padding: 14,
     borderRadius: 12,
     gap: 10,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderColor: colors.primaryBorder,
   },
   guaranteeTitle: {
     fontSize: 13,
@@ -422,11 +422,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     gap: 6,
   },
   chatBtnText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: colors.primary,
   },
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   buyBtnText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#ffffff',
   },

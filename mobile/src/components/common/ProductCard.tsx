@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   cityText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.text,
   },
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   conditionText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.white,
   },
@@ -157,14 +157,14 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   brand: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.textSecondary,
     textTransform: 'uppercase',
     flex: 1,
   },
   size: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: colors.text,
     backgroundColor: colors.background,
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   title: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     color: colors.text,
     marginBottom: 6,
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   price: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '900',
     color: colors.primary,
   },

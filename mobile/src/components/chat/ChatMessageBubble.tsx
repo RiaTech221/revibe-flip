@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   systemPill: {
     backgroundColor: colors.primaryLight,
     borderWidth: 1,
-    borderColor: '#E9D5FF',
+    borderColor: colors.primaryBorder,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   myProductBadge: {
-    color: '#e9d5ff',
+    color: colors.primaryLight,
   },
   otherProductBadge: {
     color: colors.primary,
