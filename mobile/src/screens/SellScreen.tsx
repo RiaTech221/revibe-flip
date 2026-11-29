@@ -28,6 +28,7 @@ import { Category, Product, ProductCondition } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
+import { ToastBanner } from '../components/common/ToastBanner';
 import {
   CommissionCalculatorCard,
   ConditionSelector,
@@ -330,6 +331,10 @@ export const SellScreen = ({ navigation, route }: any) => {
     return (
       <SafeAreaView style={styles.safeArea}>
         <Header title="Coordonnées vendeur" />
+        <ToastBanner
+          feedback={profileFormError ? { type: 'error', message: profileFormError } : null}
+          onDismiss={() => setProfileFormError(null)}
+        />
         <ScrollView
           contentContainerStyle={styles.onboardingContainer}
           keyboardShouldPersistTaps="handled"
@@ -501,6 +506,10 @@ export const SellScreen = ({ navigation, route }: any) => {
         title={editingProduct ? 'Modifier l’annonce' : 'Déposer une annonce'}
         showBack={!!editingProduct}
         onBack={() => navigation.goBack()}
+      />
+      <ToastBanner
+        feedback={formError ? { type: 'error', message: formError } : null}
+        onDismiss={() => setFormError(null)}
       />
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>

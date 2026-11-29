@@ -6,6 +6,7 @@ import {
   canMarkOrderReadyForPickup,
   canToggleProductStatus,
   computeSellerSalesSummary,
+  extractApiError,
   filterSellerProducts,
   getNextProductToggleStatus,
   getOfferDisplayAmount,
@@ -13,6 +14,7 @@ import {
   getOfferStatusMeta,
   getProductStatusLabel,
   getSellerOrderStatusMeta,
+  hasActiveOrderForProduct,
   isOfferPending,
 } from '../utils/sellerHelpers.ts';
 import {
@@ -125,4 +127,38 @@ test('uploadHelpers valide les formats/tailles et déduit les extensions', () =>
     validateImageAssetForUpload({ mimeType: 'image/jpeg', fileSize: MAX_UPLOAD_IMAGE_BYTES + 1 }) || '',
     /5 Mo maximum/
   );
+});
+
+test('extractApiError priorise les erreurs de validation, puis le message API, puis le fallback', () => {
+  assert.equal(
+    extractApiError(
+      { response: { data: { message: 'Erreur de validation', data: { title: 'Titre requis', price: 'Prix invalide' } } } },
+      'Fallback'
+    ),
+    'Titre requis\nPrix invalide'
+  );
+  assert.equal(
+    extractApiError(
+      { response: { data: { message: "Impossible de modifier le statut d'une annonce ayant une commande en cours." } } },
+      'Fallback'
+    ),
+    "Impossible de modifier le statut d'une annonce ayant une commande en cours."
+  );
+  assert.equal(extractApiError({ message: 'Network Error' }, 'Fallback'), 'Network Error');
+  assert.equal(extractApiError(null, 'Fallback'), 'Fallback');
+});
+
+test('hasActiveOrderForProduct détecte les annonces verrouillées par une commande active', () => {
+  const orders = [
+    { status: 'PENDING_PAYMENT', product: { id: 10 } },
+    { status: 'PAID_ESCROW_LOCKED', product: { id: 12 } },
+    { status: 'COMPLETED', product: { id: 14 } },
+    { status: 'CANCELLED', product: { id: 16 } },
+  ];
+
+  assert.equal(hasActiveOrderForProduct(10, orders), true);
+  assert.equal(hasActiveOrderForProduct(12, orders), true);
+  assert.equal(hasActiveOrderForProduct(14, orders), false);
+  assert.equal(hasActiveOrderForProduct(16, orders), false);
+  assert.equal(hasActiveOrderForProduct(99, orders), false);
 });
