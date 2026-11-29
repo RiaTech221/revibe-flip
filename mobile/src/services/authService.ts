@@ -66,6 +66,11 @@ export const authService = {
     );
   },
 
+  setPassword: async (payload: { password: string; currentPassword?: string }): Promise<User> => {
+    const res = await api.post('/auth/set-password', payload);
+    return res.data?.data;
+  },
+
   logout: async (refreshToken?: string | null): Promise<void> => {
     await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
   },
