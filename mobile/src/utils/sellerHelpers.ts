@@ -2,7 +2,66 @@
  * Utilitaires purs pour l'Espace Vendeur Mobile (Offres directes et Suivi des ventes).
  */
 
-import type { ChatOffer, Order } from '../types';
+import type { ChatOffer, Order, Product } from '../types';
+
+export type SellerListingFilter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'DRAFT' | 'SOLD';
+
+export const SELLER_LISTING_FILTERS: { id: SellerListingFilter; label: string }[] = [
+  { id: 'ALL', label: 'Toutes' },
+  { id: 'ACTIVE', label: 'En vente' },
+  { id: 'INACTIVE', label: 'Masquées' },
+  { id: 'DRAFT', label: 'Brouillons' },
+  { id: 'SOLD', label: 'Vendues' },
+];
+
+export function filterSellerProducts(
+  products: Product[],
+  statusFilter: SellerListingFilter,
+  searchQuery = ''
+): Product[] {
+  const q = searchQuery.trim().toLowerCase();
+  return products.filter((p) => {
+    if (statusFilter !== 'ALL' && p.status !== statusFilter) {
+      return false;
+    }
+    if (q) {
+      return (
+        p.title.toLowerCase().includes(q) ||
+        Boolean(p.brand && p.brand.toLowerCase().includes(q))
+      );
+    }
+    return true;
+  });
+}
+
+export function canToggleProductStatus(product: Pick<Product, 'status'>): boolean {
+  return product.status !== 'SOLD' && product.status !== 'RESERVED';
+}
+
+export function getNextProductToggleStatus(
+  currentStatus: Product['status']
+): 'ACTIVE' | 'INACTIVE' {
+  return currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+}
+
+export function getProductStatusLabel(status: Product['status']): string {
+  switch (status) {
+    case 'ACTIVE':
+      return 'En vente';
+    case 'INACTIVE':
+      return 'Masquée';
+    case 'SOLD':
+      return 'Vendu';
+    case 'RESERVED':
+      return 'Réservé';
+    case 'DRAFT':
+      return 'Brouillon';
+    case 'PENDING_APPROVAL':
+      return 'En validation';
+    default:
+      return 'Indisponible';
+  }
+}
 
 export interface StatusBadgeStyle {
   label: string;

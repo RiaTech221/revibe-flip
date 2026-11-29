@@ -58,6 +58,17 @@ export const sellerService = {
     return res.data?.data;
   },
 
+  toggleProductStatus: async (id: number, status: 'ACTIVE' | 'INACTIVE'): Promise<Product> => {
+    const res = await api.put(`/seller/products/${id}/status`, null, {
+      params: { status },
+    });
+    return res.data?.data;
+  },
+
+  deleteProduct: async (id: number): Promise<void> => {
+    await api.delete(`/seller/products/${id}`);
+  },
+
   getOrders: async (page = 0, size = 50): Promise<Order[]> => {
     const res = await api.get('/seller/orders', { params: { page, size } });
     const data = res.data?.data;

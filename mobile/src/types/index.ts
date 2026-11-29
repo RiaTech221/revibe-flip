@@ -48,7 +48,7 @@ export interface Product {
   description: string;
   price: number;
   originalPrice?: number;
-  status: 'ACTIVE' | 'INACTIVE' | 'SOLD' | 'PENDING_APPROVAL' | 'DRAFT';
+  status: 'ACTIVE' | 'INACTIVE' | 'SOLD' | 'RESERVED' | 'PENDING_APPROVAL' | 'DRAFT';
   condition: ProductCondition;
   conditionLabel?: string;
   brand?: string;
