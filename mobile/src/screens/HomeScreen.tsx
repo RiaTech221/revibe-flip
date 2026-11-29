@@ -20,11 +20,11 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Product, Category } from '../types';
-import { colors, formatPrice } from '../theme/colors';
+import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { ProductCard } from '../components/common/ProductCard';
 import { EscrowBadge } from '../components/common/EscrowBadge';
-import { Sparkles, ArrowRight, Plus } from 'lucide-react-native';
+import { Sparkles } from 'lucide-react-native';
 import { productService } from '../services';
 
 export const HomeScreen = ({ navigation }: any) => {
@@ -134,15 +134,6 @@ export const HomeScreen = ({ navigation }: any) => {
           </View>
         )}
       </ScrollView>
-
-      {/* Floating Sell Button */}
-      <TouchableOpacity
-        style={styles.floatingButton}
-        onPress={() => navigation.navigate('Vendre')}
-      >
-        <Plus size={24} color="#ffffff" />
-        <Text style={styles.floatingButtonText}>Vendre un article</Text>
-      </TouchableOpacity>
     </SafeAreaView>
   );
 };
@@ -153,12 +144,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   heroBanner: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     margin: 16,
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderColor: colors.primaryBorder,
   },
   heroBadge: {
     flexDirection: 'row',
@@ -229,28 +220,6 @@ const styles = StyleSheet.create({
   emptyGridCell: {
     flex: 1,
     margin: 6,
-  },
-  floatingButton: {
-    position: 'absolute',
-    bottom: 20,
-    alignSelf: 'center',
-    backgroundColor: colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 22,
-    borderRadius: 30,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 6,
-  },
-  floatingButtonText: {
-    color: '#ffffff',
-    fontWeight: '700',
-    fontSize: 15,
   },
 });
 
