@@ -182,15 +182,46 @@ export interface Message {
   read?: boolean;
 }
 
+export type ChatOfferStatus =
+  | 'OFFER_SENT'
+  | 'OFFER_ACCEPTED'
+  | 'OFFER_DECLINED'
+  | 'OFFER_CANCELLED'
+  | 'OFFER_EXPIRED'
+  | 'PAID_ESCROW'
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'DECLINED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'PAID'
+  | 'EXPIRED';
+
 export interface ChatOffer {
   id: number;
   conversationId: number;
+  sellerId?: number;
+  sellerName?: string;
+  buyerId?: number;
+  buyerName?: string;
+  productId?: number;
+  productTitle?: string;
+  productImageUrl?: string;
+  productCondition?: string;
+  initialPrice?: number;
   agreedPrice: number;
   offeredPrice?: number;
   deliveryMode: string;
+  deliveryModeLabel?: string;
   deliveryFee: number;
   validationFee: number;
-  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'REJECTED' | 'CANCELLED' | 'PAID' | 'EXPIRED';
+  totalAmount?: number;
+  validityHours?: number;
+  status: ChatOfferStatus;
+  orderId?: number;
+  orderNumber?: string;
+  isExpired?: boolean;
+  secondsRemaining?: number;
   expiresAt: string;
   createdAt: string;
 }
