@@ -61,12 +61,14 @@ const normalizeLoginIdentifier = (raw: string): string => {
 export const LoginScreen = ({ route, navigation }: any) => {
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
+  const [loginMode, setLoginMode] = useState<'phone' | 'email'>('phone');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const isEmailMode = loginMode === 'email';
 
   const resetTurnstile = () => {
     setTurnstileToken('');
@@ -105,7 +107,7 @@ export const LoginScreen = ({ route, navigation }: any) => {
     try {
       const data = await authService.login(
         {
-          identifier: normalizeLoginIdentifier(identifier),
+          identifier: isEmailMode ? identifier.trim() : normalizeLoginIdentifier(identifier),
           password,
         },
         turnstileToken || undefined
@@ -160,9 +162,21 @@ export const LoginScreen = ({ route, navigation }: any) => {
           </View>
 
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Téléphone ou Email</Text>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>
+                {isEmailMode ? 'Email' : 'Numéro de téléphone'}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setLoginMode(isEmailMode ? 'phone' : 'email')}
+                hitSlop={8}
+              >
+                <Text style={styles.toggleLink}>
+                  {isEmailMode ? 'Utiliser le téléphone' : 'Utiliser l’email'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <View style={styles.inputWrap}>
-              {!identifier.includes('@') && (
+              {!isEmailMode && (
                 <View style={styles.prefixBadge}>
                   <Text style={styles.prefixText}>🇸🇳 +221</Text>
                 </View>
@@ -171,11 +185,13 @@ export const LoginScreen = ({ route, navigation }: any) => {
               <TextInput
                 style={styles.input}
                 value={identifier}
-                onChangeText={(txt) => setIdentifier(formatLoginIdentifier(txt))}
-                placeholder="77 000 00 00 ou user@exemple.sn"
+                onChangeText={(txt) =>
+                  setIdentifier(isEmailMode ? txt : formatLoginIdentifier(txt))
+                }
+                placeholder={isEmailMode ? 'user@exemple.sn' : '77 000 00 00'}
                 placeholderTextColor={colors.textSecondary}
                 autoCapitalize="none"
-                keyboardType="email-address"
+                keyboardType={isEmailMode ? 'email-address' : 'phone-pad'}
               />
             </View>
           </View>
@@ -283,6 +299,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textPrimary,
     marginBottom: 8,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  toggleLink: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
   },
   inputWrap: {
     flexDirection: 'row',
