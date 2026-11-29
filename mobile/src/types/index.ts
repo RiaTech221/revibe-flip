@@ -21,6 +21,7 @@ export interface User {
   address?: string;
   isSuspended?: boolean;
   avatarUrl?: string;
+  profilePicture?: string;
 }
 
 export interface Category {
@@ -164,13 +165,17 @@ export interface Order {
 
 export interface Message {
   id: number;
+  conversationId?: number;
   senderId: number;
   senderName: string;
+  senderAvatar?: string;
   content: string;
+  messageType?: string;
   imageUrl?: string;
   productId?: number;
   productTitle?: string;
   productImageUrl?: string;
+  offer?: ChatOffer;
   sentAt: string;
   createdAt?: string;
   isRead?: boolean;
@@ -194,15 +199,23 @@ export interface Conversation {
   id: number;
   productId?: number;
   productTitle?: string;
-  productPrice?: number;
+  productPrice?: string | number;
   productImage?: string;
+  productImageUrl?: string;
+  productCondition?: string;
   product?: Product;
-  otherUserId: number;
-  otherUserName: string;
+  referencedProducts?: Product[];
+  buyer?: User;
+  seller?: User;
+  otherUserId?: number;
+  otherUserName?: string;
+  lastMessagePreview?: string;
   lastMessageContent?: string;
   lastMessage?: string;
+  lastMessageAt?: string;
   lastMessageDate?: string;
   lastMessageTime?: string;
+  createdAt?: string;
   unreadCount?: number;
   activeOffer?: ChatOffer;
 }

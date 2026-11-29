@@ -1,14 +1,14 @@
 /**
- * Écran de Chat et Négociation (ChatScreen) ReVibe FliP Mobile
- * 
- * Fil de discussion instantané et sécurisé entre acheteur et vendeur :
- *  * - Bannière supérieure rappelant les règles de sécurité du séquestre ReVibe FliP
- *  * - En-tête contextuel avec vignette et prix de l'article négocié
- *  * - Bulles de messages et cartes interactives d'offres de prix directes
- *  * - Actions d'offre : accepter, refuser, ou payer directement sous séquestre
+ * Écran de Chat et Négociation (ChatScreen) ReVibe FliP Mobile (US-14 / US-15)
+ *
+ * Aligné sur le comportement du Web (MessagesPage.tsx + ChatHeader.tsx) :
+ * - En-tête avec nom de l'interlocuteur + carte produit épinglée (photo, nom, prix) en tête du fil unique
+ * - Réception des messages et des accusés de lecture en temps réel via WebSocket / STOMP
+ * - Coches de statut : ✓ grise à l'envoi, ✓✓ mauve dès lecture par le destinataire
+ * - Marquage automatique comme lu à l'ouverture et à la réception, avec synchronisation du compteur global
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   FlatList,
   SafeAreaView,
@@ -18,23 +18,39 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { Message, ChatOffer } from '../types';
+import { Conversation, Message, ChatOffer, Product } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import {
   ChatMessageBubble,
   ChatOfferCard,
   ChatInputBar,
+  ChatProductBanner,
   MakeOfferModal,
 } from '../components/chat';
-import { chatService } from '../services';
+import { chatService, productService } from '../services';
+import { createStompClient } from '../services/wsClient';
 import { useAuth } from '../context/AuthContext';
+import { useMessaging } from '../context/MessagingContext';
+import { applyReadReceiptToMessages } from '../utils/messagingHelpers';
 
 export const ChatScreen = ({ route, navigation }: any) => {
   const { user } = useAuth();
-  const { conversationId, productId, sellerId } = route.params;
+  const { setActiveConversationId, refreshUnreadCount, markConversationRead } = useMessaging();
+  const {
+    conversationId,
+    productId: routeProductId,
+    sellerId: routeSellerId,
+    conversation: initialConversation,
+  } = route.params || {};
 
-  const [activeConvId, setActiveConvId] = useState<number | null>(conversationId || null);
+  const [conversation, setConversation] = useState<Conversation | null>(initialConversation || null);
+  const [fallbackProduct, setFallbackProduct] = useState<Product | null>(
+    initialConversation?.product || null
+  );
+  const [activeConvId, setActiveConvId] = useState<number | null>(
+    conversationId || initialConversation?.id || null
+  );
   const [messages, setMessages] = useState<Message[]>([]);
   const [activeOffer, setActiveOffer] = useState<ChatOffer | null>(null);
   const [inputText, setInputText] = useState('');
@@ -43,15 +59,53 @@ export const ChatScreen = ({ route, navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [sendingOffer, setSendingOffer] = useState(false);
 
+  const flatListRef = useRef<FlatList<Message>>(null);
+
   useEffect(() => {
+    let mounted = true;
+
     const init = async () => {
       try {
-        let currentId = activeConvId;
-        if (!currentId && productId) {
-          const conv = await chatService.getOrCreateConversation(productId);
+        let currentId: number | null = conversationId || initialConversation?.id || null;
+        let resolvedConv: Conversation | null = initialConversation || null;
+
+        if (!currentId && routeProductId) {
+          const conv = await chatService.getOrCreateConversation(routeProductId);
           if (conv?.id) {
             currentId = conv.id;
-            setActiveConvId(currentId);
+            resolvedConv = conv;
+            if (mounted) {
+              setActiveConvId(currentId);
+              setConversation(conv);
+            }
+          }
+        } else if (currentId && !resolvedConv) {
+          try {
+            const allConvs = await chatService.getConversations();
+            const match = allConvs.find((c) => c.id === currentId);
+            if (match && mounted) {
+              resolvedConv = match;
+              setConversation(match);
+            }
+          } catch {
+            // Continuer même si la récupération des métadonnées échoue
+          }
+        }
+
+        const effectiveProductId =
+          resolvedConv?.productId || resolvedConv?.product?.id || routeProductId;
+        if (
+          effectiveProductId &&
+          !resolvedConv?.productTitle &&
+          !resolvedConv?.product?.title
+        ) {
+          try {
+            const prod = await productService.getProductById(effectiveProductId);
+            if (prod && mounted) {
+              setFallbackProduct(prod);
+            }
+          } catch {
+            // Ignorer si la fiche produit n'est plus disponible
           }
         }
 
@@ -60,20 +114,109 @@ export const ChatScreen = ({ route, navigation }: any) => {
             chatService.getMessages(currentId),
             chatService.getOffers(currentId),
           ]);
-          setMessages(fetchedMessages);
-          if (fetchedOffers.length > 0) {
-            setActiveOffer(fetchedOffers[fetchedOffers.length - 1]);
+          if (mounted) {
+            setMessages(fetchedMessages);
+            if (fetchedOffers.length > 0) {
+              setActiveOffer(fetchedOffers[fetchedOffers.length - 1]);
+            }
           }
+          // Synchroniser le compteur global de non-lus (GET /messages/conversations/:id marque comme lu)
+          await refreshUnreadCount();
         }
       } catch (err) {
         console.warn('Error loading chat session', err);
       } finally {
-        setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
 
     init();
-  }, [conversationId, productId]);
+
+    return () => {
+      mounted = false;
+    };
+  }, [conversationId, routeProductId, initialConversation, refreshUnreadCount]);
+
+  // Suivre la conversation ouverte pour le compteur global + abonnements STOMP temps réel
+  useEffect(() => {
+    if (!activeConvId) return;
+
+    setActiveConversationId(activeConvId);
+
+    const client = createStompClient((stomp) => {
+      stomp.subscribe(`/topic/conversations/${activeConvId}`, (frame) => {
+        try {
+          const incoming: Message = JSON.parse(frame.body);
+          setMessages((prev) =>
+            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
+          );
+          if (incoming.senderId !== user?.id) {
+            markConversationRead(activeConvId);
+          }
+        } catch {
+          // Ignorer les trames malformées
+        }
+      });
+
+      stomp.subscribe(`/topic/conversations/${activeConvId}/read`, (frame) => {
+        try {
+          const payload = JSON.parse(frame.body) as {
+            conversationId: number;
+            readerId: number;
+          };
+          if (payload.readerId !== user?.id) {
+            setMessages((prev) =>
+              applyReadReceiptToMessages(prev, payload.readerId, user?.id)
+            );
+          }
+        } catch {
+          // Ignorer les trames malformées
+        }
+      });
+    });
+
+    return () => {
+      setActiveConversationId(null);
+      client?.deactivate();
+    };
+  }, [activeConvId, user?.id, setActiveConversationId, markConversationRead]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      const timer = setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [messages.length]);
+
+  const effectiveProductId =
+    conversation?.productId || conversation?.product?.id || fallbackProduct?.id || routeProductId;
+  const effectiveSellerId =
+    conversation?.seller?.id || fallbackProduct?.seller?.id || routeSellerId;
+  const isSeller = Boolean(user?.id && effectiveSellerId && user.id === effectiveSellerId);
+
+  const otherUser =
+    conversation?.buyer?.id && conversation.buyer.id === user?.id
+      ? conversation.seller
+      : conversation?.buyer;
+  const headerTitle =
+    otherUser?.fullName || conversation?.otherUserName || 'Discussion & Négociation';
+
+  const productTitle = conversation?.productTitle || conversation?.product?.title || fallbackProduct?.title;
+  const productPrice =
+    conversation?.productPrice ?? conversation?.product?.price ?? fallbackProduct?.price;
+  const productImageUrl =
+    conversation?.productImageUrl ||
+    conversation?.product?.primaryImage ||
+    conversation?.productImage ||
+    fallbackProduct?.primaryImage;
+  const productCondition =
+    conversation?.productCondition ||
+    conversation?.product?.conditionLabel ||
+    fallbackProduct?.conditionLabel;
 
   const handleSendMessage = async () => {
     if (!inputText.trim() || !activeConvId) return;
@@ -82,7 +225,11 @@ export const ChatScreen = ({ route, navigation }: any) => {
 
     try {
       const newMsg = await chatService.sendMessage(activeConvId, content);
-      if (newMsg) setMessages((prev) => [...prev, newMsg]);
+      if (newMsg) {
+        setMessages((prev) =>
+          prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]
+        );
+      }
     } catch (err) {
       console.warn('Error sending message', err);
     }
@@ -90,7 +237,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
 
   const handleCreateOffer = async () => {
     const price = parseFloat(offerPriceInput);
-    if (!price || price <= 0 || !activeConvId || !productId) {
+    if (!price || price <= 0 || !activeConvId || !effectiveProductId) {
       Alert.alert('Prix invalide', 'Veuillez saisir un montant valide en FCFA.');
       return;
     }
@@ -99,7 +246,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
     try {
       const offer = await chatService.createOffer({
         conversationId: activeConvId,
-        productId,
+        productId: effectiveProductId,
         agreedPrice: price,
       });
       setActiveOffer(offer);
@@ -117,7 +264,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
     try {
       const accepted = await chatService.acceptOffer(offerId);
       setActiveOffer(accepted);
-      Alert.alert('Offre acceptée !', 'L acheteur peut maintenant finaliser avec le séquestre garanti.');
+      Alert.alert('Offre acceptée !', "L'acheteur peut maintenant finaliser avec le séquestre garanti.");
     } catch (err: any) {
       Alert.alert('Erreur', err.response?.data?.message || "Impossible d'accepter l'offre.");
     }
@@ -132,20 +279,37 @@ export const ChatScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const isSeller = user?.id === sellerId;
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header
         showBack
         onBack={() => navigation.goBack()}
-        title="Discussion & Négociation"
+        title={headerTitle}
       />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardContainer}
       >
+        {(productTitle || productImageUrl) && (
+          <ChatProductBanner
+            productId={effectiveProductId}
+            title={productTitle}
+            price={productPrice}
+            imageUrl={productImageUrl}
+            condition={productCondition}
+            onPressProduct={
+              effectiveProductId
+                ? () =>
+                    navigation.navigate('ProductDetail', {
+                      id: effectiveProductId,
+                      product: fallbackProduct || conversation?.product,
+                    })
+                : undefined
+            }
+          />
+        )}
+
         {activeOffer && (
           <ChatOfferCard
             offer={activeOffer}
@@ -154,7 +318,8 @@ export const ChatScreen = ({ route, navigation }: any) => {
             onReject={handleRejectOffer}
             onPayEscrow={(price) =>
               navigation.navigate('Checkout', {
-                productId,
+                product: fallbackProduct || conversation?.product,
+                productId: effectiveProductId,
                 agreedPrice: price,
               })
             }
@@ -165,6 +330,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
           <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
         ) : (
           <FlatList
+            ref={flatListRef}
             data={messages}
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
@@ -182,7 +348,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
           onChangeText={setInputText}
           onSend={handleSendMessage}
           onOpenOfferModal={() => setShowOfferModal(true)}
-          canMakeOffer={!isSeller && !!productId}
+          canMakeOffer={!isSeller && !!effectiveProductId}
         />
 
         <MakeOfferModal
