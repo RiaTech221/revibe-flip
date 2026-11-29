@@ -63,7 +63,7 @@ function resolvePaymentBadge(order: Order): {
     orderStatus === 'DELIVERED' ||
     orderStatus === 'DISPUTED'
   ) {
-    return { label: 'Payé (Séquestre)', bg: '#EEF2FF', text: colors.primary };
+    return { label: 'Payé (Séquestre)', bg: colors.primaryLight, text: colors.primary };
   }
   return { label: 'En attente', bg: colors.warningLight, text: '#B45309' };
 }

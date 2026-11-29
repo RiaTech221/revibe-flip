@@ -292,6 +292,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   sectionTitle: {
     fontSize: 13,
@@ -299,6 +302,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
+    flexShrink: 1,
   },
   refreshBtn: {
     width: 32,
@@ -332,6 +336,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: colors.textSecondary,
+    flexShrink: 1,
   },
   tabBtnTextActive: {
     color: colors.white,

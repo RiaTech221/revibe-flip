@@ -32,15 +32,43 @@ import {
   extractTurnstileErrorMessage,
 } from '../utils/turnstileHelpers';
 
+const formatLoginIdentifier = (raw: string): string => {
+  if (raw.includes('@')) return raw;
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('00221')) digits = digits.slice(5);
+  else if (digits.startsWith('221') && digits.length >= 11) digits = digits.slice(3);
+  digits = digits.slice(0, 9);
+  return [
+    digits.slice(0, 2),
+    digits.slice(2, 5),
+    digits.slice(5, 7),
+    digits.slice(7, 9),
+  ]
+    .filter(Boolean)
+    .join(' ');
+};
+
+const normalizeLoginIdentifier = (raw: string): string => {
+  const trimmed = raw.trim();
+  if (trimmed.includes('@')) return trimmed;
+  let digits = trimmed.replace(/\D/g, '');
+  if (digits.startsWith('00221')) digits = digits.slice(5);
+  if (digits.startsWith('221') && digits.length === 11) return `+${digits}`;
+  if (digits.length === 9) return `+221${digits}`;
+  return trimmed;
+};
+
 export const LoginScreen = ({ route, navigation }: any) => {
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
+  const [loginMode, setLoginMode] = useState<'phone' | 'email'>('phone');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const isEmailMode = loginMode === 'email';
 
   const resetTurnstile = () => {
     setTurnstileToken('');
@@ -79,7 +107,7 @@ export const LoginScreen = ({ route, navigation }: any) => {
     try {
       const data = await authService.login(
         {
-          identifier: identifier.trim(),
+          identifier: isEmailMode ? identifier.trim() : normalizeLoginIdentifier(identifier),
           password,
         },
         turnstileToken || undefined
@@ -88,15 +116,17 @@ export const LoginScreen = ({ route, navigation }: any) => {
       if (data?.token) {
         login(data.token, data.user, data.refreshToken);
 
-        let eligible = true;
         try {
           const eligibility = await sellerService.getEligibility();
-          eligible = Boolean(eligibility?.eligible);
+          if (eligibility?.alreadySeller) {
+            navigation.replace('SellerSpace', { eligible: Boolean(eligibility.eligible) });
+            return;
+          }
         } catch {
-          // Ouvrir l'espace vendeur même si le contrôle d'éligibilité échoue
+          // Contrôle d'éligibilité indisponible : retour à l'accueil
         }
 
-        navigation.replace('SellerSpace', { eligible });
+        navigation.replace('MainTabs', { screen: 'Accueil' });
       }
     } catch (err: any) {
       resetTurnstile();
@@ -132,17 +162,36 @@ export const LoginScreen = ({ route, navigation }: any) => {
           </View>
 
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Téléphone ou Email</Text>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>
+                {isEmailMode ? 'Email' : 'Numéro de téléphone'}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setLoginMode(isEmailMode ? 'phone' : 'email')}
+                hitSlop={8}
+              >
+                <Text style={styles.toggleLink}>
+                  {isEmailMode ? 'Utiliser le téléphone' : 'Utiliser l’email'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <View style={styles.inputWrap}>
+              {!isEmailMode && (
+                <View style={styles.prefixBadge}>
+                  <Text style={styles.prefixText}>🇸🇳 +221</Text>
+                </View>
+              )}
               <Phone size={18} color={colors.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 value={identifier}
-                onChangeText={setIdentifier}
-                placeholder="77 000 00 00 ou user@exemple.sn"
+                onChangeText={(txt) =>
+                  setIdentifier(isEmailMode ? txt : formatLoginIdentifier(txt))
+                }
+                placeholder={isEmailMode ? 'user@exemple.sn' : '77 000 00 00'}
                 placeholderTextColor={colors.textSecondary}
                 autoCapitalize="none"
-                keyboardType="email-address"
+                keyboardType={isEmailMode ? 'email-address' : 'phone-pad'}
               />
             </View>
           </View>
@@ -251,6 +300,16 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginBottom: 8,
   },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  toggleLink: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+  },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -259,6 +318,21 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 12,
+    overflow: 'hidden',
+  },
+  prefixBadge: {
+    backgroundColor: '#f1f5f9',
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    marginLeft: -12,
+    marginRight: 4,
+  },
+  prefixText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.textPrimary,
   },
   inputIcon: {
     marginRight: 10,

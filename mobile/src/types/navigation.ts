@@ -29,4 +29,5 @@ export type RootStackParamList = {
   SellerSpace: { eligible?: boolean; initialTab?: 'listings' | 'offers' | 'orders' } | undefined;
   EditProduct: { product: Product };
   EditProfile: undefined;
+  Categories: undefined;
 };

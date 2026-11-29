@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   unreadConversationItem: {
-    backgroundColor: '#FAF5FF',
+    backgroundColor: colors.primaryLight,
   },
   thumbnail: {
     width: 52,
