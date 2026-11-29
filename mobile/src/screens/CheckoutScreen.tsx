@@ -211,8 +211,10 @@ const styles = StyleSheet.create({
   },
   payButtonText: {
     color: '#ffffff',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });
 
