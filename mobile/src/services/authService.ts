@@ -85,6 +85,14 @@ export const authService = {
     return res.data?.message;
   },
 
+  skipResetOtp: async (payload: {
+    phone: string;
+    newPassword: string;
+  }): Promise<string | undefined> => {
+    const res = await api.post('/auth/skip-reset-otp', payload);
+    return res.data?.message;
+  },
+
   logout: async (refreshToken?: string | null): Promise<void> => {
     await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
   },

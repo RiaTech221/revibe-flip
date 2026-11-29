@@ -63,22 +63,29 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (otpCode.trim().length < 4) {
-      setError('Veuillez saisir le code OTP reçu par SMS.');
-      return;
-    }
+  const validatePasswordFields = (): boolean => {
     if (!PASSWORD_REGEX.test(newPassword)) {
       setError(
         'Le mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.'
       );
-      return;
+      return false;
     }
     if (newPassword !== confirmPassword) {
       setError('Les deux mots de passe ne correspondent pas.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (otpCode.trim().length < 6) {
+      setError('Veuillez saisir le code OTP à 6 chiffres reçu par SMS, ou cliquez sur « Passer ».');
+      return;
+    }
+    if (!validatePasswordFields()) {
       return;
     }
 
@@ -93,6 +100,28 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
     } catch (err: any) {
       setError(
         err.response?.data?.message || 'Code OTP invalide ou expiré. Veuillez réessayer.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSkipResetOtp = async () => {
+    setError(null);
+    if (!validatePasswordFields()) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authApi.skipResetOtp({
+        phone: phone.trim(),
+        newPassword,
+      });
+      onSuccess(phone.trim());
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message || 'Impossible de contourner la vérification OTP pour le moment.'
       );
     } finally {
       setLoading(false);
@@ -181,11 +210,10 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
               <input
                 type="text"
                 inputMode="numeric"
-                required
                 maxLength={6}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="Ex: 123456"
+                placeholder="Ex: 123456 (optionnel avec Passer)"
                 className="w-full h-11 pl-10 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition-all font-bold tracking-widest"
               />
             </div>
@@ -233,13 +261,27 @@ export const AuthForgotPasswordForm: React.FC<AuthForgotPasswordFormProps> = ({
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
-          >
-            {loading ? 'Réinitialisation...' : 'Réinitialiser le mot de passe'}
-          </button>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={handleSkipResetOtp}
+              disabled={loading}
+              className="w-full h-11 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Passer
+            </button>
+            <button
+              type="submit"
+              disabled={loading || otpCode.trim().length < 6}
+              className="w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+            >
+              {loading ? 'Validation...' : 'Valider le code'}
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-500 text-center">
+            En attente d&apos;activation SMS ? Saisissez votre nouveau mot de passe puis cliquez sur{' '}
+            <strong>Passer</strong>.
+          </p>
         </form>
       )}
     </div>

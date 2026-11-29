@@ -14,6 +14,7 @@ import com.revibeflip.sms.OtpRateLimiter;
 import com.revibeflip.sms.SmsProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,6 +50,9 @@ public class AuthService {
     private final OtpRateLimiter otpRateLimiter;
     private final RefreshTokenService refreshTokenService;
     private final Environment environment;
+
+    @Value("${revibeflip.sms.api-key:}")
+    private String smsApiKey;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -300,6 +304,29 @@ public class AuthService {
             userRepository.save(user);
             throw new IllegalArgumentException("Code OTP invalide ou expiré.");
         }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setMustChangePassword(false);
+        clearResetOtp(user);
+        userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user);
+    }
+
+    /**
+     * Contournement temporaire de l'OTP de réinitialisation en attente d'activation du fournisseur SMS.
+     * Désactivé automatiquement en production dès que la clé API SMS est configurée.
+     */
+    @Transactional
+    public void skipResetOtpForDevTest(SkipResetPasswordRequest request) {
+        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        if (isProd && smsApiKey != null && !smsApiKey.isBlank()) {
+            throw new AccessDeniedException("Le contournement OTP est désactivé lorsque le service SMS est actif en production.");
+        }
+        String cleanPhone = cleanPhoneNumber(request.getPhone());
+        validatePasswordStrength(request.getNewPassword());
+
+        User user = userRepository.findByPhone(cleanPhone)
+                .orElseThrow(() -> new IllegalArgumentException("Compte introuvable pour ce numéro."));
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setMustChangePassword(false);

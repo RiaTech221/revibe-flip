@@ -106,6 +106,17 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(null, "Mot de passe réinitialisé avec succès."));
     }
 
+    @PostMapping("/skip-reset-otp")
+    @Operation(summary = "Passer l'OTP de réinitialisation en test / avant activation SMS")
+    public ResponseEntity<ApiResponse<Void>> skipResetOtp(
+            @Valid @RequestBody SkipResetPasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        authService.skipResetOtpForDevTest(request);
+        clearRefreshCookie(httpRequest, httpResponse);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Mot de passe réinitialisé avec succès (mode test)."));
+    }
+
     @PostMapping("/set-password")
     @Operation(summary = "Définir ou modifier le mot de passe du compte connecté (après validation OTP ou depuis le profil)")
     public ResponseEntity<ApiResponse<UserDto>> setPassword(

@@ -96,6 +96,7 @@ public class SecurityConfig {
                                 "/api/auth/resend-otp",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
+                                "/api/auth/skip-reset-otp",
                                 "/api/auth/refresh",
                                 "/api/contact/**",
                                 "/api/payments/ipn",
