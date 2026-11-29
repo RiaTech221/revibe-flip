@@ -7,7 +7,7 @@
  *  * - Lien vers l'écran d'inscription pour les nouveaux membres
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -60,7 +60,7 @@ const normalizeLoginIdentifier = (raw: string): string => {
 
 export const LoginScreen = ({ route, navigation }: any) => {
   const { login } = useAuth();
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(route?.params?.prefilledIdentifier || '');
   const [loginMode, setLoginMode] = useState<'phone' | 'email'>('phone');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -82,6 +82,12 @@ export const LoginScreen = ({ route, navigation }: any) => {
       navigation.navigate('MainTabs', { screen: 'Accueil' });
     }
   };
+
+  useEffect(() => {
+    if (route?.params?.prefilledIdentifier) {
+      setIdentifier(route.params.prefilledIdentifier);
+    }
+  }, [route?.params?.prefilledIdentifier]);
 
   const handleLogin = async () => {
     setErrorMessage(null);
@@ -197,7 +203,18 @@ export const LoginScreen = ({ route, navigation }: any) => {
           </View>
 
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Mot de passe</Text>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>Mot de passe</Text>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate('ForgotPassword', {
+                    initialIdentifier: identifier.trim(),
+                  })
+                }
+              >
+                <Text style={styles.forgotLink}>Mot de passe oublié ?</Text>
+              </TouchableOpacity>
+            </View>
             <View style={styles.inputWrap}>
               <Lock size={18} color={colors.textSecondary} style={styles.inputIcon} />
               <TextInput
@@ -294,18 +311,23 @@ const styles = StyleSheet.create({
   formGroup: {
     marginBottom: 18,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
   label: {
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
-    marginBottom: 8,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
   },
   toggleLink: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  forgotLink: {
     fontSize: 13,
     fontWeight: '700',
     color: colors.primary,
