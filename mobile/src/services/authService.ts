@@ -76,6 +76,11 @@ export const authService = {
     return res.data?.message;
   },
 
+  verifyResetOtp: async (payload: { phone: string; otpCode: string }): Promise<string | undefined> => {
+    const res = await api.post('/auth/verify-reset-otp', payload);
+    return res.data?.message;
+  },
+
   resetPassword: async (payload: {
     phone: string;
     otpCode: string;
