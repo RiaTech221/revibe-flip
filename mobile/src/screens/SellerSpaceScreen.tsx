@@ -24,7 +24,6 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeCheck,
-  CheckCircle2,
   Eye,
   EyeOff,
   PackagePlus,
@@ -37,6 +36,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { Header } from '../components/common/Header';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
+import { ToastBanner } from '../components/common/ToastBanner';
 import { SellerOffersTab, SellerOrdersTab } from '../components/seller';
 import type { ChatOffer, Order, Product } from '../types';
 import { chatService, sellerService } from '../services';
@@ -46,9 +46,11 @@ import {
   SellerListingFilter,
   buildChatParamsFromOffer,
   canToggleProductStatus,
+  extractApiError,
   filterSellerProducts,
   getNextProductToggleStatus,
   getProductStatusLabel,
+  hasActiveOrderForProduct,
 } from '../utils/sellerHelpers';
 
 type SellerTab = 'listings' | 'offers' | 'orders';
@@ -152,8 +154,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
     } catch (err: any) {
       setFeedback({
         type: 'error',
-        message:
-          err?.response?.data?.message || "Impossible de modifier le statut de l'annonce.",
+        message: extractApiError(err, "Impossible de modifier le statut de l'annonce."),
       });
     } finally {
       setBusyProductId(null);
@@ -177,9 +178,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
         } catch (err: any) {
           setFeedback({
             type: 'error',
-            message:
-              err?.response?.data?.message ||
-              "Impossible de supprimer l'annonce (une commande est peut-être liée).",
+            message: extractApiError(err, "Impossible de supprimer l'annonce (une commande est peut-être liée)."),
           });
         }
       },
@@ -204,7 +203,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
         } catch (err: any) {
           setFeedback({
             type: 'error',
-            message: err?.response?.data?.message || "Impossible d'annuler cette offre.",
+            message: extractApiError(err, "Impossible d'annuler cette offre."),
           });
         }
       },
@@ -223,7 +222,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
     } catch (err: any) {
       setFeedback({
         type: 'error',
-        message: err?.response?.data?.message || "Impossible d'accepter la commande.",
+        message: extractApiError(err, "Impossible d'accepter la commande."),
       });
     }
   };
@@ -242,7 +241,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
         } catch (err: any) {
           setFeedback({
             type: 'error',
-            message: err?.response?.data?.message || 'Impossible de refuser la commande.',
+            message: extractApiError(err, 'Impossible de refuser la commande.'),
           });
         }
       },
@@ -261,7 +260,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
     } catch (err: any) {
       setFeedback({
         type: 'error',
-        message: err?.response?.data?.message || 'Impossible de mettre à jour la livraison.',
+        message: extractApiError(err, 'Impossible de mettre à jour la livraison.'),
       });
     }
   };
@@ -283,6 +282,13 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
           }
         }}
       />
+
+      {/* ===== TOAST FLOTTANT — toujours visible, hors ScrollView ===== */}
+      <ToastBanner
+        feedback={feedback}
+        onDismiss={() => setFeedback(null)}
+      />
+
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -334,29 +340,6 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
             <ArrowRight size={18} color={colors.white} />
           </TouchableOpacity>
         </View>
-
-        {feedback ? (
-          <View
-            style={[
-              styles.feedbackBanner,
-              feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError,
-            ]}
-          >
-            {feedback.type === 'success' ? (
-              <CheckCircle2 size={16} color="#047857" />
-            ) : (
-              <AlertCircle size={16} color={colors.danger} />
-            )}
-            <Text
-              style={[
-                styles.feedbackText,
-                feedback.type === 'success' ? styles.feedbackSuccessText : styles.feedbackErrorText,
-              ]}
-            >
-              {feedback.message}
-            </Text>
-          </View>
-        ) : null}
 
         {/* Barre d'onglets Espace Vendeur : Annonces / Offres / Ventes */}
         <View style={styles.tabsContainer}>
@@ -445,7 +428,8 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
               ) : (
                 filteredProducts.map((product) => {
                   const isBusy = busyProductId === product.id;
-                  const toggleAllowed = canToggleProductStatus(product);
+                  const lockedByActiveOrder = hasActiveOrderForProduct(product.id, orders);
+                  const toggleAllowed = canToggleProductStatus(product) && !lockedByActiveOrder;
                   const isActive = product.status === 'ACTIVE';
 
                   return (
@@ -499,7 +483,7 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
                           <Text style={styles.actionPillText}>Modifier</Text>
                         </TouchableOpacity>
 
-                        {toggleAllowed && (
+                        {toggleAllowed ? (
                           <TouchableOpacity
                             accessibilityRole="button"
                             accessibilityLabel={`${isActive ? 'Masquer' : 'Activer'} ${product.title}`}
@@ -518,6 +502,17 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
                               {isActive ? 'Masquer' : 'Activer'}
                             </Text>
                           </TouchableOpacity>
+                        ) : (
+                          /* Annonce verrouillée (SOLD/RESERVED ou commande active) */
+                          <View style={styles.lockedPill}>
+                            <Text style={styles.lockedPillText}>
+                              {product.status === 'SOLD'
+                                ? 'Vendue'
+                                : product.status === 'RESERVED'
+                                ? 'Réservée'
+                                : 'Commande active'}
+                            </Text>
+                          </View>
                         )}
 
                         <TouchableOpacity
@@ -704,27 +699,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   actionButtonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
-  feedbackBanner: {
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  feedbackSuccess: {
-    backgroundColor: colors.successLight,
-    borderColor: '#A7F3D0',
-  },
-  feedbackError: {
-    backgroundColor: colors.dangerLight,
-    borderColor: '#FECACA',
-  },
-  feedbackText: { flex: 1, fontSize: 13, fontWeight: '600' },
-  feedbackSuccessText: { color: '#047857' },
-  feedbackErrorText: { color: colors.danger },
+  // feedbackBanner et styles associés supprimés — remplacés par <ToastBanner /> hors ScrollView
   tabsContainer: {
     backgroundColor: colors.white,
     borderColor: colors.border,
@@ -859,6 +834,17 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   togglePillText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  lockedPill: {
+    alignItems: 'center',
+    backgroundColor: colors.warningLight,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    flexDirection: 'row',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  lockedPillText: { color: '#92400e', fontSize: 12, fontWeight: '700' },
   deletePill: {
     alignItems: 'center',
     backgroundColor: colors.dangerLight,

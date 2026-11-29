@@ -36,6 +36,8 @@ public class SellerService {
     private final ProductImageRepository productImageRepository;
     private final CategoryRepository categoryRepository;
     private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
     private final PaymentRepository paymentRepository;
     private final ReviewRepository reviewRepository;
     private final ConversationRepository conversationRepository;
@@ -893,6 +895,17 @@ public class SellerService {
 
         policyService.validateProductDeletion(product, seller);
 
+        if (orderRepository.existsByProductId(productId) || orderItemRepository.existsByProductId(productId)) {
+            throw new IllegalStateException(
+                    "Action impossible : cette annonce est liée à une ou plusieurs commandes. Vous pouvez la masquer à la place."
+            );
+        }
+
+        cartItemRepository.deleteByProductId(productId);
+        chatOfferRepository.deleteByProductId(productId);
+        conversationRepository.clearProduct(productId);
+        conversationRepository.deleteConversationProductRefs(productId);
+        reportRepository.clearReportedProduct(productId);
         productImageRepository.deleteByProductId(productId);
         productRepository.delete(product);
         log.info("Annonce #{} supprimée par son vendeur {}", productId, seller.getPhone());

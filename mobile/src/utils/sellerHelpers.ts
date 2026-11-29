@@ -4,6 +4,53 @@
 
 import type { ChatOffer, Order, Product } from '../types';
 
+const ACTIVE_ORDER_STATUSES = new Set([
+  'PENDING_PAYMENT',
+  'AWAITING_PAYMENT',
+  'PAID_ESCROW_LOCKED',
+  'SHIPPED',
+  'DELIVERED',
+  'DISPUTED',
+]);
+
+/**
+ * Extrait le message d'erreur le plus pertinent depuis une erreur Axios.
+ *
+ * Priorités :
+ * 1. Champs de validation (response.data.data) → joints par « \n »
+ * 2. Message API (response.data.message)
+ * 3. err.message
+ * 4. fallback fourni
+ */
+export function extractApiError(err: unknown, fallback = "Une erreur est survenue."): string {
+  if (!err || typeof err !== 'object') return fallback;
+  const e = err as Record<string, any>;
+  const responseData = e?.response?.data;
+  if (responseData?.data && typeof responseData.data === 'object') {
+    const fieldMessages = Object.values(responseData.data).filter(
+      (v): v is string => typeof v === 'string'
+    );
+    if (fieldMessages.length) return fieldMessages.join('\n');
+  }
+  if (typeof responseData?.message === 'string' && responseData.message.trim()) {
+    return responseData.message.trim();
+  }
+  if (typeof e?.message === 'string' && e.message.trim()) return e.message.trim();
+  return fallback;
+}
+
+export function hasActiveOrderForProduct(
+  productId: number,
+  orders: Array<{ status?: string; product?: { id?: number } | null }>
+): boolean {
+  return orders.some(
+    (order) =>
+      order.product?.id === productId &&
+      typeof order.status === 'string' &&
+      ACTIVE_ORDER_STATUSES.has(order.status)
+  );
+}
+
 export type SellerListingFilter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'DRAFT' | 'SOLD';
 
 export const SELLER_LISTING_FILTERS: { id: SellerListingFilter; label: string }[] = [
