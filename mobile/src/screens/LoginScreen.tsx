@@ -88,15 +88,17 @@ export const LoginScreen = ({ route, navigation }: any) => {
       if (data?.token) {
         login(data.token, data.user, data.refreshToken);
 
-        let eligible = true;
         try {
           const eligibility = await sellerService.getEligibility();
-          eligible = Boolean(eligibility?.eligible);
+          if (eligibility?.alreadySeller) {
+            navigation.replace('SellerSpace', { eligible: Boolean(eligibility.eligible) });
+            return;
+          }
         } catch {
-          // Ouvrir l'espace vendeur même si le contrôle d'éligibilité échoue
+          // Contrôle d'éligibilité indisponible : retour à l'accueil
         }
 
-        navigation.replace('SellerSpace', { eligible });
+        navigation.replace('MainTabs', { screen: 'Accueil' });
       }
     } catch (err: any) {
       resetTurnstile();
