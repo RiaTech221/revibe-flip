@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   photoBox: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: colors.primaryLight,
     borderRadius: 14,
     borderWidth: 2,
     borderStyle: 'dashed',
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     position: 'absolute',
   },
-  primaryPhotoText: { color: colors.white, fontSize: 9, fontWeight: '700' },
+  primaryPhotoText: { color: colors.white, fontSize: 10, fontWeight: '700' },
   removePhotoButton: {
     alignItems: 'center',
     backgroundColor: colors.danger,
