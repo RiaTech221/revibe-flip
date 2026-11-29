@@ -26,7 +26,7 @@ export type RootStackParamList = {
   Login: { returnScreen?: keyof RootStackParamList } | undefined;
   Register: undefined;
   Favorites: undefined;
-  SellerSpace: { eligible?: boolean } | undefined;
+  SellerSpace: { eligible?: boolean; initialTab?: 'listings' | 'offers' | 'orders' } | undefined;
   EditProduct: { product: Product };
   EditProfile: undefined;
 };
