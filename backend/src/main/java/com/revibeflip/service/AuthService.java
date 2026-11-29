@@ -528,7 +528,14 @@ public class AuthService {
             String localNineDigits = cleaned.substring(4);
             found = userRepository.findByPhone(localNineDigits)
                     .or(() -> userRepository.findByPhone("221" + localNineDigits))
-                    .or(() -> userRepository.findByPhone("00221" + localNineDigits));
+                    .or(() -> userRepository.findByPhone("00221" + localNineDigits))
+                    .or(() -> userRepository.findByPhoneDigits("221" + localNineDigits))
+                    .or(() -> userRepository.findByPhoneDigits(localNineDigits));
+        } else {
+            String digitsOnly = cleaned.replaceAll("\\D", "");
+            if (!digitsOnly.isEmpty()) {
+                found = userRepository.findByPhoneDigits(digitsOnly);
+            }
         }
         return found;
     }
