@@ -1,6 +1,7 @@
 package com.revibeflip.service.storage;
 
 import com.revibeflip.security.SafeMediaService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ByteArrayResource;
@@ -12,6 +13,8 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
@@ -26,6 +29,7 @@ import java.util.UUID;
  * Implémentation Cloudinary de {@link ImageStorageService} activée lorsque
  * {@code STORAGE_PROVIDER=cloudinary} ({@code revibeflip.storage.provider=cloudinary}).
  */
+@Slf4j
 @Service
 @ConditionalOnProperty(name = "revibeflip.storage.provider", havingValue = "cloudinary")
 public class CloudinaryImageStorageService implements ImageStorageService {
@@ -83,7 +87,16 @@ public class CloudinaryImageStorageService implements ImageStorageService {
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
         String uploadUrl = "https://api.cloudinary.com/v1_1/" + cloudName + "/image/upload";
-        ResponseEntity<Map> response = restTemplate.postForEntity(uploadUrl, new HttpEntity<>(body, headers), Map.class);
+        ResponseEntity<Map> response;
+        try {
+            response = restTemplate.postForEntity(uploadUrl, new HttpEntity<>(body, headers), Map.class);
+        } catch (HttpStatusCodeException ex) {
+            log.error("Erreur HTTP Cloudinary ({}): {}", ex.getStatusCode(), ex.getResponseBodyAsString());
+            throw new IOException("Échec de l'envoi vers Cloudinary (" + ex.getStatusCode().value() + ").", ex);
+        } catch (RestClientException ex) {
+            log.error("Erreur réseau Cloudinary lors de l'upload", ex);
+            throw new IOException("Service de stockage d'images temporairement indisponible.", ex);
+        }
         Map<String, Object> payload = response.getBody();
         if (payload == null || !(payload.get("secure_url") instanceof String secureUrl)) {
             throw new IOException("Réponse Cloudinary invalide (secure_url manquant).");
@@ -96,9 +109,9 @@ public class CloudinaryImageStorageService implements ImageStorageService {
 
     static String resolveUploadTransformation(String safeContext) {
         if ("avatars".equals(safeContext)) {
-            return "c_fill,g_face,w_500,h_500,q_auto:good,f_auto";
+            return "c_fill,g_face,w_500,h_500,q_auto:good";
         }
-        return "c_limit,w_1600,h_1600,q_auto:good,f_auto";
+        return "c_limit,w_1600,h_1600,q_auto:good";
     }
 
     private static String signParams(String toSign) {

@@ -27,7 +27,7 @@ class CloudinaryImageStorageServiceTest {
         server.expect(requestTo("https://api.cloudinary.com/v1_1/demo-cloud/image/upload"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().string(containsString("revibeflip/products")))
-                .andExpect(content().string(containsString("c_limit,w_1600,h_1600,q_auto:good,f_auto")))
+                .andExpect(content().string(containsString("c_limit,w_1600,h_1600,q_auto:good")))
                 .andRespond(withSuccess(
                         "{\"secure_url\":\"https://res.cloudinary.com/demo-cloud/image/upload/v1/revibeflip/products/p1.webp\"}",
                         MediaType.APPLICATION_JSON
@@ -41,7 +41,7 @@ class CloudinaryImageStorageServiceTest {
         server.expect(requestTo("https://api.cloudinary.com/v1_1/demo-cloud/image/upload"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().string(containsString("revibeflip/avatars")))
-                .andExpect(content().string(containsString("c_fill,g_face,w_500,h_500,q_auto:good,f_auto")))
+                .andExpect(content().string(containsString("c_fill,g_face,w_500,h_500,q_auto:good")))
                 .andRespond(withSuccess(
                         "{\"secure_url\":\"https://res.cloudinary.com/demo-cloud/image/upload/v1/revibeflip/avatars/a1.webp\"}",
                         MediaType.APPLICATION_JSON
