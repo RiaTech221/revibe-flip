@@ -5,7 +5,8 @@
  */
 
 import React from 'react';
-import { Star, X, CheckCircle2 } from 'lucide-react';
+import { Star, CheckCircle2 } from 'lucide-react';
+import { Modal } from '../common/Modal';
 
 interface OrderReviewModalProps {
   isOpen: boolean;
@@ -30,26 +31,16 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
   reviewSubmitted,
   onSubmit,
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-gray-150 text-xs">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-150">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center">
-              <Star className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-black text-gray-900">Évaluer le vendeur</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-full text-gray-400 hover:text-gray-600 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Évaluer le vendeur"
+      subtitle="Partagez votre retour sur l'article et la remise."
+      icon={<Star className="w-4 h-4" />}
+      maxWidthClassName="max-w-md"
+    >
+      <div className="text-xs">
 
         {reviewSubmitted ? (
           <div className="py-6 text-center space-y-3">
@@ -129,6 +120,6 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
           </form>
         )}
       </div>
-    </div>
+    </Modal>
   );
 };

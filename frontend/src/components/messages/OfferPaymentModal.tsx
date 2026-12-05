@@ -5,8 +5,9 @@
  */
 
 import React from 'react';
-import { CreditCard, X, ShieldCheck, Phone, CheckCircle2 } from 'lucide-react';
+import { CreditCard, ShieldCheck, Phone, CheckCircle2 } from 'lucide-react';
 import { ChatOffer, PaymentMethod } from '../../types';
+import { Modal } from '../common/Modal';
 
 interface OfferPaymentModalProps {
   isOpen: boolean;
@@ -37,27 +38,17 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
   onSubmit,
   formatPrice,
 }) => {
-  if (!isOpen || !offer) return null;
+  if (!offer) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-gray-150">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-150">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
-              <CreditCard className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-black text-gray-900">
-              Paiement sous Séquestre Certifié
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-full text-gray-400 hover:text-gray-600"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Paiement sous Séquestre Certifié"
+      subtitle="Réglez l'offre acceptée en toute sécurité sans quitter la discussion."
+      icon={<CreditCard className="w-4 h-4" />}
+      maxWidthClassName="max-w-md"
+    >
 
         {paymentSuccess ? (
           <div className="py-6 text-center space-y-3">
@@ -186,7 +177,6 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };
