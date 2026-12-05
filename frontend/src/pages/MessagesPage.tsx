@@ -67,6 +67,10 @@ export const MessagesPage: React.FC = () => {
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const sendingRef = useRef(false);
+
+  const appendUniqueMessage = (prev: Message[], incoming: Message): Message[] =>
+    prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming];
 
   const isSeller = activeConversation?.seller?.id === user?.id;
   const isBuyer = activeConversation?.buyer?.id === user?.id;
@@ -140,7 +144,7 @@ export const MessagesPage: React.FC = () => {
       stomp.subscribe(`/topic/conversations/${convId}`, (frame) => {
         try {
           const incoming: Message = JSON.parse(frame.body);
-          setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
+          setMessages((prev) => appendUniqueMessage(prev, incoming));
           if (incoming.senderId !== user?.id) {
             chatApi.markAsRead(convId).then(() => {
               window.dispatchEvent(new CustomEvent('revibe:messages-read'));
@@ -182,19 +186,22 @@ export const MessagesPage: React.FC = () => {
   const handleSendMessage = async (e?: React.FormEvent, customContent?: string) => {
     if (e) e.preventDefault();
     const content = (customContent || newMessage).trim();
-    if (!content || !activeConversation) return;
+    if (!content || !activeConversation || sendingRef.current) return;
 
     try {
+      sendingRef.current = true;
       setSending(true);
       const res = await chatApi.sendMessage({ conversationId: activeConversation.id, content });
-      if (res?.data?.data) {
-        setMessages(prev => [...prev, res.data.data]);
+      const savedMessage: Message | undefined = res?.data?.data;
+      if (savedMessage) {
+        setMessages((prev) => appendUniqueMessage(prev, savedMessage));
       }
       if (!customContent) setNewMessage('');
       fetchConversations(activeConversation.id, true);
     } catch {
       alert("Impossible d'envoyer le message pour le moment. Veuillez réessayer.");
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -356,15 +363,15 @@ export const MessagesPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* BARRE DE RETOUR DASHBOARD / ACCUEIL */}
-      <div className="mb-4 flex items-center justify-between">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* BARRE DE RETOUR PROFIL / ACCUEIL */}
+      <div className="mb-4 flex items-center justify-between gap-3">
         <Link
-          to="/seller?tab=overview"
+          to="/profile?tab=orders"
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 font-bold text-xs shadow-2xs transition-all active:scale-95"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>← Retour au Tableau de bord vendeur</span>
+          <span>Mon profil & commandes</span>
         </Link>
         <Link
           to="/"

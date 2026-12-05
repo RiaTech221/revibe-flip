@@ -27,6 +27,12 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   isBuyer,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSelectSuggestion = (pill: string) => {
+    setNewMessage(pill);
+    textInputRef.current?.focus();
+  };
 
   return (
     <>
@@ -44,8 +50,10 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
           ].map((pill, idx) => (
             <button
               key={idx}
-              onClick={() => onSendMessage(undefined, pill)}
-              className="px-3 py-1 rounded-full bg-gray-100 hover:bg-purple-50 hover:text-purple-700 text-gray-600 font-medium text-[11px] shrink-0 transition-colors border border-gray-200"
+              type="button"
+              disabled={sending}
+              onClick={() => handleSelectSuggestion(pill)}
+              className="px-3 py-1 rounded-full bg-gray-100 hover:bg-purple-50 hover:text-purple-700 text-gray-600 font-medium text-[11px] shrink-0 transition-colors border border-gray-200 disabled:opacity-50 cursor-pointer"
             >
               {pill}
             </button>
@@ -76,6 +84,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         </button>
 
         <input
+          ref={textInputRef}
           type="text"
           placeholder="Discutez de l'article, posez des questions..."
           value={newMessage}
