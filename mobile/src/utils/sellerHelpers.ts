@@ -3,6 +3,7 @@
  */
 
 import type { ChatOffer, Order, Product } from '../types';
+import { colors } from '../theme/colors';
 
 const ACTIVE_ORDER_STATUSES = new Set([
   'PENDING_PAYMENT',
@@ -186,15 +187,15 @@ const OFFER_STATUS_MAP: Record<string, StatusBadgeStyle> = {
   },
   PAID_ESCROW: {
     label: 'Payée (Séquestre)',
-    backgroundColor: '#F3E8FF',
-    textColor: '#7E22CE',
-    borderColor: '#E9D5FF',
+    backgroundColor: colors.primaryLight,
+    textColor: colors.primary,
+    borderColor: colors.primaryBorder,
   },
   PAID: {
     label: 'Payée (Séquestre)',
-    backgroundColor: '#F3E8FF',
-    textColor: '#7E22CE',
-    borderColor: '#E9D5FF',
+    backgroundColor: colors.primaryLight,
+    textColor: colors.primary,
+    borderColor: colors.primaryBorder,
   },
 };
 
@@ -238,9 +239,9 @@ export function buildChatParamsFromOffer(
 const ORDER_STATUS_MAP: Record<string, StatusBadgeStyle> = {
   PAID_ESCROW_LOCKED: {
     label: 'PAYÉ SOUS SÉQUESTRE',
-    backgroundColor: '#F3E8FF',
-    textColor: '#7E22CE',
-    borderColor: '#E9D5FF',
+    backgroundColor: colors.primaryLight,
+    textColor: colors.primary,
+    borderColor: colors.primaryBorder,
   },
   COMPLETED: {
     label: 'TERMINÉE',

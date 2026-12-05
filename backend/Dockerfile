@@ -33,7 +33,7 @@ COPY --from=builder --chown=spring:spring /app/target/*.jar app.jar
 # Variables d'environnement par défaut (profil prod)
 ENV SPRING_PROFILES_ACTIVE=prod \
     UPLOAD_DIR=/app/uploads/ \
-    JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC"
+    JAVA_OPTS="-Djava.awt.headless=true -Xms256m -Xmx512m -XX:+UseG1GC"
 
 VOLUME ["/app/uploads"]
 

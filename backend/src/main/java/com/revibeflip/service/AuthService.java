@@ -14,6 +14,7 @@ import com.revibeflip.sms.OtpRateLimiter;
 import com.revibeflip.sms.SmsProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,6 +50,9 @@ public class AuthService {
     private final OtpRateLimiter otpRateLimiter;
     private final RefreshTokenService refreshTokenService;
     private final Environment environment;
+
+    @Value("${revibeflip.sms.api-key:}")
+    private String smsApiKey;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -248,7 +252,7 @@ public class AuthService {
         String cleanPhone = cleanPhoneNumber(phone);
         otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
 
-        userRepository.findByPhone(cleanPhone).ifPresent(user -> {
+        findUserByPhoneFlexible(phone).ifPresent(user -> {
             if (Boolean.TRUE.equals(user.getIsSuspended())) {
                 return;
             }
@@ -264,16 +268,35 @@ public class AuthService {
     }
 
     /**
+     * Vérifie la validité du code OTP de réinitialisation avant d'afficher l'étape de saisie du nouveau mot de passe.
+     */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public void verifyResetOtp(VerifyResetOtpRequest request) {
+        User user = findUserByPhoneFlexible(request.getPhone())
+                .orElseThrow(() -> new IllegalArgumentException("Code OTP invalide ou expiré."));
+        validateResetOtpForUser(user, request.getOtpCode());
+    }
+
+    /**
      * Réinitialisation du mot de passe via OTP SMS (usage unique, max 5 tentatives, 10 min).
      */
     @Transactional(noRollbackFor = IllegalArgumentException.class)
     public void resetPassword(ResetPasswordRequest request) {
-        String cleanPhone = cleanPhoneNumber(request.getPhone());
         validatePasswordStrength(request.getNewPassword());
 
-        User user = userRepository.findByPhone(cleanPhone)
+        User user = findUserByPhoneFlexible(request.getPhone())
                 .orElseThrow(() -> new IllegalArgumentException("Code OTP invalide ou expiré."));
 
+        validateResetOtpForUser(user, request.getOtpCode());
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setMustChangePassword(false);
+        clearResetOtp(user);
+        userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user);
+    }
+
+    private void validateResetOtpForUser(User user, String otpCode) {
         if (user.getResetOtpCode() == null || user.getResetOtpExpiresAt() == null) {
             throw new IllegalArgumentException("Aucune demande de réinitialisation active.");
         }
@@ -291,7 +314,7 @@ public class AuthService {
             throw new IllegalArgumentException("Nombre maximal de tentatives atteint. Demandez un nouveau code.");
         }
 
-        String candidate = request.getOtpCode() != null ? request.getOtpCode().trim() : "";
+        String candidate = otpCode != null ? otpCode.trim() : "";
         if (!passwordEncoder.matches(candidate, user.getResetOtpCode())) {
             user.setResetOtpAttempts(attempts + 1);
             if (user.getResetOtpAttempts() >= MAX_OTP_ATTEMPTS) {
@@ -300,6 +323,25 @@ public class AuthService {
             userRepository.save(user);
             throw new IllegalArgumentException("Code OTP invalide ou expiré.");
         }
+    }
+
+    /**
+     * Contournement temporaire de l'OTP de réinitialisation en attente d'activation du fournisseur SMS.
+     * Désactivé automatiquement en production dès que la clé API SMS est configurée.
+     */
+    @Transactional
+    public void skipResetOtpForDevTest(SkipResetPasswordRequest request) {
+        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        if (isProd && smsApiKey != null && !smsApiKey.isBlank()) {
+            throw new AccessDeniedException("Le contournement OTP est désactivé lorsque le service SMS est actif en production.");
+        }
+        validatePasswordStrength(request.getNewPassword());
+
+        User user = findUserByPhoneFlexible(request.getPhone())
+                .orElseThrow(() -> {
+                    log.warn("skipResetOtp: aucun compte trouvé pour le numéro fourni ({})", request.getPhone());
+                    return new IllegalArgumentException("Compte introuvable pour ce numéro.");
+                });
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setMustChangePassword(false);
@@ -467,6 +509,35 @@ public class AuthService {
             return userRepository.findFirstByRole(Role.ROLE_ADMIN);
         }
         return user;
+    }
+
+    private Optional<User> findUserByPhoneFlexible(String rawPhone) {
+        if (rawPhone == null || rawPhone.isBlank()) {
+            return Optional.empty();
+        }
+        String trimmed = rawPhone.trim();
+        String cleaned = cleanPhoneNumber(trimmed);
+        Optional<User> found = userRepository.findByPhone(cleaned)
+                .or(() -> userRepository.findByPhone(trimmed))
+                .or(() -> userRepository.findByIdentifier(cleaned))
+                .or(() -> userRepository.findByIdentifier(trimmed));
+        if (found.isPresent()) {
+            return found;
+        }
+        if (cleaned.startsWith("+221") && cleaned.length() == 13) {
+            String localNineDigits = cleaned.substring(4);
+            found = userRepository.findByPhone(localNineDigits)
+                    .or(() -> userRepository.findByPhone("221" + localNineDigits))
+                    .or(() -> userRepository.findByPhone("00221" + localNineDigits))
+                    .or(() -> userRepository.findByPhoneDigits("221" + localNineDigits))
+                    .or(() -> userRepository.findByPhoneDigits(localNineDigits));
+        } else {
+            String digitsOnly = cleaned.replaceAll("\\D", "");
+            if (!digitsOnly.isEmpty()) {
+                found = userRepository.findByPhoneDigits(digitsOnly);
+            }
+        }
+        return found;
     }
 
     private String cleanPhoneNumber(String phone) {

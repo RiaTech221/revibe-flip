@@ -95,6 +95,14 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(null, "Si ce numéro est associé à un compte, un code de réinitialisation a été envoyé par SMS."));
     }
 
+    @PostMapping("/verify-reset-otp")
+    @Operation(summary = "Vérifier le code OTP de réinitialisation avant de saisir le nouveau mot de passe")
+    public ResponseEntity<ApiResponse<Void>> verifyResetOtp(
+            @Valid @RequestBody VerifyResetOtpRequest request) {
+        authService.verifyResetOtp(request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Code OTP validé."));
+    }
+
     @PostMapping("/reset-password")
     @Operation(summary = "Réinitialiser le mot de passe avec le code OTP reçu par SMS")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
@@ -104,6 +112,17 @@ public class AuthController {
         authService.resetPassword(request);
         clearRefreshCookie(httpRequest, httpResponse);
         return ResponseEntity.ok(ApiResponse.ok(null, "Mot de passe réinitialisé avec succès."));
+    }
+
+    @PostMapping("/skip-reset-otp")
+    @Operation(summary = "Passer l'OTP de réinitialisation en test / avant activation SMS")
+    public ResponseEntity<ApiResponse<Void>> skipResetOtp(
+            @Valid @RequestBody SkipResetPasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        authService.skipResetOtpForDevTest(request);
+        clearRefreshCookie(httpRequest, httpResponse);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Mot de passe réinitialisé avec succès (mode test)."));
     }
 
     @PostMapping("/set-password")

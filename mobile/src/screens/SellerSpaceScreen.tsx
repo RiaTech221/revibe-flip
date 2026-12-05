@@ -352,7 +352,10 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
               size={14}
               color={activeTab === 'listings' ? colors.white : colors.textSecondary}
             />
-            <Text style={[styles.tabText, activeTab === 'listings' && styles.tabTextActive]}>
+            <Text
+              style={[styles.tabText, activeTab === 'listings' && styles.tabTextActive]}
+              numberOfLines={1}
+            >
               Annonces ({products.length})
             </Text>
           </TouchableOpacity>
@@ -366,7 +369,10 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
               size={14}
               color={activeTab === 'offers' ? colors.white : colors.textSecondary}
             />
-            <Text style={[styles.tabText, activeTab === 'offers' && styles.tabTextActive]}>
+            <Text
+              style={[styles.tabText, activeTab === 'offers' && styles.tabTextActive]}
+              numberOfLines={1}
+            >
               Offres ({offers.length})
             </Text>
           </TouchableOpacity>
@@ -380,7 +386,10 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
               size={14}
               color={activeTab === 'orders' ? colors.white : colors.textSecondary}
             />
-            <Text style={[styles.tabText, activeTab === 'orders' && styles.tabTextActive]}>
+            <Text
+              style={[styles.tabText, activeTab === 'orders' && styles.tabTextActive]}
+              numberOfLines={1}
+            >
               Ventes ({orders.length})
             </Text>
           </TouchableOpacity>
@@ -727,6 +736,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 11,
     fontWeight: '800',
+    flexShrink: 1,
   },
   tabTextActive: {
     color: colors.white,
@@ -870,7 +880,7 @@ const styles = StyleSheet.create({
   },
   editProfileText: { color: colors.primary, flex: 1, fontSize: 13, fontWeight: '700' },
   tipCard: {
-    backgroundColor: '#F3E8FF',
+    backgroundColor: colors.primaryLight,
     borderRadius: 16,
     marginTop: 16,
     padding: 16,
