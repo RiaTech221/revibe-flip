@@ -77,8 +77,8 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, curre
         )}
         <p>{message.content}</p>
       </div>
-      <div className="flex items-center gap-1 mt-1 px-1">
-        <span className="text-[10px] text-gray-400">
+      <div className="flex items-center gap-1.5 mt-1 px-1">
+        <span className="text-[10px] text-slate-400">
           {new Date(message.sentAt).toLocaleTimeString([], {
             hour: '2-digit',
             minute: '2-digit',
@@ -86,9 +86,23 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, curre
         </span>
         {isMe && (
           message.isRead ? (
-            <CheckCheck className="w-3.5 h-3.5 text-purple-600" aria-label="Lu" />
+            <span
+              className="inline-flex items-center gap-0.5 text-[10px] font-bold text-purple-700"
+              title="Message lu par le destinataire"
+              aria-label="Lu"
+            >
+              <CheckCheck className="w-3.5 h-3.5" />
+              <span>Lu</span>
+            </span>
           ) : (
-            <Check className="w-3.5 h-3.5 text-gray-400" aria-label="Envoyé" />
+            <span
+              className="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-400"
+              title="Message envoyé"
+              aria-label="Envoyé"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>Envoyé</span>
+            </span>
           )
         )}
       </div>
