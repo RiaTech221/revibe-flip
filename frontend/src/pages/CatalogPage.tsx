@@ -11,11 +11,14 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { productApi, categoryApi } from '../services/api';
 import { Product, Category } from '../types';
+import { Search, X } from 'lucide-react';
 import { CatalogSortBar } from '../components/catalog/CatalogSortBar';
 import { CatalogQuickPills } from '../components/catalog/CatalogQuickPills';
 import { CatalogActiveFilters } from '../components/catalog/CatalogActiveFilters';
 import { CatalogFilterSidebar } from '../components/catalog/CatalogFilterSidebar';
 import { CatalogGrid } from '../components/catalog/CatalogGrid';
+import { ProductQuickViewModal } from '../components/catalog/ProductQuickViewModal';
+import { countActiveCatalogFilters } from '../utils/catalogSearchHelpers';
 
 export const CatalogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -45,6 +48,7 @@ export const CatalogPage: React.FC = () => {
   const [topConditionOnly, setTopConditionOnly] = useState<boolean>(false);
 
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const categorySubcategories: Record<string, { label: string; query: string }[]> = {
     '1': [
@@ -266,7 +270,7 @@ export const CatalogPage: React.FC = () => {
     }
   };
 
-  const activeFiltersCount = [
+  const activeFiltersCount = countActiveCatalogFilters({
     query,
     categoryId,
     selectedSubcategory,
@@ -280,10 +284,33 @@ export const CatalogPage: React.FC = () => {
     under10kOnly,
     dakarOnly,
     topConditionOnly,
-  ].filter(Boolean).length;
+  });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+      {/* 0. Recherche directe mobile (sur desktop, la barre de recherche est dans la Navbar) */}
+      <div className="relative sm:hidden">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filtrer par mot-clé, marque, tissu..."
+          aria-label="Rechercher dans le catalogue"
+          className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-purple-700 focus:ring-2 focus:ring-purple-700/15"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Effacer la recherche"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
       {/* 1. Barre de tri et compteur */}
       <CatalogSortBar
         totalElements={totalElements}
@@ -358,9 +385,16 @@ export const CatalogPage: React.FC = () => {
             products={products}
             loading={loading}
             onResetFilters={handleResetAll}
+            onQuickView={(prod) => setQuickViewProduct(prod)}
           />
         </div>
       </div>
+
+      {/* Modale d'aperçu rapide sans quitter le catalogue */}
+      <ProductQuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
 
       {/* 5. Tiroir Mobile pour filtres */}
       {isMobileFilterOpen && (

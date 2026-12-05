@@ -225,8 +225,8 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-2xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div className="flex items-center justify-between gap-3 sm:gap-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-6">
           {/* 1. LOGO ÉPURÉ (Retour direct à l'accueil) */}
           <Link to="/" className="flex items-center group shrink-0" title="ReVibe FliP - Accueil">
             <Logo size="md" />
@@ -260,15 +260,15 @@ export const Navbar: React.FC = () => {
           </form>
 
           {/* 3. ACTIONS DE DROITE (VENDRE, MESSAGES, PROFIL, PANIER) */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             {/* Bouton "Vendeur" -> "Vendre" (US-06 : passage d'acheteur à vendeur) */}
             {isAuthenticated && (sellerEligibility?.alreadySeller || sellerEligibility?.eligible) ? (
               <Link
                 to="/sell"
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95"
                 title="Vendre un article"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4 shrink-0" />
                 <span>Vendre</span>
               </Link>
             ) : (
@@ -292,10 +292,10 @@ export const Navbar: React.FC = () => {
                     setIsBecomeSellerOpen(true);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95 cursor-pointer"
                 title="Devenir vendeur"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4 shrink-0" />
                 <span>Vendeur</span>
               </button>
             )}
@@ -303,7 +303,7 @@ export const Navbar: React.FC = () => {
             {/* Messages / Discussions */}
             <Link
               to="/messages"
-              className="p-2 sm:p-2.5 rounded-full hover:bg-slate-100 text-slate-700 hover:text-purple-700 transition-colors relative"
+              className="p-1.5 sm:p-2.5 rounded-full hover:bg-slate-100 text-slate-700 hover:text-purple-700 transition-colors relative"
               title="Messagerie & Discussions"
             >
               <MessageSquare className="w-5 h-5 sm:w-5.5 sm:h-5.5" />

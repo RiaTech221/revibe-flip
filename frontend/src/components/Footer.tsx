@@ -65,7 +65,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-slate-950 text-slate-300 text-xs border-t border-slate-800/80 font-sans pb-10 sm:pb-6 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
         {/* GRILLE PRINCIPALE (4 Colonnes desktop / Accordéons mobile) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 pb-6 border-b border-slate-800/80">
 
