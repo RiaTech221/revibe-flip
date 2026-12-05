@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Page d'Accueil Principale ReVibe FliP
  * 
  * Vitrine principale de la marketplace ReVibe FliP :
@@ -8,6 +8,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { productApi, categoryApi } from '../services/api';
 import { Product, Category } from '../types';
@@ -16,14 +18,17 @@ import { HomeCategoryScroll, VisualCategory } from '../components/home/HomeCateg
 import { HomeShowcaseSection, ShowcaseTab } from '../components/home/HomeShowcaseSection';
 import { HomeLoginPrompt } from '../components/home/HomeLoginPrompt';
 import { formatImageUrl } from '../utils/imageUrl';
+import { buildCatalogSearchUrl } from '../utils/catalogSearchHelpers';
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [showLoginPrompt, setShowLoginPrompt] = useState(true);
+  const [heroSearch, setHeroSearch] = useState('');
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeShowcaseTab, setActiveShowcaseTab] = useState<string>('all');
 
@@ -193,15 +198,109 @@ export const HomePage: React.FC = () => {
     return true;
   });
 
+  const handleHeroSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(buildCatalogSearchUrl({ query: heroSearch }));
+  };
+
+  const quickCategories =
+    categories.length > 0
+      ? categories.slice(0, 8).map((cat) => ({
+          id: String(cat.id),
+          label: cat.name,
+          link: buildCatalogSearchUrl({ categoryId: cat.id }),
+        }))
+      : [
+          { id: '1', label: 'Femmes', link: '/catalog?categoryId=1' },
+          { id: '2', label: 'Hommes', link: '/catalog?categoryId=2' },
+          { id: '3', label: 'Wax & Bazin', link: '/catalog?categoryId=3' },
+          { id: '4', label: 'Chaussures', link: '/catalog?categoryId=4' },
+          { id: '5', label: 'Sacs & Cuir', link: '/catalog?categoryId=5' },
+          { id: '6', label: 'Enfants', link: '/catalog?categoryId=6' },
+        ];
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800">
-      <HomeHeroCarousel
-        slides={heroSlides}
-        currentSlide={currentSlide}
-        setCurrentSlide={setCurrentSlide}
-        onPrevSlide={handlePrevSlide}
-        onNextSlide={handleNextSlide}
-      />
+      {/* Bandeau immédiat au-dessus du pli : Recherche + Catégories */}
+      <section className="bg-white border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-3.5">
+          <form
+            onSubmit={handleHeroSearchSubmit}
+            className="flex items-center gap-2 max-w-2xl mx-auto"
+          >
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={heroSearch}
+                onChange={(e) => setHeroSearch(e.target.value)}
+                placeholder="Rechercher un boubou, des sneakers, un sac, une marque..."
+                aria-label="Rechercher un article"
+                className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-purple-700 focus:ring-2 focus:ring-purple-700/15"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-black shadow-sm shadow-purple-700/20 transition-colors cursor-pointer shrink-0"
+            >
+              Rechercher
+            </button>
+          </form>
+
+          {/* Catégories visibles immédiatement */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 justify-start sm:justify-center">
+            <Link
+              to="/catalog"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-700 text-white text-xs font-bold shrink-0 shadow-2xs hover:bg-purple-800 transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Tout le catalogue</span>
+            </Link>
+
+            {loading && categories.length === 0
+              ? [1, 2, 3, 4, 5, 6].map((i) => (
+                  <div
+                    key={i}
+                    aria-hidden="true"
+                    className="h-7 w-24 rounded-full bg-slate-100 motion-safe:animate-pulse shrink-0"
+                  />
+                ))
+              : quickCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={cat.link}
+                    className="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-transparent hover:border-purple-200 text-xs font-bold shrink-0 transition-colors"
+                  >
+                    {cat.label}
+                  </Link>
+                ))}
+
+            <Link
+              to="/catalog?maxPrice=10000"
+              className="px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-xs font-bold shrink-0 transition-colors"
+            >
+              &lt; 10 000 FCFA
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {loading && products.length === 0 ? (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div
+            aria-label="Chargement de la vitrine"
+            className="h-52 sm:h-72 rounded-3xl bg-slate-200/70 motion-safe:animate-pulse"
+          />
+        </div>
+      ) : (
+        <HomeHeroCarousel
+          slides={heroSlides}
+          currentSlide={currentSlide}
+          setCurrentSlide={setCurrentSlide}
+          onPrevSlide={handlePrevSlide}
+          onNextSlide={handleNextSlide}
+        />
+      )}
 
       <HomeCategoryScroll
         row1={visualCategoriesRow1}

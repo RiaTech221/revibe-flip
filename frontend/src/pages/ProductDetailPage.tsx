@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Page Détail d'un Produit ReVibe FliP
  * 
  * Fiche descriptive complète d'une annonce d'article en vente :
@@ -135,9 +135,40 @@ export const ProductDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-700 mx-auto" />
-        <p className="text-xs text-gray-500 mt-4 font-medium">Chargement de l'article...</p>
+      <div
+        aria-label="Chargement de la fiche produit"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
+      >
+        <div className="h-7 w-40 bg-slate-200/80 rounded-full mb-6 motion-safe:animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="aspect-[4/5] sm:aspect-square rounded-3xl bg-slate-200/70 motion-safe:animate-pulse" />
+            <div className="flex gap-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="w-20 h-20 rounded-2xl bg-slate-200/70 motion-safe:animate-pulse shrink-0"
+                />
+              ))}
+            </div>
+          </div>
+          <div className="lg:col-span-5 space-y-4">
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 space-y-4">
+              <div className="h-8 w-44 bg-slate-200/80 rounded-xl motion-safe:animate-pulse" />
+              <div className="h-6 w-3/4 bg-slate-200/70 rounded-xl motion-safe:animate-pulse" />
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="h-12 bg-purple-100 rounded-2xl motion-safe:animate-pulse" />
+                <div className="h-12 bg-slate-100 rounded-2xl motion-safe:animate-pulse" />
+              </div>
+              <div className="h-11 bg-slate-100 rounded-2xl motion-safe:animate-pulse" />
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-14 bg-slate-100 rounded-xl motion-safe:animate-pulse" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -165,7 +196,7 @@ export const ProductDetailPage: React.FC = () => {
   const images = product.images && product.images.length > 0 ? product.images : ['/placeholder-product.svg'];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8">
       {/* Navigation retour & Catégorie moderne */}
       <div className="mb-6 flex items-center justify-between gap-4">
         <button
@@ -275,8 +306,69 @@ export const ProductDetailPage: React.FC = () => {
               {product.title}
             </h2>
 
+            {/* CTAs placés au-dessus du pli (immédiatement visibles sans défiler) */}
+            <div className="space-y-2.5 pt-1">
+              {!isOwner && !isUnavailable && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
+                      className="w-full py-3.5 bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-purple-700/20 transition-all transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <CreditCard className="w-4 h-4" />
+                      <span>Acheter ({formatPrice(product.price)})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleContactSeller}
+                      disabled={chatLoading}
+                      className="w-full py-3.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <MessageSquare className="w-4 h-4 text-purple-700" />
+                      <span>{chatLoading ? 'Ouverture...' : 'Discuter avec le vendeur'}</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => product && addToCart(product)}
+                    className="w-full py-2.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-extrabold text-xs rounded-2xl shadow-xs transition-all transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-purple-700" />
+                    <span>Ajouter au panier</span>
+                  </button>
+                </>
+              )}
+
+              {isSold && (
+                <div className="p-4 bg-slate-100 rounded-2xl text-center">
+                  <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                    Cet article a déjà été vendu
+                  </p>
+                </div>
+              )}
+
+              {isReserved && (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center">
+                  <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+                    Article actuellement réservé
+                  </p>
+                </div>
+              )}
+
+              {isOwner && (
+                <div className="p-4 bg-purple-50 border border-purple-200 rounded-2xl text-center">
+                  <p className="text-xs font-bold text-purple-800">
+                    Ceci est votre annonce
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Attribute Badges */}
-            <div className="grid grid-cols-2 gap-3 text-xs pt-2">
+            <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100">
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-slate-400 block text-[10px] font-bold uppercase">Catégorie</span>
                 <span className="font-bold text-slate-800">{product.categoryName}</span>
@@ -296,64 +388,6 @@ export const ProductDetailPage: React.FC = () => {
                   {product.locationCity || 'Dakar'}
                 </span>
               </div>
-            </div>
-
-            {/* CTAs */}
-            <div className="space-y-3 pt-4">
-              {!isOwner && !isUnavailable && (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      onClick={handleBuyNow}
-                      className="w-full py-3.5 bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-purple-700/20 transition-all transform active:scale-98 flex items-center justify-center gap-2"
-                    >
-                      <CreditCard className="w-4 h-4" />
-                      <span>Acheter ({formatPrice(product.price)})</span>
-                    </button>
-
-                    <button
-                      onClick={() => product && addToCart(product)}
-                      className="w-full py-3.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-extrabold text-xs rounded-2xl shadow-xs transition-all transform active:scale-98 flex items-center justify-center gap-2"
-                    >
-                      <ShoppingBag className="w-4 h-4 text-purple-700" />
-                      <span>Ajouter au panier</span>
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={handleContactSeller}
-                    disabled={chatLoading}
-                    className="w-full py-3 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2"
-                  >
-                    <MessageSquare className="w-4 h-4 text-purple-700" />
-                    <span>{chatLoading ? 'Ouverture...' : 'Discuter avec le vendeur'}</span>
-                  </button>
-                </>
-              )}
-
-              {isSold && (
-                <div className="p-4 bg-slate-100 rounded-2xl text-center">
-                  <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Cet article a déjà été vendu
-                  </p>
-                </div>
-              )}
-
-              {isReserved && (
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center">
-                  <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">
-                    Article actuellement réservé (paiement en cours)
-                  </p>
-                </div>
-              )}
-
-              {isOwner && (
-                <div className="p-4 bg-purple-50 rounded-2xl text-center border border-purple-100">
-                  <p className="text-xs font-bold text-purple-800">
-                    Vous êtes le propriétaire de cette annonce
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -505,6 +539,28 @@ export const ProductDetailPage: React.FC = () => {
               </form>
             )}
           </div>
+        </div>
+      )}
+      {/* Barre d'actions fixe mobile : Acheter et Discuter visibles sans défiler */}
+      {!isOwner && !isUnavailable && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg">
+          <button
+            type="button"
+            onClick={handleContactSeller}
+            disabled={chatLoading}
+            className="flex-1 py-3 px-3 rounded-2xl bg-white border border-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <MessageSquare className="w-4 h-4 text-purple-700 shrink-0" />
+            <span className="truncate">{chatLoading ? 'Ouverture...' : 'Discuter'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            className="flex-[1.3] py-3 px-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-purple-700/20 cursor-pointer"
+          >
+            <CreditCard className="w-4 h-4 shrink-0" />
+            <span className="truncate">Acheter • {formatPrice(product.price)}</span>
+          </button>
         </div>
       )}
     </div>
