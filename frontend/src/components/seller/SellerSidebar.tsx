@@ -136,43 +136,58 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
     setMobileMenuOpen(false);
   };
 
-  const renderNavList = () => (
-    <nav className="space-y-1.5 text-xs font-bold">
-      {navItems.map((item) => {
-        const isActive = activeTab === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => handleSelectTab(item.id)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all cursor-pointer ${
-              isActive
-                ? 'bg-purple-700 text-white shadow-md shadow-purple-700/20'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-purple-50/40'
-            }`}
-          >
-            <span className="flex items-center gap-3">
-              {item.icon}
-              <span>{item.label}</span>
-            </span>
-            {item.badge !== undefined && item.badge !== null && (
-              <span
-                className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                  item.badgePulse && !isActive
-                    ? 'bg-purple-600 text-white animate-pulse'
-                    : isActive
-                    ? 'bg-purple-800 text-white'
-                    : 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {item.badge}
+  const renderNavList = () => {
+    const activityItems = navItems.slice(0, 5);
+    const accountItems = navItems.slice(5);
+
+    const renderGroup = (title: string, group: typeof navItems) => (
+      <div className="space-y-1.5">
+        <p className="px-3.5 text-[10px] font-black uppercase tracking-wider text-gray-400">
+          {title}
+        </p>
+        {group.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectTab(item.id)}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-purple-700 text-white shadow-md shadow-purple-700/20'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-purple-50/40'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                {item.icon}
+                <span>{item.label}</span>
               </span>
-            )}
-          </button>
-        );
-      })}
-    </nav>
-  );
+              {item.badge !== undefined && item.badge !== null && (
+                <span
+                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    item.badgePulse && !isActive
+                      ? 'bg-purple-600 text-white animate-pulse'
+                      : isActive
+                      ? 'bg-purple-800 text-white'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+
+    return (
+      <nav aria-label="Menu Espace Vendeur" className="space-y-5 text-xs font-bold">
+        {renderGroup('Activité vendeur', activityItems)}
+        {renderGroup('Compte', accountItems)}
+      </nav>
+    );
+  };
 
   const renderProfileFooter = () => {
     return (

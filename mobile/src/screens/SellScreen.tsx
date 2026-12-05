@@ -25,7 +25,19 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { Category, Product, ProductCondition } from '../types';
-import { colors } from '../theme/colors';
+import { colors, formatPrice } from '../theme/colors';
+import {
+  PUBLISH_STEPS,
+  PublishStepId,
+  ListingFieldErrors,
+  ListingFieldKey,
+  getPublishStepIndex,
+  nextPublishStep,
+  prevPublishStep,
+  validateListingStep,
+  extractListingServerErrors,
+  estimateSellerPayout,
+} from '../utils/sellerListingForm';
 import { Header } from '../components/common/Header';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import { ToastBanner } from '../components/common/ToastBanner';
@@ -70,6 +82,18 @@ export const SellScreen = ({ navigation, route }: any) => {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [profileFormError, setProfileFormError] = useState<string | null>(null);
+  const [publishStep, setPublishStep] = useState<PublishStepId>('PHOTOS');
+  const [fieldErrors, setFieldErrors] = useState<ListingFieldErrors>({});
+
+  const clearFieldError = (key: ListingFieldKey) => {
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
 
   const reportFormError = (title: string, message: string) => {
     setFormError(message);
@@ -486,32 +510,68 @@ export const SellScreen = ({ navigation, route }: any) => {
       resetListingForm();
       navigation.navigate('ProductDetail', { id: created.id, product: created });
     } catch (err: any) {
-      const responseData = err.response?.data;
-      const validationMessages = responseData?.data && typeof responseData.data === 'object'
-        ? Object.values(responseData.data).filter((message): message is string => typeof message === 'string')
-        : [];
-      const message = validationMessages.length
-        ? validationMessages.join('\n')
-        : responseData?.message || err.message || (editingProduct
+      const parsed = extractListingServerErrors(
+        err,
+        editingProduct
           ? 'Impossible d’enregistrer les modifications.'
-          : 'Impossible de créer votre annonce.');
-      const trackingId = responseData?.trackingId;
-      reportFormError(
-        'Erreur',
-        trackingId ? `${message}\n\nRéférence : ${trackingId}` : message,
+          : 'Impossible de créer votre annonce.'
       );
+      setFieldErrors(parsed.fieldErrors);
+      if (parsed.fieldErrors.images) setPublishStep('PHOTOS');
+      else if (parsed.fieldErrors.title || parsed.fieldErrors.categoryId || parsed.fieldErrors.condition) {
+        setPublishStep('INFO');
+      } else if (parsed.fieldErrors.price) {
+        setPublishStep('PRICE');
+      }
+      reportFormError('Erreur', parsed.generalError || 'Impossible de créer votre annonce.');
     } finally {
       setUploadingImages(false);
       setLoading(false);
     }
   };
 
+  const stepIndex = getPublishStepIndex(publishStep);
+  const selectedCategoryName =
+    categories.find((c) => c.id === selectedCategoryId)?.name || 'Catégorie';
+  const { netPayout } = estimateSellerPayout(price);
+
+  const handleNextStep = () => {
+    setFormError(null);
+    const errs = validateListingStep(publishStep, {
+      images: selectedImages.map((i) => i.uri),
+      title,
+      categoryId: selectedCategoryId,
+      condition,
+      price: priceStr,
+      locationCity: city,
+    });
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+    setFieldErrors({});
+    setPublishStep(nextPublishStep(publishStep));
+  };
+
+  const handlePrevStep = () => {
+    setFormError(null);
+    if (publishStep === 'PHOTOS') {
+      if (editingProduct) navigation.goBack();
+      return;
+    }
+    setPublishStep(prevPublishStep(publishStep));
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header
-        title={editingProduct ? 'Modifier l’annonce' : 'Déposer une annonce'}
-        showBack={!!editingProduct}
-        onBack={() => navigation.goBack()}
+        title={
+          editingProduct
+            ? 'Modifier l’annonce'
+            : `Étape ${stepIndex + 1}/4 — ${PUBLISH_STEPS[stepIndex]?.label}`
+        }
+        showBack={!!editingProduct || stepIndex > 0}
+        onBack={handlePrevStep}
       />
       <ToastBanner
         feedback={formError ? { type: 'error', message: formError } : null}
@@ -519,120 +579,214 @@ export const SellScreen = ({ navigation, route }: any) => {
       />
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Photo Box */}
-        <View style={styles.photoSection}>
-          <View style={styles.photoSectionHeader}>
-            <Text style={styles.photoSectionTitle}>Photos de l’article</Text>
-            <Text style={styles.photoCount}>{selectedImages.length}/{maxPhotos}</Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.photoBox, (uploadingImages || loading) && styles.btnDisabled]}
-            onPress={handlePickImages}
-            disabled={uploadingImages || loading}
-            activeOpacity={0.8}
-          >
-            {uploadingImages ? <ActivityIndicator color={colors.primary} /> : <Camera size={26} color={colors.primary} />}
-            <Text style={styles.photoText}>
-              {uploadingImages ? 'Préparation des photos…' : 'Ouvrir la galerie'}
-            </Text>
-            <Text style={styles.photoHint}>JPEG, PNG ou WebP • jusqu’à 5 photos</Text>
-          </TouchableOpacity>
+        {/* Stepper 4 étapes */}
+        <View style={styles.stepperRow}>
+          {PUBLISH_STEPS.map((s, idx) => {
+            const isCurrent = idx === stepIndex;
+            const isDone = idx < stepIndex;
+            return (
+              <View
+                key={s.id}
+                style={[
+                  styles.stepPill,
+                  isCurrent && styles.stepPillActive,
+                  isDone && styles.stepPillDone,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.stepPillText,
+                    (isCurrent || isDone) && styles.stepPillTextActive,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {idx + 1}. {s.label}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
 
-          {selectedImages.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoPreviewList}>
-              {selectedImages.map((image, index) => (
-                <View key={`${image.uri}-${index}`} style={styles.photoPreviewWrap}>
-                  <ImageWithFallback uri={image.uri} label={title} style={styles.photoPreview} />
-                  {index === 0 && (
-                    <View style={styles.primaryPhotoBadge}>
-                      <Text style={styles.primaryPhotoText}>Principale</Text>
-                    </View>
-                  )}
-                  <TouchableOpacity
-                    style={styles.removePhotoButton}
-                    onPress={() => handleRemoveImage(image.uri)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Retirer la photo ${index + 1}`}
-                  >
-                    <X size={15} color={colors.white} />
-                  </TouchableOpacity>
+        {/* ÉTAPE 1 : PHOTOS */}
+        {publishStep === 'PHOTOS' && (
+          <View style={styles.photoSection}>
+            <View style={styles.photoSectionHeader}>
+              <Text style={styles.photoSectionTitle}>Photos de l’article</Text>
+              <Text style={styles.photoCount}>{selectedImages.length}/{maxPhotos}</Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.photoBox, (uploadingImages || loading) && styles.btnDisabled]}
+              onPress={() => {
+                clearFieldError('images');
+                handlePickImages();
+              }}
+              disabled={uploadingImages || loading}
+              activeOpacity={0.8}
+            >
+              {uploadingImages ? <ActivityIndicator color={colors.primary} /> : <Camera size={26} color={colors.primary} />}
+              <Text style={styles.photoText}>
+                {uploadingImages ? 'Préparation des photos…' : 'Ouvrir la galerie'}
+              </Text>
+              <Text style={styles.photoHint}>JPEG, PNG ou WebP • jusqu’à 5 photos</Text>
+            </TouchableOpacity>
+
+            {selectedImages.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoPreviewList}>
+                {selectedImages.map((image, index) => (
+                  <View key={`${image.uri}-${index}`} style={styles.photoPreviewWrap}>
+                    <ImageWithFallback uri={image.uri} label={title} style={styles.photoPreview} />
+                    {index === 0 && (
+                      <View style={styles.primaryPhotoBadge}>
+                        <Text style={styles.primaryPhotoText}>Principale</Text>
+                      </View>
+                    )}
+                    <TouchableOpacity
+                      style={styles.removePhotoButton}
+                      onPress={() => handleRemoveImage(image.uri)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Retirer la photo ${index + 1}`}
+                    >
+                      <X size={15} color={colors.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+
+            {fieldErrors.images ? (
+              <Text style={styles.fieldErrorText}>{fieldErrors.images}</Text>
+            ) : null}
+          </View>
+        )}
+
+        {/* ÉTAPE 2 : INFORMATIONS */}
+        {publishStep === 'INFO' && (
+          <>
+            <View style={styles.inputCard}>
+              <Text style={styles.label}>Titre de l'annonce *</Text>
+              <TextInput
+                style={[styles.input, fieldErrors.title && styles.inputError]}
+                placeholder="Ex: Veste en jean vintage Levi's"
+                placeholderTextColor={colors.textSecondary}
+                value={title}
+                onChangeText={(v) => {
+                  setTitle(v);
+                  clearFieldError('title');
+                }}
+              />
+              {fieldErrors.title ? (
+                <Text style={styles.fieldErrorText}>{fieldErrors.title}</Text>
+              ) : null}
+
+              <Text style={styles.label}>Description</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Détaillez la coupe, la matière, l'usure éventuelle..."
+                placeholderTextColor={colors.textSecondary}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                numberOfLines={3}
+              />
+
+              <View style={styles.row}>
+                <View style={styles.halfCol}>
+                  <Text style={styles.label}>Marque</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Ex: Zara"
+                    placeholderTextColor={colors.textSecondary}
+                    value={brand}
+                    onChangeText={setBrand}
+                  />
                 </View>
-              ))}
-            </ScrollView>
-          )}
-        </View>
-
-        {/* Form Fields */}
-        <View style={styles.inputCard}>
-          <Text style={styles.label}>Titre de l'annonce *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: Veste en jean vintage Levi's"
-            placeholderTextColor={colors.textSecondary}
-            value={title}
-            onChangeText={setTitle}
-          />
-
-          <Text style={styles.label}>Prix de vente (FCFA) *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: 15000"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={priceStr}
-            onChangeText={setPriceStr}
-          />
-
-          <Text style={styles.label}>Description</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="Détaillez la coupe, la matière, l'usure éventuelle..."
-            placeholderTextColor={colors.textSecondary}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            numberOfLines={3}
-          />
-
-          <View style={styles.row}>
-            <View style={styles.halfCol}>
-              <Text style={styles.label}>Marque</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Ex: Zara"
-                placeholderTextColor={colors.textSecondary}
-                value={brand}
-                onChangeText={setBrand}
-              />
+                <View style={styles.halfCol}>
+                  <Text style={styles.label}>Taille</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Ex: M / 38"
+                    placeholderTextColor={colors.textSecondary}
+                    value={size}
+                    onChangeText={setSize}
+                  />
+                </View>
+              </View>
             </View>
-            <View style={styles.halfCol}>
-              <Text style={styles.label}>Taille</Text>
+
+            <CategoryPicker
+              categories={categories}
+              selectedCategoryId={selectedCategoryId}
+              onSelect={(id) => {
+                setSelectedCategoryId(id);
+                clearFieldError('categoryId');
+              }}
+            />
+            {fieldErrors.categoryId ? (
+              <Text style={styles.fieldErrorText}>{fieldErrors.categoryId}</Text>
+            ) : null}
+
+            <ConditionSelector
+              selectedCondition={condition}
+              onSelect={(c) => {
+                setCondition(c);
+                clearFieldError('condition');
+              }}
+            />
+            {fieldErrors.condition ? (
+              <Text style={styles.fieldErrorText}>{fieldErrors.condition}</Text>
+            ) : null}
+          </>
+        )}
+
+        {/* ÉTAPE 3 : PRIX */}
+        {publishStep === 'PRICE' && (
+          <>
+            <View style={styles.inputCard}>
+              <Text style={styles.label}>Prix de vente (FCFA) *</Text>
               <TextInput
-                style={styles.input}
-                placeholder="Ex: M / 38"
+                style={[styles.input, fieldErrors.price && styles.inputError]}
+                placeholder="Ex: 15000"
                 placeholderTextColor={colors.textSecondary}
-                value={size}
-                onChangeText={setSize}
+                keyboardType="numeric"
+                value={priceStr}
+                onChangeText={(v) => {
+                  setPriceStr(v);
+                  clearFieldError('price');
+                }}
               />
+              {fieldErrors.price ? (
+                <Text style={styles.fieldErrorText}>{fieldErrors.price}</Text>
+              ) : null}
+            </View>
+            {price > 0 && <CommissionCalculatorCard price={price} />}
+          </>
+        )}
+
+        {/* ÉTAPE 4 : APERÇU */}
+        {publishStep === 'PREVIEW' && (
+          <View style={styles.inputCard}>
+            <Text style={styles.previewBadge}>Aperçu avant publication</Text>
+            {selectedImages[0] && (
+              <ImageWithFallback
+                uri={selectedImages[0].uri}
+                label={title}
+                style={styles.previewCover}
+              />
+            )}
+            <Text style={styles.previewTitle}>{title}</Text>
+            <Text style={styles.previewPrice}>{formatPrice(price)}</Text>
+            <Text style={styles.previewMeta}>
+              {selectedCategoryName} • {city}
+              {brand ? ` • ${brand}` : ''}
+              {size ? ` • Taille ${size}` : ''}
+            </Text>
+            {description ? <Text style={styles.previewDesc}>{description}</Text> : null}
+            <View style={styles.previewNetRow}>
+              <Text style={styles.previewNetLabel}>Gain net estimé (après 20 %)</Text>
+              <Text style={styles.previewNetValue}>{formatPrice(netPayout)}</Text>
             </View>
           </View>
-        </View>
-
-        {/* Category Picker Subcomponent */}
-        <CategoryPicker
-          categories={categories}
-          selectedCategoryId={selectedCategoryId}
-          onSelect={setSelectedCategoryId}
-        />
-
-        {/* Condition Selector Subcomponent */}
-        <ConditionSelector
-          selectedCondition={condition}
-          onSelect={setCondition}
-        />
-
-        {/* Commission Calculator Subcomponent */}
-        {price > 0 && <CommissionCalculatorCard price={price} />}
+        )}
 
         {formError ? (
           <View style={styles.errorBanner}>
@@ -641,19 +795,40 @@ export const SellScreen = ({ navigation, route }: any) => {
           </View>
         ) : null}
 
-        {/* Submit Button */}
-        <TouchableOpacity
-          style={[styles.submitButton, loading && styles.btnDisabled]}
-          onPress={handleSubmit}
-          disabled={loading}
-        >
-          <CheckCircle size={20} color="#ffffff" />
-          <Text style={styles.submitButtonText}>
-            {loading
-              ? (uploadingImages ? 'Envoi des photos…' : editingProduct ? 'Enregistrement…' : 'Publication…')
-              : editingProduct ? 'Enregistrer les modifications' : 'Mettre en vente avec Séquestre'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.stepActionsRow}>
+          {stepIndex > 0 && (
+            <TouchableOpacity
+              style={styles.stepBackButton}
+              onPress={handlePrevStep}
+              disabled={loading || uploadingImages}
+            >
+              <Text style={styles.stepBackButtonText}>Retour</Text>
+            </TouchableOpacity>
+          )}
+
+          {publishStep !== 'PREVIEW' ? (
+            <TouchableOpacity
+              style={[styles.submitButton, styles.stepNextFlex, uploadingImages && styles.btnDisabled]}
+              onPress={handleNextStep}
+              disabled={uploadingImages}
+            >
+              <Text style={styles.submitButtonText}>Continuer</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.submitButton, styles.stepNextFlex, loading && styles.btnDisabled]}
+              onPress={handleSubmit}
+              disabled={loading}
+            >
+              <CheckCircle size={18} color="#ffffff" />
+              <Text style={styles.submitButtonText}>
+                {loading
+                  ? (uploadingImages ? 'Envoi des photos…' : editingProduct ? 'Enregistrement…' : 'Publication…')
+                  : editingProduct ? 'Enregistrer' : 'Publier l’annonce'}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -689,6 +864,126 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   retryButtonText: { color: colors.primary, fontSize: 14, fontWeight: '800' },
+  stepperRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 12,
+  },
+  stepPill: {
+    flex: 1,
+    paddingVertical: 7,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  stepPillActive: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primary,
+  },
+  stepPillDone: {
+    backgroundColor: colors.successLight,
+    borderColor: colors.success,
+  },
+  stepPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  stepPillTextActive: {
+    color: colors.textPrimary,
+  },
+  inputError: {
+    borderColor: colors.danger,
+    backgroundColor: colors.dangerLight,
+  },
+  fieldErrorText: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  previewBadge: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primary,
+    marginBottom: 10,
+  },
+  previewCover: {
+    width: '100%',
+    height: 200,
+    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: colors.borderLight,
+  },
+  previewTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  previewPrice: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.primary,
+    marginTop: 4,
+  },
+  previewMeta: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 6,
+  },
+  previewDesc: {
+    fontSize: 13,
+    color: colors.textPrimary,
+    marginTop: 10,
+    lineHeight: 18,
+  },
+  previewNetRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight,
+  },
+  previewNetLabel: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  previewNetValue: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.success,
+  },
+  stepActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  stepBackButton: {
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBackButtonText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  stepNextFlex: {
+    flex: 1,
+    marginTop: 0,
+  },
   onboardingContainer: { padding: 16, paddingBottom: 40 },
   onboardingIntro: { alignItems: 'center', marginBottom: 18, paddingHorizontal: 12, paddingTop: 6 },
   onboardingIcon: {
