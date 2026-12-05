@@ -1,14 +1,11 @@
 /**
  * Écran Tunnel d'Achat et Séquestre (CheckoutScreen) ReVibe FliP Mobile
- * 
- * Processus de paiement sécurisé d'une commande :
- *  * - Récapitulatif financier complet (prix article, frais de séquestre 1%, frais de livraison)
- *  * - Sélection du mode de livraison (À domicile ou Point Relais)
- *  * - Choix du moyen de paiement Mobile Money (Wave, Orange Money, MTN MoMo, Moov)
- *  * - Carte de rappel de la garantie séquestre ReVibe Shield
+ *
+ * Tunnel en 3 étapes avec retour : Livraison (domicile ou main propre),
+ * Paiement Mobile Money (Wave, Orange Money, Free Money) et Confirmation.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -20,52 +17,92 @@ import {
   Alert,
   Linking,
 } from 'react-native';
-import { Product, PaymentMethod } from '../types';
+import { DeliveryMode, PaymentMethod } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import paymentService from '../services/paymentService';
 import { isAllowedPayTechUrl } from '../utils/deepLink';
+import { estimateOrderAmounts } from '../utils/orderAmounts';
+import { describePaymentError, extractPaymentErrorInput } from '../utils/paymentErrorMessages';
+import {
+  CHECKOUT_STEPS,
+  CheckoutStepId,
+  getCheckoutStepIndex,
+  nextCheckoutStep,
+  prevCheckoutStep,
+  validateCheckoutStep,
+} from '../utils/checkoutSteps';
 import {
   PaymentMethodSelector,
   EscrowGuaranteeCard,
   OrderSummaryBox,
 } from '../components/checkout';
 import { orderService } from '../services';
-import { Lock, MapPin, Phone } from 'lucide-react-native';
+import { Lock, MapPin, Phone, Truck, Handshake } from 'lucide-react-native';
 
 export const CheckoutScreen = ({ route, navigation }: any) => {
   const { product, agreedPrice } = route.params;
 
-  const itemPrice = agreedPrice || product.price;
-  const deliveryFee = 2000;
-  const buyerFee = Math.round(itemPrice * 0.01);
-  const totalAmount = itemPrice + buyerFee + deliveryFee;
-
+  const [step, setStep] = useState<CheckoutStepId>('DELIVERY');
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HOME_DELIVERY');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WAVE');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [pendingOrder, setPendingOrder] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const submitLockRef = useRef(false);
+
+  const rawItemPrice = agreedPrice || product.price;
+  const estimatedAmounts = estimateOrderAmounts(rawItemPrice, deliveryMode);
+  const { totalAmount } = estimatedAmounts;
+  const stepIndex = getCheckoutStepIndex(step);
+
+  const handleBack = () => {
+    if (step === 'DELIVERY') {
+      navigation.goBack();
+      return;
+    }
+    setStep(prevCheckoutStep(step));
+  };
+
+  const handleNext = () => {
+    const err = validateCheckoutStep(step, {
+      deliveryMode,
+      deliveryAddress,
+      phoneNumber,
+    });
+    if (err) {
+      Alert.alert('Information requise', err);
+      return;
+    }
+    setStep(nextCheckoutStep(step));
+  };
 
   const handleProcessPayment = async () => {
-    if (!phoneNumber.trim()) {
-      Alert.alert('Numéro requis', 'Veuillez renseigner votre numéro Wave, Orange Money ou Free Money.');
+    if (submitLockRef.current) return;
+
+    const err = validateCheckoutStep('CONFIRMATION', {
+      deliveryMode,
+      deliveryAddress,
+      phoneNumber,
+    });
+    if (err) {
+      Alert.alert('Information requise', err);
       return;
     }
 
-    if (!deliveryAddress.trim()) {
-      Alert.alert('Adresse requise', 'Veuillez préciser votre adresse ou quartier de livraison.');
-      return;
-    }
-
+    submitLockRef.current = true;
     setLoading(true);
     try {
       let order = pendingOrder;
       if (!order) {
         order = await orderService.createOrder({
           productId: product.id,
-          deliveryMode: 'HOME_DELIVERY',
-          deliveryAddress: deliveryAddress.trim(),
+          deliveryMode,
+          deliveryAddress:
+            deliveryMode === 'HOME_DELIVERY'
+              ? deliveryAddress.trim()
+              : 'Remise en main propre convenue',
           deliveryCity: 'Dakar',
           deliveryPhone: phoneNumber.trim(),
         });
@@ -79,78 +116,167 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
       });
 
       if (!isAllowedPayTechUrl(init?.redirectUrl)) {
-        throw new Error('URL de paiement PayTech invalide ou non autorisée.');
+        const generic = describePaymentError({});
+        Alert.alert(generic.title, generic.action);
+        return;
       }
 
       await Linking.openURL(init.redirectUrl);
       navigation.replace('OrderDetail', { orderId: order.id, order });
-    } catch (err: any) {
-      Alert.alert('Erreur', err.response?.data?.message || err.message || 'Le paiement a échoué. Veuillez réessayer.');
+    } catch (e: any) {
+      const described = describePaymentError(extractPaymentErrorInput(e));
+      Alert.alert(described.title, described.action);
     } finally {
+      submitLockRef.current = false;
       setLoading(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Header showBack onBack={() => navigation.goBack()} title="Paiement Sécurisé Escrow" />
+      <Header
+        showBack
+        onBack={handleBack}
+        title={`Étape ${stepIndex + 1}/3 — ${CHECKOUT_STEPS[stepIndex]?.label}`}
+      />
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Escrow Guarantee Banner */}
-        <EscrowGuaranteeCard />
-
-        {/* Order Summary */}
-        <OrderSummaryBox
-          product={product}
-          agreedPrice={itemPrice}
-          deliveryFee={deliveryFee}
-        />
-
-        {/* Delivery Details Form */}
-        <View style={styles.formCard}>
-          <Text style={styles.sectionTitle}>Coordonnées de livraison</Text>
-
-          <View style={styles.inputWrapper}>
-            <MapPin size={18} color={colors.textSecondary} />
-            <TextInput
-              style={styles.input}
-              placeholder="Adresse ou quartier (ex: Mermoz, Almadies...)"
-              placeholderTextColor={colors.textSecondary}
-              value={deliveryAddress}
-              onChangeText={setDeliveryAddress}
-            />
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <Phone size={18} color={colors.textSecondary} />
-            <TextInput
-              style={styles.input}
-              placeholder="Numéro Mobile Money (ex: 77 123 45 67)"
-              placeholderTextColor={colors.textSecondary}
-              keyboardType="phone-pad"
-              value={phoneNumber}
-              onChangeText={setPhoneNumber}
-            />
-          </View>
+        <View style={styles.stepperRow}>
+          {CHECKOUT_STEPS.map((s, idx) => {
+            const isActive = idx === stepIndex;
+            const isDone = idx < stepIndex;
+            return (
+              <View
+                key={s.id}
+                style={[
+                  styles.stepPill,
+                  isActive && styles.stepPillActive,
+                  isDone && styles.stepPillDone,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.stepPillText,
+                    (isActive || isDone) && styles.stepPillTextActive,
+                  ]}
+                >
+                  {idx + 1}. {s.label}
+                </Text>
+              </View>
+            );
+          })}
         </View>
 
-        {/* Payment Method Selector */}
-        <PaymentMethodSelector
-          selectedMethod={paymentMethod}
-          onSelect={setPaymentMethod}
-        />
+        {step === 'DELIVERY' && (
+          <View style={styles.formCard}>
+            <Text style={styles.sectionTitle}>Mode de réception</Text>
 
-        {/* Submit Escrow Button */}
-        <TouchableOpacity
-          style={[styles.payButton, loading && styles.btnDisabled]}
-          onPress={handleProcessPayment}
-          disabled={loading}
-        >
-          <Lock size={18} color="#ffffff" />
-          <Text style={styles.payButtonText}>
-            {loading ? 'Redirection PayTech...' : `Payer ${formatPrice(totalAmount)} (conservé jusqu'à réception)`}
-          </Text>
-        </TouchableOpacity>
+            <View style={styles.modeRow}>
+              <TouchableOpacity
+                style={[
+                  styles.modeCard,
+                  deliveryMode === 'HOME_DELIVERY' && styles.modeCardSelected,
+                ]}
+                onPress={() => setDeliveryMode('HOME_DELIVERY')}
+              >
+                <Truck size={18} color={colors.primary} />
+                <Text style={styles.modeTitle}>À domicile</Text>
+                <Text style={styles.modePrice}>+ 2 000 FCFA</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.modeCard,
+                  deliveryMode === 'DIRECT_HANDOVER' && styles.modeCardSelected,
+                ]}
+                onPress={() => setDeliveryMode('DIRECT_HANDOVER')}
+              >
+                <Handshake size={18} color={colors.success} />
+                <Text style={styles.modeTitle}>Main propre</Text>
+                <Text style={[styles.modePrice, { color: colors.success }]}>Gratuit</Text>
+              </TouchableOpacity>
+            </View>
+
+            {deliveryMode === 'HOME_DELIVERY' && (
+              <View style={styles.inputWrapper}>
+                <MapPin size={18} color={colors.textSecondary} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Adresse ou quartier à Dakar (ex: Mermoz...)"
+                  placeholderTextColor={colors.textSecondary}
+                  value={deliveryAddress}
+                  onChangeText={setDeliveryAddress}
+                />
+              </View>
+            )}
+          </View>
+        )}
+
+        {step === 'PAYMENT' && (
+          <>
+            <PaymentMethodSelector
+              selectedMethod={paymentMethod}
+              onSelect={setPaymentMethod}
+            />
+            <View style={styles.formCard}>
+              <Text style={styles.sectionTitle}>Numéro Mobile Money</Text>
+              <View style={styles.inputWrapper}>
+                <Phone size={18} color={colors.textSecondary} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Numéro Mobile Money (ex: 77 123 45 67)"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="phone-pad"
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                />
+              </View>
+            </View>
+            <EscrowGuaranteeCard />
+          </>
+        )}
+
+        {step === 'CONFIRMATION' && (
+          <>
+            <EscrowGuaranteeCard />
+            <OrderSummaryBox product={product} amounts={estimatedAmounts} />
+            <View style={styles.formCard}>
+              <Text style={styles.recapLine}>
+                Mode : {deliveryMode === 'HOME_DELIVERY' ? `Livraison à domicile (${deliveryAddress}, Dakar)` : 'Remise en main propre'}
+              </Text>
+              <Text style={styles.recapLine}>
+                Paiement : {paymentMethod} ({phoneNumber})
+              </Text>
+            </View>
+          </>
+        )}
+
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={handleBack}
+            disabled={loading}
+          >
+            <Text style={styles.backBtnText}>Retour</Text>
+          </TouchableOpacity>
+
+          {step !== 'CONFIRMATION' ? (
+            <TouchableOpacity style={styles.nextBtn} onPress={handleNext}>
+              <Text style={styles.payButtonText}>Continuer</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.nextBtn, loading && styles.btnDisabled]}
+              onPress={handleProcessPayment}
+              disabled={loading}
+            >
+              <Lock size={16} color="#ffffff" />
+              <Text style={styles.payButtonText}>
+                {loading ? 'Redirection...' : `Payer ${formatPrice(totalAmount)}`}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -165,19 +291,78 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
+  stepperRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  stepPill: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  stepPillActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  stepPillDone: {
+    borderColor: colors.success,
+    backgroundColor: colors.successLight,
+  },
+  stepPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  stepPillTextActive: {
+    color: colors.textPrimary,
+  },
   formCard: {
     backgroundColor: colors.surface,
     padding: 16,
     borderRadius: 14,
-    marginVertical: 10,
+    marginVertical: 8,
     borderWidth: 1,
     borderColor: colors.border,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     color: colors.textPrimary,
     marginBottom: 12,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 10,
+  },
+  modeCard: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    gap: 4,
+  },
+  modeCardSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  modeTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  modePrice: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
   },
   inputWrapper: {
     flexDirection: 'row',
@@ -196,23 +381,47 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textPrimary,
   },
-  payButton: {
+  recapLine: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 4,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 16,
+  },
+  backBtn: {
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backBtnText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  nextBtn: {
+    flex: 1,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    paddingVertical: 15,
     borderRadius: 14,
-    gap: 10,
-    marginTop: 16,
+    gap: 8,
   },
   btnDisabled: {
     opacity: 0.6,
   },
   payButtonText: {
     color: '#ffffff',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     flexShrink: 1,
     textAlign: 'center',

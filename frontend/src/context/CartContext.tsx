@@ -117,7 +117,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sauvegarde locale pour invité / hors ligne
   useEffect(() => {
     try {
-      localStorage.setItem('revibe_cart_items', JSON.stringify(items));
+      if (items.length > 0) {
+        localStorage.setItem('revibe_cart_items', JSON.stringify(items));
+      } else {
+        localStorage.removeItem('revibe_cart_items');
+      }
       if (sellerId !== null) {
         localStorage.setItem('revibe_cart_seller_id', JSON.stringify(sellerId));
       } else {
@@ -132,6 +136,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Erreur sauvegarde panier local', e);
     }
   }, [items, sellerId, sellerName]);
+
+  // Vide l'état du panier uniquement sur déconnexion explicite (pas sur échec de refresh initial)
+  useEffect(() => {
+    const handleExplicitLogout = () => {
+      setItems([]);
+      setSellerId(null);
+      setSellerName(null);
+      setIsOpen(false);
+      setCartToast(null);
+      setConflictModal({ isOpen: false, existingSellerName: '', pendingProduct: null });
+    };
+    window.addEventListener('revibe:explicit-logout', handleExplicitLogout);
+    return () => window.removeEventListener('revibe:explicit-logout', handleExplicitLogout);
+  }, []);
 
   const refreshCart = useCallback(async () => {
     if (!isAuthenticated) return;
