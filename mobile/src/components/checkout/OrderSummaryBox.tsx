@@ -8,21 +8,28 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Product } from '../../types';
 import { colors, formatPrice } from '../../theme/colors';
+import { OrderAmounts, estimateOrderAmounts } from '../../utils/orderAmounts';
 
 interface OrderSummaryBoxProps {
   product: Product;
   agreedPrice?: number;
-  deliveryFee: number;
+  deliveryFee?: number;
+  amounts?: OrderAmounts;
 }
 
 export const OrderSummaryBox: React.FC<OrderSummaryBoxProps> = ({
   product,
   agreedPrice,
-  deliveryFee,
+  deliveryFee = 2000,
+  amounts,
 }) => {
-  const itemPrice = agreedPrice || product.price;
-  const buyerFee = Math.round(itemPrice * 0.01);
-  const total = itemPrice + buyerFee + deliveryFee;
+  const computed =
+    amounts ??
+    estimateOrderAmounts(
+      agreedPrice || product.price,
+      deliveryFee > 0 ? 'HOME_DELIVERY' : 'DIRECT_HANDOVER'
+    );
+  const { itemPrice, validationFee, deliveryFee: resolvedDeliveryFee, totalAmount } = computed;
 
   return (
     <View style={styles.card}>
@@ -36,20 +43,22 @@ export const OrderSummaryBox: React.FC<OrderSummaryBoxProps> = ({
       </View>
 
       <View style={styles.row}>
-        <Text style={styles.label}>Frais de validation / séquestre (1%)</Text>
-        <Text style={styles.value}>{formatPrice(buyerFee)}</Text>
+        <Text style={styles.label}>Frais de validation (1%) (estimation)</Text>
+        <Text style={styles.value}>{formatPrice(validationFee)}</Text>
       </View>
 
       <View style={styles.row}>
         <Text style={styles.label}>Frais de livraison</Text>
-        <Text style={styles.value}>{formatPrice(deliveryFee)}</Text>
+        <Text style={styles.value}>
+          {resolvedDeliveryFee > 0 ? formatPrice(resolvedDeliveryFee) : 'Gratuit (0 FCFA)'}
+        </Text>
       </View>
 
       <View style={styles.divider} />
 
       <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Total à payer</Text>
-        <Text style={styles.totalValue}>{formatPrice(total)}</Text>
+        <Text style={styles.totalLabel}>Total estimé à payer</Text>
+        <Text style={styles.totalValue}>{formatPrice(totalAmount)}</Text>
       </View>
     </View>
   );

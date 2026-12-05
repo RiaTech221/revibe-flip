@@ -6,44 +6,47 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { CheckCircle2, Clock, Truck } from 'lucide-react-native';
-import { DeliveryStatus } from '../../types';
+import { CheckCircle2, Clock, XCircle } from 'lucide-react-native';
+import { DeliveryMode, DeliveryStatus } from '../../types';
 import { colors } from '../../theme/colors';
+import { deliverySteps } from '../../utils/deliverySteps';
 
 interface DeliveryTimelineProps {
-  status: DeliveryStatus;
+  status: DeliveryStatus | string;
+  deliveryMode?: DeliveryMode | string;
+  orderStatus?: string;
 }
 
-export const DeliveryTimeline: React.FC<DeliveryTimelineProps> = ({ status }) => {
-  const steps: { label: string; key: DeliveryStatus; desc: string }[] = [
-    { label: 'Commande validée', key: 'PENDING', desc: 'Fonds sécurisés sous séquestre' },
-    { label: 'En préparation', key: 'DISPATCHED', desc: 'Le vendeur a emballé le colis' },
-    { label: 'En cours de livraison', key: 'IN_TRANSIT', desc: 'Pris en charge par le transporteur' },
-    { label: 'Livré & vérifié', key: 'DELIVERED', desc: 'Fonds libérés au vendeur' },
-  ];
+export const DeliveryTimeline: React.FC<DeliveryTimelineProps> = ({
+  status,
+  deliveryMode,
+  orderStatus,
+}) => {
+  const { steps, currentIndex, isCancelled } = deliverySteps(status, deliveryMode, orderStatus);
 
-  const getStatusIndex = (current: DeliveryStatus) => {
-    switch (current) {
-      case 'PENDING':
-        return 0;
-      case 'DISPATCHED':
-      case 'PICKED_UP':
-        return 1;
-      case 'IN_TRANSIT':
-      case 'OUT_FOR_DELIVERY':
-        return 2;
-      case 'DELIVERED':
-        return 3;
-      default:
-        return 0;
-    }
-  };
-
-  const currentIndex = getStatusIndex(status);
+  if (isCancelled) {
+    return (
+      <View style={[styles.container, styles.cancelledBox]}>
+        <XCircle size={20} color={colors.danger} />
+        <Text style={styles.cancelledText}>
+          {orderStatus === 'EXPIRED' ? 'Réservation expirée' : 'Livraison annulée'}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Suivi d'expédition</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.sectionTitle}>
+          {deliveryMode === 'DIRECT_HANDOVER'
+            ? 'Suivi de la remise en main propre'
+            : 'Suivi de livraison'}
+        </Text>
+        <Text style={styles.stepCounter}>
+          {currentIndex + 1}/{steps.length}
+        </Text>
+      </View>
       <View style={styles.timeline}>
         {steps.map((step, idx) => {
           const isDone = idx <= currentIndex;
@@ -84,7 +87,6 @@ export const DeliveryTimeline: React.FC<DeliveryTimelineProps> = ({ status }) =>
                 >
                   {step.label}
                 </Text>
-                <Text style={styles.stepDesc}>{step.desc}</Text>
               </View>
             </View>
           );
@@ -103,18 +105,44 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  cancelledBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.dangerLight,
+    borderColor: '#FECACA',
+  },
+  cancelledText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.danger,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: colors.textPrimary,
-    marginBottom: 16,
+  },
+  stepCounter: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
   },
   timeline: {
     paddingLeft: 4,
   },
   stepRow: {
     flexDirection: 'row',
-    minHeight: 52,
+    minHeight: 44,
   },
   indicatorCol: {
     alignItems: 'center',
@@ -151,7 +179,8 @@ const styles = StyleSheet.create({
   contentCol: {
     flex: 1,
     paddingLeft: 12,
-    paddingBottom: 16,
+    paddingBottom: 14,
+    justifyContent: 'center',
   },
   stepLabel: {
     fontSize: 14,
@@ -162,11 +191,6 @@ const styles = StyleSheet.create({
   },
   stepLabelPending: {
     color: colors.textSecondary,
-  },
-  stepDesc: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
   },
 });
 

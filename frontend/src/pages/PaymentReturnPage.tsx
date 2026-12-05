@@ -9,6 +9,12 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { orderApi, paymentApi } from '../services/api';
 import { Order, Payment } from '../types';
+import { amountsFromOrder } from '../utils/orderAmounts';
+import {
+  describePaymentError,
+  extractPaymentErrorInput,
+  PaymentErrorDescription,
+} from '../utils/paymentErrorMessages';
 import {
   CheckCircle2,
   XCircle,
@@ -32,70 +38,61 @@ export const PaymentReturnPage: React.FC = () => {
   const [verifying, setVerifying] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorInfo, setErrorInfo] = useState<PaymentErrorDescription | null>(null);
 
-  const syncPaymentState = useCallback(
-    async (forceCancel: boolean) => {
-      if (!resolvedOrderId) {
-        setError("Identifiant de commande introuvable lors du retour de paiement.");
-        setLoading(false);
-        return;
+  const isCancelReturn =
+    statusParam === 'cancel' ||
+    statusParam === 'cancelled' ||
+    statusParam === 'failed' ||
+    window.location.pathname.endsWith('/cancel');
+
+  const syncPaymentState = useCallback(async () => {
+    if (!resolvedOrderId) {
+      setErrorInfo(describePaymentError({ status: 400, message: 'Commande introuvable' }));
+      setLoading(false);
+      return;
+    }
+
+    setVerifying(true);
+    setErrorInfo(null);
+    try {
+      let currentPayment: Payment | null = null;
+      const maxAttempts = isCancelReturn ? 1 : 3;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const verifyRes = await paymentApi.verifyByOrder(resolvedOrderId);
+        currentPayment = verifyRes.data?.data || null;
+        if (currentPayment && currentPayment.status !== 'INITIATED') {
+          break;
+        }
+        if (attempt < maxAttempts - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
       }
 
-      setVerifying(true);
-      setError(null);
-      try {
-        let currentPayment: Payment | null = null;
-        if (forceCancel) {
-          const cancelRes = await paymentApi.cancelByOrder(resolvedOrderId);
-          currentPayment = cancelRes.data?.data || null;
-        } else {
-          for (let attempt = 0; attempt < 3; attempt++) {
-            const verifyRes = await paymentApi.verifyByOrder(resolvedOrderId);
-            currentPayment = verifyRes.data?.data || null;
-            if (currentPayment && currentPayment.status !== 'INITIATED') {
-              break;
-            }
-            if (attempt < 2) {
-              await new Promise((resolve) => setTimeout(resolve, 1500));
-            }
-          }
-        }
+      const orderRes = await orderApi.getById(resolvedOrderId);
+      const fetchedOrder = orderRes.data?.data || null;
+      setOrder(fetchedOrder);
+      setPayment(currentPayment || fetchedOrder?.payment || null);
 
-        const orderRes = await orderApi.getById(resolvedOrderId);
-        const fetchedOrder = orderRes.data?.data || null;
-        setOrder(fetchedOrder);
-        setPayment(currentPayment || fetchedOrder?.payment || null);
-
-        if (
-          currentPayment?.status === 'SUCCESS' ||
-          currentPayment?.status === 'FAILED' ||
-          fetchedOrder?.status === 'PAID_ESCROW_LOCKED' ||
-          fetchedOrder?.status === 'CANCELLED'
-        ) {
-          sessionStorage.removeItem('revibe_pending_payment_order_id');
-        }
-      } catch (err: any) {
-        setError(
-          err.response?.data?.message ||
-            "Impossible de vérifier le statut du paiement auprès de PayTech."
-        );
-      } finally {
-        setLoading(false);
-        setVerifying(false);
+      if (
+        currentPayment?.status === 'SUCCESS' ||
+        fetchedOrder?.status === 'PAID_ESCROW_LOCKED' ||
+        fetchedOrder?.status === 'CANCELLED' ||
+        fetchedOrder?.status === 'EXPIRED'
+      ) {
+        sessionStorage.removeItem('revibe_pending_payment_order_id');
       }
-    },
-    [resolvedOrderId]
-  );
+    } catch (err: any) {
+      setErrorInfo(describePaymentError(extractPaymentErrorInput(err)));
+    } finally {
+      setLoading(false);
+      setVerifying(false);
+    }
+  }, [resolvedOrderId, isCancelReturn]);
 
   useEffect(() => {
-    const isCancelReturn =
-      statusParam === 'cancel' ||
-      statusParam === 'cancelled' ||
-      statusParam === 'failed' ||
-      window.location.pathname.endsWith('/cancel');
-    syncPaymentState(isCancelReturn);
-  }, [statusParam, syncPaymentState]);
+    syncPaymentState();
+  }, [syncPaymentState]);
 
   if (loading) {
     return (
@@ -113,10 +110,22 @@ export const PaymentReturnPage: React.FC = () => {
 
   const isSuccess =
     payment?.status === 'SUCCESS' || order?.status === 'PAID_ESCROW_LOCKED';
-  const isFailed =
-    payment?.status === 'FAILED' ||
-    order?.status === 'CANCELLED' ||
-    order?.status === 'EXPIRED';
+  const isOrderClosed = order?.status === 'CANCELLED' || order?.status === 'EXPIRED';
+  const isPaymentNotCompleted =
+    !isSuccess && (payment?.status === 'FAILED' || isOrderClosed || isCancelReturn);
+
+  const formattedExpiration = order?.reservationExpiresAt
+    ? (() => {
+        const d = new Date(order.reservationExpiresAt);
+        if (Number.isNaN(d.getTime())) return null;
+        return d.toLocaleString('fr-FR', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      })()
+    : null;
 
   return (
     <div className="max-w-lg mx-auto px-4 py-12">
@@ -141,18 +150,29 @@ export const PaymentReturnPage: React.FC = () => {
               </p>
             </div>
           </>
-        ) : isFailed ? (
+        ) : isPaymentNotCompleted ? (
           <>
             <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <XCircle className="w-9 h-9" />
             </div>
             <div className="space-y-1.5">
               <h1 className="text-xl font-black text-gray-900">
-                Paiement non abouti ou annulé
+                {isOrderClosed ? 'Réservation expirée ou commande fermée' : "Le paiement n'a pas abouti"}
               </h1>
               <p className="text-xs text-gray-600 leading-relaxed">
-                La transaction n'a pas été confirmée. La commande{' '}
-                <strong className="font-mono">{order?.orderNumber}</strong> a été annulée et l'article est de nouveau disponible à l'achat.
+                {isOrderClosed ? (
+                  <>
+                    Le délai de paiement est dépassé et l'article a été remis en vente. Vous pouvez revenir sur l'annonce pour commander à nouveau.
+                  </>
+                ) : (
+                  <>
+                    Le paiement n'a pas été confirmé, mais votre commande{' '}
+                    {order?.orderNumber ? <strong className="font-mono">{order.orderNumber}</strong> : null}{' '}
+                    est conservée. Vous pouvez réessayer ou choisir un autre moyen de paiement depuis son suivi.
+                    L'article reste réservé pendant un temps limité
+                    {formattedExpiration ? ` (jusqu'au ${formattedExpiration})` : ''}.
+                  </>
+                )}
               </p>
             </div>
           </>
@@ -163,46 +183,70 @@ export const PaymentReturnPage: React.FC = () => {
             </div>
             <div className="space-y-1.5">
               <h1 className="text-xl font-black text-gray-900">
-                Paiement en attente de confirmation
+                {errorInfo ? errorInfo.title : 'Paiement en attente de confirmation'}
               </h1>
               <p className="text-xs text-gray-600 leading-relaxed">
-                {error ||
-                  "La notification de PayTech est encore en cours de traitement. Vous pouvez actualiser le statut ci-dessous."}
+                {errorInfo
+                  ? errorInfo.action
+                  : "La confirmation de paiement est encore en cours de traitement. Vous pouvez actualiser le statut ci-dessous."}
               </p>
             </div>
           </>
         )}
 
-        {order && (
-          <div className="bg-slate-50 rounded-2xl p-4 text-left text-xs space-y-2 border border-gray-150">
-            <div className="flex justify-between">
-              <span className="text-gray-500">Article :</span>
-              <span className="font-bold text-gray-900 truncate max-w-[230px]">
-                {order.productTitle}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">Montant total :</span>
-              <span className="font-black text-purple-700">
-                {Number(order.totalAmount || 0).toLocaleString('fr-FR')} FCFA
-              </span>
-            </div>
-            {payment?.transactionReference && (
+        {order && (() => {
+          const amounts = amountsFromOrder(order);
+          return (
+            <div className="bg-slate-50 rounded-2xl p-4 text-left text-xs space-y-2 border border-gray-150">
               <div className="flex justify-between">
-                <span className="text-gray-500">Référence :</span>
-                <span className="font-mono font-bold text-gray-800">
-                  {payment.transactionReference}
+                <span className="text-gray-500">Article :</span>
+                <span className="font-bold text-gray-900 truncate max-w-[230px]">
+                  {order.productTitle}
                 </span>
               </div>
-            )}
-          </div>
-        )}
+              <div className="flex justify-between">
+                <span className="text-gray-500">Prix de l'article :</span>
+                <span className="font-bold text-gray-900">
+                  {amounts.itemPrice.toLocaleString('fr-FR')} FCFA
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Frais de validation (1 %) :</span>
+                <span className="font-bold text-purple-700">
+                  + {amounts.validationFee.toLocaleString('fr-FR')} FCFA
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Frais de livraison :</span>
+                <span className="font-bold text-gray-900">
+                  {amounts.deliveryFee > 0
+                    ? `+ ${amounts.deliveryFee.toLocaleString('fr-FR')} FCFA`
+                    : 'Gratuit (0 FCFA)'}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-gray-200 flex justify-between">
+                <span className="font-bold text-gray-900">Montant total :</span>
+                <span className="font-black text-purple-700">
+                  {amounts.totalAmount.toLocaleString('fr-FR')} FCFA
+                </span>
+              </div>
+              {payment?.transactionReference && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Référence :</span>
+                  <span className="font-mono font-bold text-gray-800">
+                    {payment.transactionReference}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          {!isSuccess && !isFailed && resolvedOrderId > 0 && (
+          {!isSuccess && !isOrderClosed && resolvedOrderId > 0 && (
             <button
               type="button"
-              onClick={() => syncPaymentState(false)}
+              onClick={() => syncPaymentState()}
               disabled={verifying}
               className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black transition-all disabled:opacity-50 cursor-pointer"
             >
@@ -211,7 +255,7 @@ export const PaymentReturnPage: React.FC = () => {
             </button>
           )}
 
-          {isFailed && order?.productId && (
+          {isOrderClosed && order?.productId && (
             <Link
               to={`/product/${order.productId}`}
               className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black transition-all"

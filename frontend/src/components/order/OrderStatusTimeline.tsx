@@ -5,28 +5,41 @@
  */
 
 import React from 'react';
-import { CheckCircle2, Clock, Truck, Package, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Truck, Package, Handshake, ShieldCheck, XCircle } from 'lucide-react';
 import { Order } from '../../types';
+import { deliverySteps } from '../../utils/deliverySteps';
 
 interface OrderStatusTimelineProps {
   order: Order;
 }
 
+function getStepIcon(key: string) {
+  switch (key) {
+    case 'PENDING':
+    case 'PAYMENT_SECURED':
+      return ShieldCheck;
+    case 'PICKED_UP':
+      return Package;
+    case 'IN_TRANSIT':
+    case 'OUT_FOR_DELIVERY':
+      return Truck;
+    case 'HANDOVER_AGREED':
+      return Handshake;
+    case 'DELIVERED':
+    case 'RECEIPT_CONFIRMED':
+      return CheckCircle2;
+    default:
+      return Clock;
+  }
+}
+
 export const OrderStatusTimeline: React.FC<OrderStatusTimelineProps> = ({ order }) => {
-  const isCancelled = order.status === 'CANCELLED' || order.status === 'EXPIRED';
-  const isPaid = [
-    'PAID_ESCROW_LOCKED',
-    'SHIPPED',
-    'DELIVERED',
-    'COMPLETED',
-    'DISPUTED',
-  ].includes(order.status);
-  const isShipped =
-    order.deliveryStatus === 'IN_TRANSIT' ||
-    order.deliveryStatus === 'OUT_FOR_DELIVERY' ||
-    order.deliveryStatus === 'DELIVERED';
-  const isDelivered = order.deliveryStatus === 'DELIVERED' || order.status === 'COMPLETED';
-  const isCompleted = order.status === 'COMPLETED';
+  const resolvedDeliveryStatus = order.delivery?.status ?? order.deliveryStatus;
+  const { steps, currentIndex, isCancelled } = deliverySteps(
+    resolvedDeliveryStatus,
+    order.deliveryMode,
+    order.status
+  );
 
   if (isCancelled) {
     return (
@@ -48,70 +61,57 @@ export const OrderStatusTimeline: React.FC<OrderStatusTimelineProps> = ({ order 
     );
   }
 
-  const steps = [
-    {
-      title: 'Paiement Séquestre Validé',
-      subtitle: isPaid ? 'Fonds bloqués et sécurisés' : 'En attente de confirmation PayTech',
-      completed: isPaid,
-      current: !isPaid,
-      icon: Clock,
-    },
-    {
-      title: 'Préparation & Expédition',
-      subtitle: 'Le vendeur prépare le colis',
-      completed: isShipped,
-      current: isPaid && !isShipped,
-      icon: Package,
-    },
-    {
-      title: 'En cours d\'acheminement',
-      subtitle: 'Coursier moto en route',
-      completed: isDelivered,
-      current: isShipped && !isDelivered,
-      icon: Truck,
-    },
-    {
-      title: 'Livré & Escrow Débloqué',
-      subtitle: 'Réception confirmée par l’acheteur',
-      completed: isCompleted,
-      current: isDelivered && !isCompleted,
-      icon: CheckCircle2,
-    },
-  ];
+  const gridColsClass = steps.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-5';
 
   return (
     <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-4">
-      <h3 className="text-sm font-black text-gray-900 tracking-tight">Suivi chronologique de la commande</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 relative">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-black text-gray-900 tracking-tight">
+          {order.deliveryMode === 'DIRECT_HANDOVER'
+            ? 'Suivi de la remise en main propre'
+            : 'Suivi de livraison'}
+        </h3>
+        <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">
+          Étape {currentIndex + 1}/{steps.length}
+        </span>
+      </div>
+
+      <ol className={`grid grid-cols-1 ${gridColsClass} gap-4 relative`}>
         {steps.map((step, idx) => {
-          const Icon = step.icon;
+          const Icon = getStepIcon(step.key);
+          const isCompleted = idx < currentIndex || (idx === steps.length - 1 && currentIndex === idx);
+          const isCurrent = idx === currentIndex && !isCompleted;
+
           return (
-            <div key={idx} className="flex flex-col items-center text-center space-y-2 relative">
+            <li
+              key={step.key}
+              aria-current={idx === currentIndex ? 'step' : undefined}
+              className="flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 relative"
+            >
               <div
-                className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-xs transition-colors z-10 ${
-                  step.completed
+                className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-xs transition-colors shrink-0 z-10 ${
+                  isCompleted
                     ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                    : step.current
-                    ? 'bg-purple-700 text-white shadow-md shadow-purple-700/20 animate-pulse'
+                    : isCurrent
+                    ? 'bg-purple-700 text-white shadow-md shadow-purple-700/20'
                     : 'bg-gray-100 text-gray-400'
                 }`}
               >
                 <Icon className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4
-                  className={`text-xs font-bold ${
-                    step.completed || step.current ? 'text-gray-900' : 'text-gray-400'
+                  className={`text-xs font-bold leading-snug ${
+                    isCompleted || isCurrent ? 'text-gray-900' : 'text-gray-400'
                   }`}
                 >
-                  {step.title}
+                  {step.label}
                 </h4>
-                <p className="text-[10px] text-gray-500 mt-0.5">{step.subtitle}</p>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 };

@@ -11,6 +11,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, AdminPermission } from '../types';
 import { authApi } from '../services/api';
 import { setAccessToken } from '../services/httpClient';
+import { clearPurchaseStorage } from '../utils/purchaseStorage';
 
 interface AuthContextType {
   user: User | null;
@@ -103,6 +104,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     sessionStorage.setItem('revibe_logged_out', '1');
     sessionStorage.removeItem('revibe_admin_dev_unlocked');
+    clearPurchaseStorage();
+    window.dispatchEvent(new CustomEvent('revibe:explicit-logout'));
     setAccessToken(null);
     setToken(null);
     setUser(null);

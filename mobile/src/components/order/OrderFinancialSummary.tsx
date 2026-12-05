@@ -10,9 +10,11 @@ import { View, Text, StyleSheet } from 'react-native';
 import { ShieldCheck } from 'lucide-react-native';
 import { Order } from '../../types';
 import { colors, formatPrice } from '../../theme/colors';
+import { amountsFromOrder, shouldShowSellerBreakdown } from '../../utils/orderAmounts';
 
 interface OrderFinancialSummaryProps {
   order: Order;
+  currentUserId?: number | null;
 }
 
 function formatDateTime(dateStr?: string | null): string {
@@ -49,13 +51,14 @@ function formatEscrowStatusLabel(order: Order): string {
   return '—';
 }
 
-export const OrderFinancialSummary: React.FC<OrderFinancialSummaryProps> = ({ order }) => {
-  const itemPrice = order.itemPrice ?? order.agreedPrice ?? 0;
-  const buyerFee = order.validationFee ?? Math.round(itemPrice * 0.01);
-  const deliveryFee = order.deliveryFee ?? 0;
+export const OrderFinancialSummary: React.FC<OrderFinancialSummaryProps> = ({
+  order,
+  currentUserId,
+}) => {
+  const { itemPrice, validationFee, deliveryFee, totalAmount } = amountsFromOrder(order);
+  const showSellerBreakdown = shouldShowSellerBreakdown(order, currentUserId);
   const commission = order.platformCommission ?? 0;
-  const total = order.totalAmount ?? itemPrice + buyerFee + deliveryFee;
-  const sellerPayout = order.sellerPayout ?? Math.max(0, itemPrice - commission);
+  const sellerPayout = order.sellerPayout ?? 0;
   const txRef = order.payment?.transactionReference || order.orderNumber;
   const methodLabel =
     order.payment?.paymentMethodName ||
@@ -108,7 +111,7 @@ export const OrderFinancialSummary: React.FC<OrderFinancialSummaryProps> = ({ or
           <ShieldCheck size={14} color={colors.primary} />
           <Text style={styles.label}>Frais de validation (1%)</Text>
         </View>
-        <Text style={styles.value}>{formatPrice(buyerFee)}</Text>
+        <Text style={styles.value}>{formatPrice(validationFee)}</Text>
       </View>
 
       <View style={styles.row}>
@@ -118,23 +121,27 @@ export const OrderFinancialSummary: React.FC<OrderFinancialSummaryProps> = ({ or
         </Text>
       </View>
 
-      <View style={styles.row}>
-        <Text style={styles.label}>Commission plateforme (20%)</Text>
-        <Text style={styles.value}>{formatPrice(commission)}</Text>
-      </View>
+      {showSellerBreakdown && (
+        <>
+          <View style={styles.row}>
+            <Text style={styles.label}>Commission plateforme (20%)</Text>
+            <Text style={styles.value}>{formatPrice(commission)}</Text>
+          </View>
 
-      <View style={styles.row}>
-        <Text style={styles.label}>Net vendeur</Text>
-        <Text style={[styles.value, { color: colors.success }]}>
-          {formatPrice(sellerPayout)}
-        </Text>
-      </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Net vendeur</Text>
+            <Text style={[styles.value, { color: colors.success }]}>
+              {formatPrice(sellerPayout)}
+            </Text>
+          </View>
+        </>
+      )}
 
       <View style={styles.divider} />
 
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>Total</Text>
-        <Text style={styles.totalValue}>{formatPrice(total)}</Text>
+        <Text style={styles.totalValue}>{formatPrice(totalAmount)}</Text>
       </View>
 
       <View style={styles.divider} />
