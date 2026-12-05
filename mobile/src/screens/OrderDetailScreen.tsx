@@ -8,7 +8,7 @@
  *  * - Vérification paiement et confirmation de conformité débloquant le séquestre
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -20,14 +20,19 @@ import {
   Alert,
   Image,
   RefreshControl,
+  TextInput,
+  Linking,
 } from 'react-native';
-import { Order } from '../types';
+import { Order, PaymentMethod } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { DeliveryTimeline, OrderFinancialSummary } from '../components/order';
+import { PaymentMethodSelector } from '../components/checkout';
 import { orderService, paymentService } from '../services';
 import { useAuth } from '../context/AuthContext';
 import { formatImageUrl } from '../utils/imageUrl';
+import { isAllowedPayTechUrl } from '../utils/deepLink';
+import { describePaymentError, extractPaymentErrorInput } from '../utils/paymentErrorMessages';
 import {
   ShieldCheck,
   Truck,
@@ -71,6 +76,10 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [showRetryPayment, setShowRetryPayment] = useState(false);
+  const [retryMethod, setRetryMethod] = useState<PaymentMethod>('WAVE');
+  const [retryPhone, setRetryPhone] = useState(initialOrder?.deliveryPhone || user?.phone || '');
+  const paymentLockRef = useRef(false);
 
   const loadOrder = useCallback(
     async (isRefresh = false) => {
@@ -136,16 +145,48 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
   };
 
   const handleVerifyPayment = async () => {
+    if (paymentLockRef.current) return;
+    paymentLockRef.current = true;
     setActionLoading(true);
     try {
       await paymentService.verifyPaymentStatus(orderId);
       await loadOrder(true);
     } catch (err: any) {
-      Alert.alert(
-        'Erreur',
-        err.response?.data?.message || 'Vérification impossible.'
-      );
+      const described = describePaymentError(extractPaymentErrorInput(err));
+      Alert.alert(described.title, described.action);
     } finally {
+      paymentLockRef.current = false;
+      setActionLoading(false);
+    }
+  };
+
+  const handleRetryPayment = async () => {
+    if (!order || paymentLockRef.current) return;
+    const phone = (retryPhone || order.deliveryPhone || user?.phone || '').trim();
+    if (!phone) {
+      Alert.alert('Numéro requis', 'Veuillez renseigner votre numéro Mobile Money.');
+      return;
+    }
+    paymentLockRef.current = true;
+    setActionLoading(true);
+    try {
+      const init = await paymentService.initializePayment({
+        orderId: order.id,
+        paymentMethod: retryMethod,
+        phoneNumber: phone,
+      });
+      if (!isAllowedPayTechUrl(init?.redirectUrl)) {
+        const generic = describePaymentError({});
+        Alert.alert(generic.title, generic.action);
+        return;
+      }
+      await Linking.openURL(init.redirectUrl);
+      setShowRetryPayment(false);
+    } catch (err: any) {
+      const described = describePaymentError(extractPaymentErrorInput(err));
+      Alert.alert(described.title, described.action);
+    } finally {
+      paymentLockRef.current = false;
       setActionLoading(false);
     }
   };
@@ -354,10 +395,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
         </View>
 
         {/* Delivery Progress Timeline */}
-        <DeliveryTimeline status={currentDeliveryStatus} />
+        <DeliveryTimeline
+          status={currentDeliveryStatus}
+          deliveryMode={order.deliveryMode}
+          orderStatus={order.status}
+        />
 
         {/* Financial Escrow Breakdown */}
-        <OrderFinancialSummary order={order} />
+        <OrderFinancialSummary order={order} currentUserId={user?.id} />
 
         {/* Actions selon l'état de la commande */}
         {isCancelled ? (
@@ -373,22 +418,58 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
             </Text>
           </View>
         ) : isPendingPayment && isBuyer ? (
-          <TouchableOpacity
-            style={[
-              styles.confirmBtn,
-              { backgroundColor: colors.primary },
-              actionLoading && styles.btnDisabled,
-            ]}
-            onPress={handleVerifyPayment}
-            disabled={actionLoading}
-          >
-            <RefreshCw size={18} color="#ffffff" />
-            <Text style={styles.confirmBtnText}>
-              {actionLoading
-                ? 'Vérification...'
-                : 'Vérifier le statut du paiement'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.pendingActionsBox}>
+            <TouchableOpacity
+              style={[
+                styles.confirmBtn,
+                { backgroundColor: colors.primary },
+                actionLoading && styles.btnDisabled,
+              ]}
+              onPress={() => setShowRetryPayment((prev) => !prev)}
+              disabled={actionLoading}
+            >
+              <Text style={styles.confirmBtnText}>
+                {showRetryPayment ? 'Fermer la reprise' : 'Reprendre le paiement'}
+              </Text>
+            </TouchableOpacity>
+
+            {showRetryPayment && (
+              <View style={styles.retryCard}>
+                <PaymentMethodSelector
+                  selectedMethod={retryMethod}
+                  onSelect={setRetryMethod}
+                />
+                <TextInput
+                  style={styles.retryPhoneInput}
+                  placeholder="Numéro Mobile Money (ex: 77 123 45 67)"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="phone-pad"
+                  value={retryPhone}
+                  onChangeText={setRetryPhone}
+                />
+                <TouchableOpacity
+                  style={[styles.confirmBtn, actionLoading && styles.btnDisabled]}
+                  onPress={handleRetryPayment}
+                  disabled={actionLoading}
+                >
+                  <Text style={styles.confirmBtnText}>
+                    {actionLoading ? 'Redirection...' : 'Lancer le paiement'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={[styles.verifyBtn, actionLoading && styles.btnDisabled]}
+              onPress={handleVerifyPayment}
+              disabled={actionLoading}
+            >
+              <RefreshCw size={16} color={colors.primary} />
+              <Text style={styles.verifyBtnText}>
+                {actionLoading ? 'Vérification...' : 'Vérifier le statut du paiement'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         ) : canConfirmReceipt ? (
           <TouchableOpacity
             style={[styles.confirmBtn, confirming && styles.btnDisabled]}
@@ -616,6 +697,44 @@ const styles = StyleSheet.create({
     color: '#15803D',
     lineHeight: 18,
     fontWeight: '600',
+  },
+  pendingActionsBox: {
+    gap: 10,
+    marginTop: 4,
+  },
+  retryCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  retryPhoneInput: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: colors.textPrimary,
+    marginBottom: 8,
+  },
+  verifyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  verifyBtnText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
 

@@ -87,11 +87,27 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
               </div>
             )}
 
-            <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between">
-              <span className="text-purple-900 font-medium">Montant total net :</span>
-              <span className="text-base font-black text-purple-700">
-                {formatPrice(offer.totalAmount)}
-              </span>
+            <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 space-y-2">
+              <div className="flex items-center justify-between text-purple-900">
+                <span>Prix convenu :</span>
+                <span className="font-bold">{formatPrice(offer.agreedPrice)}</span>
+              </div>
+              <div className="flex items-center justify-between text-purple-900">
+                <span>Frais de validation (1 %) :</span>
+                <span className="font-bold">+ {formatPrice(offer.validationFee)}</span>
+              </div>
+              <div className="flex items-center justify-between text-purple-900">
+                <span>Frais de livraison :</span>
+                <span className="font-bold">
+                  {offer.deliveryFee > 0 ? `+ ${formatPrice(offer.deliveryFee)}` : 'Gratuit (0 FCFA)'}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-purple-200 flex items-center justify-between">
+                <span className="text-purple-900 font-bold">Total à payer :</span>
+                <span className="text-base font-black text-purple-700">
+                  {formatPrice(offer.totalAmount)}
+                </span>
+              </div>
             </div>
 
             <div>
