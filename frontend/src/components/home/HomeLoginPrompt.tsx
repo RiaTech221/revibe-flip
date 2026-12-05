@@ -17,7 +17,7 @@ export const HomeLoginPrompt: React.FC<HomeLoginPromptProps> = ({ show, onClose 
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-slate-700/80 flex items-center justify-between gap-4 max-w-lg w-[92%] sm:w-auto animate-fade-in">
+    <div className="fixed bottom-4 sm:bottom-6 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 bg-slate-900/95 text-white px-4 sm:px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-slate-700/80 flex items-center justify-between gap-3 sm:gap-4 max-w-lg sm:w-auto animate-fade-in">
       <span className="text-xs sm:text-sm font-semibold text-slate-100">
         Connectez-vous et profitez-en plus !
       </span>

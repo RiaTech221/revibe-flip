@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Section Page d'Accueil : HomeHeroCarousel
  * 
  * Composant visuel et interactif de la page d'accueil ReVibe FliP (HomeHeroCarousel).
@@ -106,7 +106,7 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
   ];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
         {/* COLONNE GAUCHE (3 CARTES MODERNES ÉPURÉES) */}
         <div className="hidden md:flex md:col-span-3 flex-col justify-between gap-2.5 h-[280px]">
@@ -151,7 +151,11 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
                 {hasRealBg && (
                   <img
                     src={slide.bgImage}
-                    alt={slide.title}
+                    alt=""
+                    aria-hidden="true"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
                     className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay"
                   />
                 )}
@@ -159,9 +163,9 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
                 <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/15 blur-2xl pointer-events-none" />
                 <div className="absolute -left-10 -bottom-12 w-48 h-48 rounded-full bg-black/10 blur-2xl pointer-events-none" />
 
-                <div className="relative z-10 h-full px-5 sm:px-7 py-5 flex items-center justify-between gap-4">
+                <div className="relative z-10 h-full px-11 sm:px-12 py-5 flex items-center justify-between gap-3 sm:gap-4">
                   {/* Bloc Texte / Trend à gauche */}
-                  <div className="flex flex-col justify-between h-full max-w-[52%] sm:max-w-[46%] py-1">
+                  <div className="flex flex-col justify-between h-full min-w-0 flex-1 py-1">
                     <div className="space-y-1.5">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-white text-[10px] font-bold uppercase tracking-wider">
                         <Sparkles className="w-3 h-3" />
@@ -187,18 +191,24 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
                   </div>
 
                   {/* Mini-cartes encadrées façon SHEIN à droite */}
-                  <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 pr-5 sm:pr-6">
+                  <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                     {slide.items.slice(0, 2).map((it, itemIdx) => (
                       <Link
                         key={itemIdx}
                         to={it.link}
-                        className="group relative w-24 sm:w-28 h-32 sm:h-40 rounded-xl bg-white p-1.5 shadow-lg shrink-0 transition-transform hover:-translate-y-1"
+                        className={`group relative w-24 sm:w-28 h-32 sm:h-40 rounded-xl bg-white p-1.5 shadow-lg shrink-0 transition-transform hover:-translate-y-1 ${
+                          itemIdx === 1 ? 'hidden sm:block' : ''
+                        }`}
                         title={it.title}
                       >
                         <div className="relative w-full h-full rounded-lg overflow-hidden bg-slate-100">
                           <img
-                            src={it.image}
+                            src={it.image || '/placeholder-product.svg'}
                             alt={it.title}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = '/placeholder-product.svg';
+                            }}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white/95 backdrop-blur-xs text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-sm">
