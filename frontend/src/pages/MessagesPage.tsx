@@ -21,6 +21,8 @@ import { ChatMessageItem } from '../components/messages/ChatMessageItem';
 import { ChatInputBar } from '../components/messages/ChatInputBar';
 import { MakeOfferModal } from '../components/messages/MakeOfferModal';
 import { OfferPaymentModal } from '../components/messages/OfferPaymentModal';
+import { isAllowedPayTechUrl } from '../utils/payTechUrl';
+import { describePaymentError, extractPaymentErrorInput } from '../utils/paymentErrorMessages';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 
 export const MessagesPage: React.FC = () => {
@@ -328,14 +330,15 @@ export const MessagesPage: React.FC = () => {
         phoneNumber: paymentPhone || user?.phone || '',
       });
       const redirectUrl = payRes.data?.data?.redirectUrl;
-      if (redirectUrl && redirectUrl.startsWith('https://')) {
+      if (isAllowedPayTechUrl(redirectUrl)) {
         sessionStorage.setItem('revibe_pending_payment_order_id', String(acceptedOfferToPay.orderId));
         window.location.href = redirectUrl;
         return;
       }
-      setPaymentError("Lien de paiement PayTech indisponible.");
+      setPaymentError(describePaymentError({}).action);
     } catch (err: any) {
-      setPaymentError(err.response?.data?.message || "Échec de l'initialisation du paiement.");
+      const described = describePaymentError(extractPaymentErrorInput(err));
+      setPaymentError(`${described.title} — ${described.action}`);
     } finally {
       setPaymentLoading(false);
     }
