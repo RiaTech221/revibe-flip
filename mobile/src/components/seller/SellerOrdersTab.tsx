@@ -207,8 +207,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   summaryHighlight: {
-    backgroundColor: '#FAF5FF',
-    borderColor: '#E9D5FF',
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primaryBorder,
     flex: 1.4,
   },
   summaryLabel: {

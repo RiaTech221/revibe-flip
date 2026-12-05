@@ -25,8 +25,12 @@ export const authApi = {
     api.post('/auth/login', data, turnstileConfig(turnstileToken)),
   forgotPassword: (phone: string, turnstileToken?: string) =>
     api.post('/auth/forgot-password', { phone }, turnstileConfig(turnstileToken)),
+  verifyResetOtp: (data: { phone: string; otpCode: string }) =>
+    api.post('/auth/verify-reset-otp', data),
   resetPassword: (data: { phone: string; otpCode: string; newPassword: string }) =>
     api.post('/auth/reset-password', data),
+  skipResetOtp: (data: { phone: string; newPassword: string }) =>
+    api.post('/auth/skip-reset-otp', data),
   setPassword: (data: { password: string; currentPassword?: string }) =>
     api.post('/auth/set-password', data),
   refresh: () => api.post('/auth/refresh', {}),

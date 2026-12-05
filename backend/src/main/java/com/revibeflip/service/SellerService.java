@@ -597,16 +597,18 @@ public class SellerService {
         List<ChatOffer> expiringOffers = chatOfferRepository.findPendingOffersExpiringSoonest(sellerId, nowUtc, PageRequest.of(0, 1));
         if (!expiringOffers.isEmpty()) {
             ChatOffer exp = expiringOffers.get(0);
-            long hours = java.time.Duration.between(nowUtc, exp.getExpiresAt()).toHours();
-            if (hours <= 2) {
-                contextualTips.add(SellerDashboardDto.SellerTipDto.builder()
-                        .id("tip-offer-expiry")
-                        .type("WARNING")
-                        .title("Offre expirant bientôt")
-                        .message("Une offre de " + exp.getAgreedPrice() + " FCFA sur '" + exp.getProduct().getTitle() + "' expire dans moins de 2 h !")
-                        .actionTab("orders")
-                        .actionFilter("offers")
-                        .build());
+            if (exp.getExpiresAt() != null && exp.getProduct() != null) {
+                long hours = java.time.Duration.between(nowUtc, exp.getExpiresAt()).toHours();
+                if (hours <= 2) {
+                    contextualTips.add(SellerDashboardDto.SellerTipDto.builder()
+                            .id("tip-offer-expiry")
+                            .type("WARNING")
+                            .title("Offre expirant bientôt")
+                            .message("Une offre de " + exp.getAgreedPrice() + " FCFA sur '" + exp.getProduct().getTitle() + "' expire dans moins de 2 h !")
+                            .actionTab("orders")
+                            .actionFilter("offers")
+                            .build());
+                }
             }
         }
 

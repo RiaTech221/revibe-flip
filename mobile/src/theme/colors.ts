@@ -10,6 +10,7 @@ export const colors = {
   primary: '#7e22ce', // Mauve ReVibe principal
   primaryDark: '#581c87',
   primaryLight: '#f3e8ff',
+  primaryBorder: '#e9d5ff',
   primaryAccent: '#9333ea',
   secondary: '#ec4899', // Rose/Magenta accent
   background: '#f8fafc',

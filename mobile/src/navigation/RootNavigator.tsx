@@ -17,11 +17,13 @@ import { ChatScreen } from '../screens/ChatScreen';
 import { CheckoutScreen } from '../screens/CheckoutScreen';
 import { OrderDetailScreen } from '../screens/OrderDetailScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { SellerSpaceScreen } from '../screens/SellerSpaceScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { SellScreen } from '../screens/SellScreen';
+import { CategoriesScreen } from '../screens/CategoriesScreen';
 import { NotificationsPanelModal } from '../components/common/NotificationsPanelModal';
 
 const Stack = createNativeStackNavigator<RootStackParamList, 'RootStack'>();
@@ -42,11 +44,13 @@ export const RootNavigator = () => {
         <Stack.Screen name="Checkout" component={CheckoutScreen} />
         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />
         <Stack.Screen name="Favorites" component={FavoritesScreen} />
         <Stack.Screen name="SellerSpace" component={SellerSpaceScreen} />
         <Stack.Screen name="EditProduct" component={SellScreen} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+        <Stack.Screen name="Categories" component={CategoriesScreen} />
       </Stack.Navigator>
       <NotificationsPanelModal />
     </>
