@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Composant Carte Réutilisable : ProductCard
  * 
  * Élément graphique d'affichage de données sous forme de carte interactive (ProductCard).
@@ -8,16 +8,19 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Product } from '../../types';
 import { useCart } from '../../context/CartContext';
-import { Heart, ShoppingCart, Plus, Check } from 'lucide-react';
+import { formatImageUrl } from '../../utils/imageUrl';
+import { getProductDiscountPercent } from '../../utils/catalogSearchHelpers';
+import { Heart, Plus, Check, Eye } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
+  onQuickView?: (product: Product) => void;
 }
 
 /**
- * Carte produit seconde main ultra-épurée (Ratio 3:4, prix en FCFA, actions directes panier et like).
+ * Carte produit seconde main photo-first (Ratio 3:4, prix en FCFA, aperçu rapide, panier et like).
  */
-export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
   const { addToCart } = useCart();
   const [isLiked, setIsLiked] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -26,11 +29,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
   };
 
-  const imageSrc =
+  const rawImageSrc =
     product.primaryImage ||
     (product.images && product.images.length > 0
       ? product.images[0]
       : '/placeholder-product.svg');
+  const imageSrc = formatImageUrl(rawImageSrc) || rawImageSrc;
+  const discount = getProductDiscountPercent(product.price, product.originalPrice);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -65,8 +70,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-104"
         />
 
-        {/* Badge Vendeur Express ou Ville (Dakar, etc.) */}
+        {/* Badges discrets en haut à gauche */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
+          {discount && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow-2xs">
+              -{discount} %
+            </span>
+          )}
           {product.locationCity && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 backdrop-blur-xs text-slate-800 shadow-2xs">
               {product.locationCity}
@@ -81,9 +91,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         {/* Bouton Like Flottant Minimaliste */}
         <button
+          type="button"
           onClick={handleToggleLike}
           aria-label={isLiked ? "Retirer des favoris" : "Ajouter aux favoris"}
-          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             isLiked
               ? 'bg-rose-50 text-rose-500 scale-105'
               : 'bg-white/80 hover:bg-white text-slate-600 hover:text-slate-900 shadow-2xs'
@@ -92,12 +103,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
         </button>
 
-        {/* Bouton Action Rapide Panier (apparaît au hover sur desktop) */}
-        <div className="absolute bottom-2.5 right-2.5">
+        {/* Actions rapides en bas de photo : Aperçu (modale) + Panier */}
+        <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between gap-2">
+          {onQuickView ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onQuickView(product);
+              }}
+              aria-label={`Aperçu rapide de ${product.title}`}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/92 hover:bg-white text-slate-800 hover:text-purple-700 text-[11px] font-bold shadow-md transition-all cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Aperçu</span>
+            </button>
+          ) : (
+            <span />
+          )}
+
           <button
+            type="button"
             onClick={handleAdd}
             aria-label="Ajouter au panier"
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-md ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-md cursor-pointer ${
               justAdded
                 ? 'bg-emerald-600 text-white scale-105'
                 : 'bg-purple-700 hover:bg-purple-800 text-white hover:scale-105'

@@ -13,20 +13,25 @@ interface CatalogGridProps {
   products: Product[];
   loading: boolean;
   onResetFilters: () => void;
+  onQuickView?: (product: Product) => void;
 }
 
 export const CatalogGrid: React.FC<CatalogGridProps> = ({
   products,
   loading,
   onResetFilters,
+  onQuickView,
 }) => {
   if (loading) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+      <div
+        aria-label="Chargement du catalogue"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6"
+      >
         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
           <div
             key={i}
-            className="animate-pulse bg-white rounded-2xl aspect-[3/4] border border-gray-150 p-3 flex flex-col justify-between"
+            className="motion-safe:animate-pulse bg-white rounded-2xl aspect-[3/4] border border-gray-150 p-3 flex flex-col justify-between"
           >
             <div className="w-full h-2/3 bg-gray-100 rounded-xl" />
             <div className="space-y-2 mt-2">
@@ -65,7 +70,7 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
       {products.map((prod) => (
-        <ProductCard key={prod.id} product={prod} />
+        <ProductCard key={prod.id} product={prod} onQuickView={onQuickView} />
       ))}
     </div>
   );

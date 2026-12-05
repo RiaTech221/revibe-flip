@@ -33,7 +33,7 @@ export const HomeShowcaseSection: React.FC<HomeShowcaseSectionProps> = ({
   loading,
 }) => {
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 space-y-8">
+    <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 space-y-8">
       {/* Onglets des univers */}
       <div className="border-b border-slate-200">
         <div className="flex items-center gap-7 sm:gap-9 overflow-x-auto hide-category-scrollbar no-scrollbar">
@@ -58,8 +58,8 @@ export const HomeShowcaseSection: React.FC<HomeShowcaseSectionProps> = ({
 
       {/* Grille de cartes produits */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-7 lg:gap-8">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 sm:gap-6">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
             <div key={i} className="animate-pulse bg-white rounded-2xl aspect-[3/4] border border-slate-100 p-2" />
           ))}
         </div>
@@ -75,7 +75,7 @@ export const HomeShowcaseSection: React.FC<HomeShowcaseSectionProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-7 lg:gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 sm:gap-6">
           {products.map((prod) => (
             <ProductCard key={prod.id} product={prod} />
           ))}
