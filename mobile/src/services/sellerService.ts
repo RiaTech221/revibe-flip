@@ -38,6 +38,27 @@ export interface SellerProductUpdate {
   isDraft?: boolean;
 }
 
+export interface SellerTransaction {
+  id: number;
+  orderId?: number;
+  orderNumber?: string;
+  productTitle?: string;
+  amount: number;
+  commission?: number;
+  netAmount?: number;
+  status: string;
+  escrowStatus?: string;
+  createdAt?: string;
+}
+
+export interface SellerTransactionSummary {
+  totalRevenue?: number;
+  totalNetEarnings?: number;
+  escrowLockedAmount?: number;
+  availableBalance?: number;
+  completedOrdersCount?: number;
+}
+
 export const sellerService = {
   getEligibility: async (): Promise<SellerEligibility> => {
     const res = await api.get('/seller/eligibility');
@@ -92,6 +113,18 @@ export const sellerService = {
   markReadyForPickup: async (orderId: number): Promise<Order> => {
     const res = await api.put(`/seller/orders/${orderId}/ready-for-pickup`);
     return res.data?.data;
+  },
+
+  getTransactions: async (page = 0, size = 30): Promise<SellerTransaction[]> => {
+    const res = await api.get('/seller/transactions', { params: { page, size } });
+    const data = res.data?.data;
+    if (Array.isArray(data)) return data;
+    return data?.content || [];
+  },
+
+  getTransactionSummary: async (): Promise<SellerTransactionSummary | null> => {
+    const res = await api.get('/seller/transactions/summary');
+    return res.data?.data || null;
   },
 };
 
