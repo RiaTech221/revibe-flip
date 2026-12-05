@@ -137,7 +137,7 @@ export const ProductDetailPage: React.FC = () => {
     return (
       <div
         aria-label="Chargement de la fiche produit"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
+        className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8"
       >
         <div className="h-7 w-40 bg-slate-200/80 rounded-full mb-6 motion-safe:animate-pulse" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
@@ -196,7 +196,7 @@ export const ProductDetailPage: React.FC = () => {
   const images = product.images && product.images.length > 0 ? product.images : ['/placeholder-product.svg'];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8">
       {/* Navigation retour & Catégorie moderne */}
       <div className="mb-6 flex items-center justify-between gap-4">
         <button

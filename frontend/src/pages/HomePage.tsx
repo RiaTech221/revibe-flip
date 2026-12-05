@@ -221,12 +221,12 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800">
-      {/* Bandeau immédiat au-dessus du pli : Recherche + Catégories */}
+      {/* Bandeau immédiat au-dessus du pli : Recherche mobile (desktop déjà dans Navbar) + Catégories */}
       <section className="bg-white border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-3.5">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
           <form
             onSubmit={handleHeroSearchSubmit}
-            className="flex items-center gap-2 max-w-2xl mx-auto"
+            className="flex sm:hidden items-center gap-2 mb-3"
           >
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -234,21 +234,21 @@ export const HomePage: React.FC = () => {
                 type="search"
                 value={heroSearch}
                 onChange={(e) => setHeroSearch(e.target.value)}
-                placeholder="Rechercher un boubou, des sneakers, un sac, une marque..."
+                placeholder="Rechercher un article, une marque..."
                 aria-label="Rechercher un article"
-                className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-purple-700 focus:ring-2 focus:ring-purple-700/15"
+                className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-purple-700"
               />
             </div>
             <button
               type="submit"
-              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-black shadow-sm shadow-purple-700/20 transition-colors cursor-pointer shrink-0"
+              className="px-4 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-sm transition-colors cursor-pointer shrink-0"
             >
               Rechercher
             </button>
           </form>
 
-          {/* Catégories visibles immédiatement */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 justify-start sm:justify-center">
+          {/* Catégories visibles immédiatement (jamais coupées à gauche) */}
+          <div className="flex items-center justify-start gap-2 overflow-x-auto no-scrollbar py-0.5">
             <Link
               to="/catalog"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-700 text-white text-xs font-bold shrink-0 shadow-2xs hover:bg-purple-800 transition-colors"
@@ -286,7 +286,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {loading && products.length === 0 ? (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div
             aria-label="Chargement de la vitrine"
             className="h-52 sm:h-72 rounded-3xl bg-slate-200/70 motion-safe:animate-pulse"

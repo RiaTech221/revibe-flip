@@ -287,9 +287,9 @@ export const CatalogPage: React.FC = () => {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
-      {/* 0. Recherche directe simplifiée */}
-      <div className="relative">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+      {/* 0. Recherche directe mobile (sur desktop, la barre de recherche est dans la Navbar) */}
+      <div className="relative sm:hidden">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="search"
