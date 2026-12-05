@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
@@ -18,6 +19,7 @@ import {
   LogOut,
   Menu,
   X,
+  Home,
 } from 'lucide-react';
 import { SellerDashboard, SellerProfile } from '../../services/api';
 import { User } from '../../types';
@@ -191,7 +193,16 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
 
   const renderProfileFooter = () => {
     return (
-    <div className="pt-5 border-t border-gray-150">
+    <div className="pt-4 border-t border-gray-150 space-y-3">
+      <Link
+        to="/"
+        onClick={() => setMobileMenuOpen(false)}
+        className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 hover:border-purple-200 text-xs font-bold transition-colors"
+      >
+        <Home className="w-4 h-4 shrink-0" />
+        <span>Retour à l'accueil</span>
+      </Link>
+
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
           {avatarSrc && !avatarError ? (
@@ -251,14 +262,24 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onLogout}
-          className="p-2 rounded-xl text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors cursor-pointer shrink-0"
-          title="Déconnexion"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <Link
+            to="/"
+            className="p-2 rounded-xl text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors"
+            title="Retour à l'accueil"
+            aria-label="Retour à l'accueil"
+          >
+            <Home className="w-4 h-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="p-2 rounded-xl text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors cursor-pointer"
+            title="Déconnexion"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* 2. Tiroir coulissant Mobile (< lg) */}
@@ -298,14 +319,21 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
       {/* 3. Sidebar Desktop (>= lg) */}
       <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 w-72 bg-white border-r border-gray-150 p-5 flex-col justify-between z-30 shadow-xs overflow-y-auto no-scrollbar">
         <div className="space-y-4">
-          <div className="flex items-center gap-3 px-2">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-700 to-indigo-600 text-white flex items-center justify-center font-black shadow-md shadow-purple-700/20">
+          <Link
+            to="/"
+            className="flex items-center gap-3 px-2 group"
+            title="Retour à l'accueil ReVibe FliP"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-700 to-indigo-600 text-white flex items-center justify-center font-black shadow-md shadow-purple-700/20 group-hover:scale-105 transition-transform">
               RF
             </div>
             <div>
-              <h2 className="text-sm font-black text-gray-900 tracking-tight">Espace Vendeur</h2>
+              <h2 className="text-sm font-black text-gray-900 tracking-tight group-hover:text-purple-700 transition-colors">
+                Espace Vendeur
+              </h2>
+              <p className="text-[10px] font-semibold text-gray-400">ReVibe FliP</p>
             </div>
-          </div>
+          </Link>
 
           {renderNavList()}
         </div>
