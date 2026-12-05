@@ -1,10 +1,11 @@
 /**
  * Page de Création d'Annonce (Vendre un Article) ReVibe FliP
- * 
- * Formulaire guidé étape par étape pour mettre en vente un article :
- *  * - Téléversement de photos avec prévisualisation
- *  * - Titre, description, catégorie, marque, taille et état de conservation
- *  * - Fixation du prix de vente en FCFA et options de livraison acceptées
+ *
+ * Parcours court et guidé en 4 étapes :
+ *  * 1. Photos (import multi-photos existant, 1 à 5 photos)
+ *  * 2. Informations (titre, catégorie, état, description, détails)
+ *  * 3. Prix (prix de vente, prix d'origine, net vendeur estimé)
+ *  * 4. Aperçu complet avant publication
  */
 
 import React, { useState, useEffect } from 'react';
@@ -16,20 +17,42 @@ import { formatImageUrl } from '../utils/imageUrl';
 import { Category, ProductCondition } from '../types';
 import { useAuth } from '../context/AuthContext';
 import {
-  Upload,
+  PUBLISH_STEPS,
+  PublishStepId,
+  ListingFieldErrors,
+  ListingFieldKey,
+  getPublishStepIndex,
+  nextPublishStep,
+  prevPublishStep,
+  validateListingStep,
+  extractListingServerErrors,
+  estimateSellerPayout,
+} from '../utils/sellerListingForm';
+import {
   Plus,
   X,
-  Sparkles,
   Camera,
   CheckCircle2,
-  DollarSign,
-  AlertCircle
+  AlertCircle,
+  ArrowRight,
+  ChevronLeft,
+  Eye,
+  MapPin,
+  Tag,
 } from 'lucide-react';
+
+const CONDITION_LABELS: Record<ProductCondition, string> = {
+  NEW_WITH_TAG: 'Neuf avec étiquette',
+  VERY_GOOD: 'Très bon état',
+  GOOD: 'Bon état',
+  SATISFACTORY: 'État satisfaisant',
+};
 
 export const SellPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  const [step, setStep] = useState<PublishStepId>('PHOTOS');
   const [categories, setCategories] = useState<Category[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -48,6 +71,7 @@ export const SellPage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<ListingFieldErrors>({});
   const [eligibility, setEligibility] = useState<SellerEligibility | null>(null);
 
   useEffect(() => {
@@ -55,25 +79,45 @@ export const SellPage: React.FC = () => {
       navigate('/login?redirect=/sell');
       return;
     }
-    sellerApi.getEligibility().then((res) => {
-      if (res.data?.data) setEligibility(res.data.data);
-    }).catch(() => {});
-    categoryApi.getAll().then((res) => {
-      if (res.data?.data) {
-        setCategories(res.data.data);
-        if (res.data.data.length > 0) setCategoryId(res.data.data[0].id);
-      }
-    }).catch(console.error);
+    sellerApi
+      .getEligibility()
+      .then((res) => {
+        if (res.data?.data) setEligibility(res.data.data);
+      })
+      .catch(() => {});
+    categoryApi
+      .getAll()
+      .then((res) => {
+        if (res.data?.data) {
+          setCategories(res.data.data);
+          if (res.data.data.length > 0) setCategoryId(res.data.data[0].id);
+        }
+      })
+      .catch(console.error);
   }, [isAuthenticated, navigate]);
+
+  const clearFieldError = (key: ListingFieldKey) => {
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     setError(null);
+    clearFieldError('images');
     const remainingSlots = Math.max(0, 5 - imageUrls.length);
     if (remainingSlots === 0) {
-      setError('Vous pouvez ajouter au maximum 5 photos par annonce.');
+      setFieldErrors((prev) => ({
+        ...prev,
+        images: 'Vous pouvez ajouter au maximum 5 photos par annonce.',
+      }));
       e.target.value = '';
       return;
     }
@@ -89,7 +133,14 @@ export const SellPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || "Erreur lors de l'envoi de l'image. Veuillez réessayer.");
+      const parsed = extractListingServerErrors(
+        err,
+        "Erreur lors de l'envoi de l'image. Veuillez réessayer."
+      );
+      setFieldErrors((prev) => ({
+        ...prev,
+        images: parsed.generalError || "Erreur lors de l'envoi de l'image.",
+      }));
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -98,31 +149,59 @@ export const SellPage: React.FC = () => {
 
   const handleRemoveImage = (index: number) => {
     setImageUrls((prev) => prev.filter((_, idx) => idx !== index));
+    clearFieldError('images');
   };
 
   const numPrice = typeof price === 'number' ? price : 0;
-  const platformCommission = Math.round(numPrice * 0.20);
-  const sellerPayout = numPrice - platformCommission;
+  const { commission: platformCommission, netPayout: sellerPayout } = estimateSellerPayout(numPrice);
+  const stepIndex = getPublishStepIndex(step);
+  const selectedCategoryName =
+    categories.find((c) => c.id === Number(categoryId))?.name || 'Catégorie';
+
+  const getValidationInput = () => ({
+    images: imageUrls,
+    title,
+    categoryId,
+    condition,
+    price,
+    originalPrice,
+    locationCity,
+  });
+
+  const handleNextStep = () => {
+    setError(null);
+    const errors = validateListingStep(step, getValidationInput());
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+    setStep(nextPublishStep(step));
+  };
+
+  const handlePrevStep = () => {
+    setError(null);
+    setStep(prevPublishStep(step));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (imageUrls.length === 0) {
-      setError('Veuillez ajouter au moins une photo pour présenter votre article.');
-      return;
-    }
-
-    if (!price || price < 100) {
-      setError('Le prix minimum de vente est de 100 FCFA.');
+    const errors = validateListingStep('ALL', getValidationInput());
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (errors.images) setStep('PHOTOS');
+      else if (errors.title || errors.categoryId || errors.condition) setStep('INFO');
+      else if (errors.price || errors.originalPrice) setStep('PRICE');
       return;
     }
 
     setLoading(true);
     try {
       const res = await productApi.create({
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         price: Number(price),
         originalPrice: originalPrice ? Number(originalPrice) : undefined,
         categoryId: Number(categoryId),
@@ -138,22 +217,66 @@ export const SellPage: React.FC = () => {
 
       navigate(`/product/${res.data.data.id}`);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Erreur lors de la publication de l'annonce.");
+      const parsed = extractListingServerErrors(
+        err,
+        "Erreur lors de la publication de l'annonce. Veuillez réessayer."
+      );
+      setFieldErrors(parsed.fieldErrors);
+      setError(parsed.generalError);
+      if (parsed.fieldErrors.images) setStep('PHOTOS');
+      else if (
+        parsed.fieldErrors.title ||
+        parsed.fieldErrors.categoryId ||
+        parsed.fieldErrors.condition
+      ) {
+        setStep('INFO');
+      } else if (parsed.fieldErrors.price || parsed.fieldErrors.originalPrice) {
+        setStep('PRICE');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-black text-gray-900">
-          Vendre un article
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Donnez une seconde vie à vos vêtements et gagnez de l'argent facilement au Sénégal
-        </p>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-gray-900">Vendre un article</h1>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">
+            Étape {stepIndex + 1}/{PUBLISH_STEPS.length} — {PUBLISH_STEPS[stepIndex]?.label}
+          </p>
+        </div>
+        <Link
+          to="/seller?tab=listings"
+          className="text-xs font-bold text-purple-700 hover:underline self-start sm:self-auto"
+        >
+          Retour à mon Espace Vendeur
+        </Link>
       </div>
+
+      {/* Stepper 4 étapes */}
+      <ol className="grid grid-cols-4 gap-2 mb-6 text-[11px]">
+        {PUBLISH_STEPS.map((s, idx) => {
+          const isCurrent = idx === stepIndex;
+          const isDone = idx < stepIndex;
+          return (
+            <li
+              key={s.id}
+              aria-current={isCurrent ? 'step' : undefined}
+              className={`px-2.5 py-2 rounded-2xl text-center font-bold border transition-colors ${
+                isCurrent
+                  ? 'bg-purple-700 border-purple-700 text-white shadow-xs'
+                  : isDone
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-white border-gray-200 text-gray-400'
+              }`}
+            >
+              {idx + 1}. {s.label}
+            </li>
+          );
+        })}
+      </ol>
 
       {eligibility && !eligibility.eligible && (
         <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs space-y-2">
@@ -162,14 +285,10 @@ export const SellPage: React.FC = () => {
             <span>Profil incomplet pour vendre</span>
           </div>
           {eligibility.missingFields?.length > 0 && (
-            <p>Champs obligatoires manquants : <strong>{eligibility.missingFields.join(', ')}</strong></p>
-          )}
-          {eligibility.invalidFields && Object.keys(eligibility.invalidFields).length > 0 && (
-            <ul className="list-disc pl-5 space-y-0.5">
-              {Object.values(eligibility.invalidFields).map((msg, i) => (
-                <li key={i}>{msg}</li>
-              ))}
-            </ul>
+            <p>
+              Champs obligatoires manquants :{' '}
+              <strong>{eligibility.missingFields.join(', ')}</strong>
+            </p>
           )}
           <Link
             to="/profile"
@@ -181,269 +300,447 @@ export const SellPage: React.FC = () => {
       )}
 
       {error && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-semibold flex items-center gap-2">
+        <div
+          role="alert"
+          className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-semibold flex items-center gap-2"
+        >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* PHOTOS SECTION */}
-        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <Camera className="w-4 h-4 text-purple-600" />
-                Photos de l'article (1 à 5 photos)
-              </h3>
-              <p className="text-xs text-gray-500">Ajoutez des photos nettes pour attirer les acheteurs.</p>
-            </div>
-            <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">
-              {imageUrls.length} photo{imageUrls.length > 1 ? 's' : ''}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
-            {imageUrls.map((url, idx) => (
-              <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 border border-gray-200 group">
-                <img src={formatImageUrl(url) || url} alt="" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => handleRemoveImage(idx)}
-                  className="absolute top-2 right-2 p-1.5 bg-black/70 hover:bg-purple-700 text-white rounded-full transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-                {idx === 0 && (
-                  <span className="absolute bottom-2 left-2 bg-purple-700 text-white text-[10px] font-bold px-2 py-0.5 rounded">
-                    Principale
-                  </span>
-                )}
+      <form onSubmit={handleSubmit} noValidate className="space-y-6">
+        {/* ÉTAPE 1 : PHOTOS */}
+        {step === 'PHOTOS' && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-black text-gray-900 flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-purple-700" />
+                  <span>Photos de l'article (1 à 5 photos)</span>
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  La première photo sera utilisée comme photo principale dans le catalogue.
+                </p>
               </div>
-            ))}
+              <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">
+                {imageUrls.length}/5
+              </span>
+            </div>
 
-            {/* Upload Button */}
-            {imageUrls.length < 5 && (
-              <label className="border-2 border-dashed border-purple-200 hover:border-purple-400 bg-purple-50/50 hover:bg-purple-50 rounded-2xl aspect-square flex flex-col items-center justify-center cursor-pointer transition-colors p-4 text-center">
-                <Upload className="w-6 h-6 text-purple-600 mb-1" />
-                <span className="text-xs font-bold text-purple-800">
-                  {uploading ? 'Envoi...' : 'Sélectionner'}
-                </span>
-                <span className="text-[10px] text-gray-400 mt-0.5">JPG, PNG, WEBP (max. 5 Mo)</span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleFileUpload}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-1">
+              {imageUrls.map((url, idx) => (
+                <div
+                  key={`${url}-${idx}`}
+                  className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 border border-gray-200"
+                >
+                  <img
+                    src={formatImageUrl(url) || url}
+                    alt={`Photo ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  {idx === 0 && (
+                    <span className="absolute bottom-2 left-2 bg-purple-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      Principale
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(idx)}
+                    aria-label={`Retirer la photo ${idx + 1}`}
+                    className="absolute top-2 right-2 p-1 rounded-full bg-black/60 hover:bg-rose-600 text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+
+              {imageUrls.length < 5 && (
+                <label className="aspect-square rounded-2xl border-2 border-dashed border-gray-200 hover:border-purple-400 hover:bg-purple-50/40 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-gray-500 hover:text-purple-700 transition-colors">
+                  <Plus className="w-6 h-6" />
+                  <span className="text-xs font-bold">
+                    {uploading ? 'Envoi...' : 'Ajouter'}
+                  </span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileUpload}
+                    disabled={uploading}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
+            {fieldErrors.images && (
+              <p className="text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{fieldErrors.images}</span>
+              </p>
             )}
           </div>
-        </div>
+        )}
 
-        {/* BASIC INFORMATIONS */}
-        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-          <h3 className="text-sm font-bold text-gray-900">Détails de l'article</h3>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Titre de l'annonce *</label>
-            <input
-              type="text"
-              required
-              placeholder="Ex: Robe courte en Wax véritable, Baskets Nike 42..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Catégorie *</label>
-              <select
-                required
-                value={categoryId}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
-                className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600 bg-white"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
+        {/* ÉTAPE 2 : INFORMATIONS */}
+        {step === 'INFO' && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-4 text-xs">
+            <h2 className="text-sm font-black text-gray-900">Informations de l'article</h2>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">État de l'article *</label>
-              <select
-                value={condition}
-                onChange={(e) => setCondition(e.target.value as ProductCondition)}
-                className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600 bg-white"
-              >
-                <option value="NEW_WITH_TAG">Neuf avec étiquette</option>
-                <option value="VERY_GOOD">Très bon état</option>
-                <option value="GOOD">Bon état</option>
-                <option value="SATISFACTORY">État satisfaisant</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Taille / Pointure</label>
+              <label htmlFor="sell-title" className="block font-bold text-gray-700 mb-1">
+                Titre de l'annonce *
+              </label>
               <input
+                id="sell-title"
                 type="text"
-                placeholder="Ex: S, M, L, 42, 43..."
-                value={size}
-                onChange={(e) => setSize(e.target.value)}
-                className="w-full px-4 py-2 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  clearFieldError('title');
+                }}
+                placeholder="Ex: Grand Boubou Bazin Riche Brodé"
+                aria-invalid={Boolean(fieldErrors.title)}
+                className={`w-full px-3.5 py-2.5 rounded-xl border font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 ${
+                  fieldErrors.title ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-gray-50 focus:bg-white'
+                }`}
               />
+              {fieldErrors.title && (
+                <p className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.title}</p>
+              )}
             </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Marque</label>
-              <input
-                type="text"
-                placeholder="Ex: Nike, Zara, Artisanal..."
-                value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                className="w-full px-4 py-2 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Couleur</label>
-              <input
-                type="text"
-                placeholder="Ex: Bleu, Noir, Multicolore..."
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="w-full px-4 py-2 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-              />
-            </div>
-          </div>
 
-          {/* DÉTAILS SECONDE MAIN (DÉFAUTS & MESURES) */}
-          <div className="p-4 bg-purple-50/50 rounded-2xl border border-purple-100 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-purple-700" />
-                Précisions seconde main
-              </span>
-              <span className="text-[10px] text-purple-700 font-bold">
-                💡 Plus l’état est détaillé, moins vous aurez de questions
-              </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="sell-category" className="block font-bold text-gray-700 mb-1">
+                  Catégorie *
+                </label>
+                <select
+                  id="sell-category"
+                  value={categoryId}
+                  onChange={(e) => {
+                    setCategoryId(Number(e.target.value));
+                    clearFieldError('categoryId');
+                  }}
+                  aria-invalid={Boolean(fieldErrors.categoryId)}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-semibold text-gray-900 cursor-pointer ${
+                    fieldErrors.categoryId ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-gray-50'
+                  }`}
+                >
+                  <option value="">Sélectionner une catégorie</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.categoryId && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    {fieldErrors.categoryId}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="sell-condition" className="block font-bold text-gray-700 mb-1">
+                  État de l'article *
+                </label>
+                <select
+                  id="sell-condition"
+                  value={condition}
+                  onChange={(e) => {
+                    setCondition(e.target.value as ProductCondition);
+                    clearFieldError('condition');
+                  }}
+                  aria-invalid={Boolean(fieldErrors.condition)}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-semibold text-gray-900 cursor-pointer ${
+                    fieldErrors.condition ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-gray-50'
+                  }`}
+                >
+                  {(Object.keys(CONDITION_LABELS) as ProductCondition[]).map((key) => (
+                    <option key={key} value={key}>
+                      {CONDITION_LABELS[key]}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.condition && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    {fieldErrors.condition}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Marque</label>
+                <input
+                  type="text"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder="Ex: Nike, Zara, Getzner"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Taille</label>
+                <input
+                  type="text"
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                  placeholder="Ex: M, 42, Unique"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Ville</label>
+                <input
+                  type="text"
+                  value={locationCity}
+                  onChange={(e) => setLocationCity(e.target.value)}
+                  placeholder="Dakar, Thiès..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  Défauts éventuels (optionnel)
-                </label>
+                <label className="block font-bold text-gray-700 mb-1">Couleur</label>
                 <input
                   type="text"
-                  placeholder="Ex: Micro-déchirure bas, bouton manquant..."
-                  value={defects}
-                  onChange={(e) => setDefects(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600 bg-white"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  placeholder="Ex: Bleu roi, Noir"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
                 />
+              </div>
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Mesures / Défauts éventuels</label>
+                <input
+                  type="text"
+                  value={measurements || defects}
+                  onChange={(e) => {
+                    setMeasurements(e.target.value);
+                    setDefects('');
+                  }}
+                  placeholder="Optionnel"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Description</label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Décrivez la matière, la coupe et l'état réel de l'article..."
+                className="w-full p-3.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* ÉTAPE 3 : PRIX */}
+        {step === 'PRICE' && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-4 text-xs">
+            <h2 className="text-sm font-black text-gray-900">Fixez votre prix</h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="sell-price" className="block font-bold text-gray-700 mb-1">
+                  Prix de vente (FCFA) *
+                </label>
+                <input
+                  id="sell-price"
+                  type="number"
+                  min={100}
+                  value={price}
+                  onChange={(e) => {
+                    setPrice(e.target.value === '' ? '' : Number(e.target.value));
+                    clearFieldError('price');
+                  }}
+                  placeholder="Ex: 15000"
+                  aria-invalid={Boolean(fieldErrors.price)}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-black text-purple-700 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 ${
+                    fieldErrors.price ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-gray-50 focus:bg-white'
+                  }`}
+                />
+                {fieldErrors.price && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.price}</p>
+                )}
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  Mesures (optionnel)
+                <label htmlFor="sell-original-price" className="block font-bold text-gray-700 mb-1">
+                  Prix neuf d'origine (facultatif)
                 </label>
                 <input
-                  type="text"
-                  placeholder="Ex: Épaules 44cm, Longueur 72cm..."
-                  value={measurements}
-                  onChange={(e) => setMeasurements(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600 bg-white"
+                  id="sell-original-price"
+                  type="number"
+                  min={0}
+                  value={originalPrice}
+                  onChange={(e) => {
+                    setOriginalPrice(e.target.value === '' ? '' : Number(e.target.value));
+                    clearFieldError('originalPrice');
+                  }}
+                  placeholder="Ex: 30000"
+                  aria-invalid={Boolean(fieldErrors.originalPrice)}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-semibold text-gray-900 ${
+                    fieldErrors.originalPrice ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-gray-50 focus:bg-white'
+                  }`}
                 />
+                {fieldErrors.originalPrice && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    {fieldErrors.originalPrice}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {numPrice >= 100 && (
+              <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 space-y-1.5">
+                <div className="flex justify-between text-gray-600">
+                  <span>Prix affiché aux acheteurs :</span>
+                  <span className="font-bold text-gray-900">
+                    {numPrice.toLocaleString('fr-FR')} FCFA
+                  </span>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>Commission ReVibe FliP (20 %) :</span>
+                  <span className="font-bold text-gray-900">
+                    - {platformCommission.toLocaleString('fr-FR')} FCFA
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-purple-200 flex justify-between text-sm font-black text-purple-950">
+                  <span>Votre gain net estimé :</span>
+                  <span className="text-purple-700">{sellerPayout.toLocaleString('fr-FR')} FCFA</span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ÉTAPE 4 : APERÇU AVANT PUBLICATION */}
+        {step === 'PREVIEW' && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-5 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-150">
+              <div className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-purple-700" />
+                <h2 className="text-sm font-black text-gray-900">Aperçu avant publication</h2>
+              </div>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                Prêt à publier
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-start">
+              <div className="sm:col-span-5 space-y-2">
+                {imageUrls[0] && (
+                  <img
+                    src={formatImageUrl(imageUrls[0]) || imageUrls[0]}
+                    alt={title}
+                    className="w-full aspect-square rounded-2xl object-cover border border-gray-200"
+                  />
+                )}
+                {imageUrls.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto">
+                    {imageUrls.slice(1).map((u, idx) => (
+                      <img
+                        key={`${u}-${idx}`}
+                        src={formatImageUrl(u) || u}
+                        alt=""
+                        className="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0"
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="sm:col-span-7 space-y-3">
+                <div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">
+                    <Tag className="w-3 h-3" />
+                    {selectedCategoryName}
+                  </span>
+                  <h3 className="text-lg font-black text-gray-900 mt-1.5">{title}</h3>
+                  <p className="text-xl font-black text-purple-700 mt-1">
+                    {numPrice.toLocaleString('fr-FR')} FCFA
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 text-[11px] text-gray-600">
+                  <span className="px-2.5 py-1 rounded-lg bg-gray-100 font-semibold">
+                    {CONDITION_LABELS[condition]}
+                  </span>
+                  {brand && (
+                    <span className="px-2.5 py-1 rounded-lg bg-gray-100 font-semibold">{brand}</span>
+                  )}
+                  {size && (
+                    <span className="px-2.5 py-1 rounded-lg bg-gray-100 font-semibold">
+                      Taille {size}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-100 font-semibold">
+                    <MapPin className="w-3 h-3" />
+                    {locationCity || 'Dakar'}
+                  </span>
+                </div>
+
+                {description && (
+                  <p className="text-gray-600 leading-relaxed whitespace-pre-line">{description}</p>
+                )}
+
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-emerald-900">
+                  <span className="font-semibold">Gain net estimé après vente :</span>
+                  <span className="font-black text-emerald-700">
+                    {sellerPayout.toLocaleString('fr-FR')} FCFA
+                  </span>
+                </div>
               </div>
             </div>
           </div>
+        )}
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Localisation / Ville *</label>
-            <input
-              type="text"
-              required
-              placeholder="Dakar (Plateau, Almadies, Sacré-Cœur...), Thiès..."
-              value={locationCity}
-              onChange={(e) => setLocationCity(e.target.value)}
-              className="w-full px-4 py-2 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-            />
-          </div>
+        {/* Barre d'actions Retour / Continuer / Publier */}
+        <div className="flex items-center justify-between gap-3">
+          {stepIndex > 0 ? (
+            <button
+              type="button"
+              onClick={handlePrevStep}
+              disabled={loading || uploading}
+              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Retour</span>
+            </button>
+          ) : (
+            <div />
+          )}
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Description</label>
-            <textarea
-              rows={4}
-              placeholder="Donnez plus de précisions : matière, coupe, histoire de l'article, petits défauts éventuels..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full p-4 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-            />
-          </div>
+          {step !== 'PREVIEW' ? (
+            <button
+              type="button"
+              onClick={handleNextStep}
+              disabled={uploading}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-md shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <span>Continuer</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={loading || uploading}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-md shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{loading ? 'Publication...' : "Publier l'annonce"}</span>
+            </button>
+          )}
         </div>
-
-        {/* PRICING & COMMISSION BREAKDOWN */}
-        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-          <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-emerald-600" />
-            Prix & Rémunération nette
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Prix de vente souhaité (FCFA) *</label>
-              <input
-                type="number"
-                required
-                min={100}
-                placeholder="Ex: 15000"
-                value={price}
-                onChange={(e) => setPrice(e.target.value ? Number(e.target.value) : '')}
-                className="w-full px-4 py-2.5 text-base font-bold text-gray-900 rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Prix d'origine (facultatif)</label>
-              <input
-                type="number"
-                placeholder="Ex: 25000"
-                value={originalPrice}
-                onChange={(e) => setOriginalPrice(e.target.value ? Number(e.target.value) : '')}
-                className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-              />
-            </div>
-          </div>
-
-          {/* Fee transparency according to specs */}
-          <div className="p-4 bg-purple-50/70 rounded-2xl border border-purple-100 text-xs space-y-2">
-            <div className="flex justify-between text-gray-600">
-              <span>Prix affiché à l'acheteur :</span>
-              <span className="font-bold text-gray-900">{numPrice ? numPrice.toLocaleString('fr-FR') + ' FCFA' : '0 FCFA'}</span>
-            </div>
-            <div className="flex justify-between text-gray-500">
-              <span>Commission ReVibe FliP (20%) :</span>
-              <span className="font-semibold text-purple-700">- {platformCommission.toLocaleString('fr-FR')} FCFA</span>
-            </div>
-            <div className="pt-2 border-t border-purple-200/60 flex justify-between text-sm font-extrabold text-emerald-800">
-              <span>Votre gain net (versé dès réception) :</span>
-              <span>{sellerPayout.toLocaleString('fr-FR')} FCFA</span>
-            </div>
-          </div>
-        </div>
-
-        {/* SUBMIT BUTTON */}
-        <button
-          type="submit"
-          disabled={loading || uploading}
-          className="w-full py-4 bg-gradient-to-r from-purple-600 via-purple-700 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-extrabold text-base rounded-2xl shadow-xl shadow-purple-200 transition-all transform active:scale-98 disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {loading ? 'Publication en cours...' : 'Publier mon annonce'}
-        </button>
       </form>
     </div>
   );

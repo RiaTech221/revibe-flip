@@ -20,6 +20,11 @@ import {
   SellerTransaction,
 } from '../services/api';
 import { validateProfileImageFile } from '../utils/profileImageValidation';
+import {
+  ListingFieldErrors,
+  extractListingServerErrors,
+  validateListingStep,
+} from '../utils/sellerListingForm';
 import { Product, Order, Review, Category, ChatOffer } from '../types';
 import { SellerSidebar, SellerTabType } from '../components/seller/SellerSidebar';
 import { SellerOverviewTab } from '../components/seller/SellerOverviewTab';
@@ -39,6 +44,8 @@ export const SellerDashboardPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [confirmDeleteProdId, setConfirmDeleteProdId] = useState<number | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
+  const [confirmToggleProd, setConfirmToggleProd] = useState<Product | null>(null);
+  const [togglingProduct, setTogglingProduct] = useState(false);
   const [reportReviewId, setReportReviewId] = useState<number | null>(null);
   const [reportReviewReason, setReportReviewReason] = useState('');
   const [reportingReview, setReportingReview] = useState(false);
@@ -77,6 +84,7 @@ export const SellerDashboardPage: React.FC = () => {
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [submittingProduct, setSubmittingProduct] = useState(false);
   const [productModalError, setProductModalError] = useState<string | null>(null);
+  const [productFieldErrors, setProductFieldErrors] = useState<ListingFieldErrors>({});
   const [productForm, setProductForm] = useState({
     title: '',
     categoryId: 0,
@@ -318,10 +326,25 @@ export const SellerDashboardPage: React.FC = () => {
   const handleSubmitProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setProductModalError(null);
+    const cleanedImages = productForm.images.filter((img) => img.trim().length > 0);
+    const clientErrors = validateListingStep('ALL', {
+      images: cleanedImages,
+      title: productForm.title,
+      categoryId: productForm.categoryId,
+      condition: productForm.condition,
+      price: productForm.price,
+      locationCity: productForm.locationCity,
+    });
+    if (Object.keys(clientErrors).length > 0) {
+      setProductFieldErrors(clientErrors);
+      setProductModalError('Veuillez corriger les champs indiqués ci-dessous.');
+      return;
+    }
+    setProductFieldErrors({});
     setSubmittingProduct(true);
     try {
       const payload: any = {
-        title: productForm.title,
+        title: productForm.title.trim(),
         description: productForm.description,
         price: Number(productForm.price),
         categoryId: Number(productForm.categoryId),
@@ -330,7 +353,7 @@ export const SellerDashboardPage: React.FC = () => {
         size: productForm.size,
         color: productForm.color,
         locationCity: productForm.locationCity,
-        images: productForm.images.filter((img) => img.trim().length > 0),
+        images: cleanedImages,
       };
 
       if (editingProductId) {
@@ -339,23 +362,35 @@ export const SellerDashboardPage: React.FC = () => {
         await sellerApi.createProduct(payload);
       }
       setShowProductModal(false);
+      setProductFieldErrors({});
       setActionFeedback({
         type: 'success',
         message: editingProductId ? 'Annonce modifiée avec succès.' : 'Annonce publiée avec succès.',
       });
       loadAllData();
     } catch (err: any) {
-      setProductModalError(err.response?.data?.message || "Erreur lors de l'enregistrement de l'annonce.");
+      const parsed = extractListingServerErrors(
+        err,
+        "Erreur lors de l'enregistrement de l'annonce."
+      );
+      setProductFieldErrors(parsed.fieldErrors);
+      setProductModalError(parsed.generalError);
     } finally {
       setSubmittingProduct(false);
     }
   };
 
-  const handleToggleProductStatus = async (prod: Product) => {
+  const handleToggleProductStatus = (prod: Product) => {
+    setConfirmToggleProd(prod);
+  };
+
+  const confirmToggleProductStatus = async () => {
+    if (!confirmToggleProd) return;
     setActionFeedback(null);
+    setTogglingProduct(true);
     try {
-      const nextStatus = prod.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-      await sellerApi.toggleProductStatus(prod.id, nextStatus);
+      const nextStatus = confirmToggleProd.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+      await sellerApi.toggleProductStatus(confirmToggleProd.id, nextStatus);
       setActionFeedback({
         type: 'success',
         message: nextStatus === 'INACTIVE' ? 'Annonce masquée avec succès.' : 'Annonce réactivée avec succès.',
@@ -366,6 +401,9 @@ export const SellerDashboardPage: React.FC = () => {
         type: 'error',
         message: err.response?.data?.message || "Erreur lors du changement de statut.",
       });
+    } finally {
+      setTogglingProduct(false);
+      setConfirmToggleProd(null);
     }
   };
 
@@ -684,7 +722,11 @@ export const SellerDashboardPage: React.FC = () => {
       <SellerProductModal
         isOpen={showProductModal}
         onClose={() => {
-          if (!submittingProduct) setShowProductModal(false);
+          if (!submittingProduct) {
+            setShowProductModal(false);
+            setProductFieldErrors({});
+            setProductModalError(null);
+          }
         }}
         isEditing={Boolean(editingProductId)}
         categories={categories}
@@ -694,6 +736,28 @@ export const SellerDashboardPage: React.FC = () => {
         formatPrice={formatPrice}
         submitting={submittingProduct}
         submitError={productModalError}
+        fieldErrors={productFieldErrors}
+      />
+
+      <ConfirmModal
+        isOpen={confirmToggleProd !== null}
+        title={
+          confirmToggleProd?.status === 'ACTIVE'
+            ? 'Désactiver cette annonce ?'
+            : 'Réactiver cette annonce ?'
+        }
+        message={
+          confirmToggleProd?.status === 'ACTIVE'
+            ? `« ${confirmToggleProd.title} » sera masquée du catalogue jusqu'à sa réactivation.`
+            : `« ${confirmToggleProd?.title || ''} » redeviendra visible et disponible à l'achat.`
+        }
+        confirmLabel={confirmToggleProd?.status === 'ACTIVE' ? 'Désactiver' : 'Réactiver'}
+        variant={confirmToggleProd?.status === 'ACTIVE' ? 'warning' : 'primary'}
+        loading={togglingProduct}
+        onCancel={() => {
+          if (!togglingProduct) setConfirmToggleProd(null);
+        }}
+        onConfirm={confirmToggleProductStatus}
       />
 
       <ConfirmModal

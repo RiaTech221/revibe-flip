@@ -12,6 +12,8 @@ import { Category, ProductCondition } from '../../types';
 import { uploadApi } from '../../services/api';
 import { prepareImageForUpload } from '../../utils/imageUploadOptimize';
 import { formatImageUrl } from '../../utils/imageUrl';
+import { Modal } from '../common/Modal';
+import { ListingFieldErrors, estimateSellerPayout } from '../../utils/sellerListingForm';
 
 const MAX_PHOTOS = 5;
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
@@ -41,6 +43,7 @@ interface SellerProductModalProps {
   formatPrice: (amount: number) => string;
   submitting?: boolean;
   submitError?: string | null;
+  fieldErrors?: ListingFieldErrors;
 }
 
 export const SellerProductModal: React.FC<SellerProductModalProps> = ({
@@ -54,6 +57,7 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
   formatPrice,
   submitting = false,
   submitError = null,
+  fieldErrors = {},
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -102,8 +106,8 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
       : null;
 
   const enteredPrice = Number(productForm.price) || 0;
-  const estimatedCommission = Math.round(enteredPrice * 0.20);
-  const estimatedNetEarnings = Math.max(0, enteredPrice - estimatedCommission);
+  const { commission: estimatedCommission, netPayout: estimatedNetEarnings } =
+    estimateSellerPayout(enteredPrice);
 
   const conditionOptions: { value: ProductCondition; label: string }[] = [
     { value: 'NEW_WITH_TAG', label: 'Neuf avec étiquette' },
@@ -231,28 +235,22 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-gray-150 max-h-[90vh] overflow-y-auto text-xs">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-150">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center font-bold">
-              <Package className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-black text-gray-900">
-              {isEditing ? 'Modifier l’annonce' : 'Publier un nouvel article'}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={uploading || submitting}
-            className="p-1 rounded-full text-gray-400 hover:text-gray-600 cursor-pointer disabled:opacity-50"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!uploading && !submitting) onClose();
+      }}
+      closeOnBackdropClick={!uploading && !submitting}
+      title={isEditing ? 'Modifier l’annonce' : 'Publier un nouvel article'}
+      icon={
+        <div className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center font-bold">
+          <Package className="w-4 h-4" />
         </div>
-
-        <form onSubmit={onSubmit} className="space-y-4">
+      }
+      maxWidthClassName="max-w-lg"
+    >
+      <div className="text-xs">
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
           {submitError && (
             <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -268,8 +266,14 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
               placeholder="Ex: Grand Boubou Bazin Getzner Riche..."
               value={productForm.title}
               onChange={(e) => setProductForm((prev: any) => ({ ...prev, title: e.target.value }))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-bold text-gray-900 text-xs focus:ring-2 focus:ring-purple-600"
+              aria-invalid={Boolean(fieldErrors.title)}
+              className={`w-full px-3.5 py-2.5 rounded-xl border font-bold text-gray-900 text-xs focus:ring-2 focus:ring-purple-600 ${
+                fieldErrors.title ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200'
+              }`}
             />
+            {fieldErrors.title && (
+              <p className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.title}</p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -278,7 +282,10 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
               <select
                 value={productForm.categoryId}
                 onChange={(e) => setProductForm((prev: any) => ({ ...prev, categoryId: Number(e.target.value) }))}
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold text-xs focus:ring-2 focus:ring-purple-600 cursor-pointer"
+                aria-invalid={Boolean(fieldErrors.categoryId)}
+                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs focus:ring-2 focus:ring-purple-600 cursor-pointer ${
+                  fieldErrors.categoryId ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200'
+                }`}
               >
                 <option value={0}>Sélectionner un rayon</option>
                 {categories.map((c) => (
@@ -287,19 +294,28 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
                   </option>
                 ))}
               </select>
+              {fieldErrors.categoryId && (
+                <p className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.categoryId}</p>
+              )}
             </div>
 
             <div>
               <label className="block font-bold text-gray-700 mb-1">Prix de vente (FCFA) *</label>
               <input
                 type="number"
-                min="500"
+                min="100"
                 required
                 placeholder="Ex: 25000"
                 value={productForm.price}
                 onChange={(e) => setProductForm((prev: any) => ({ ...prev, price: e.target.value }))}
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 font-black text-purple-700 text-xs focus:ring-2 focus:ring-purple-600"
+                aria-invalid={Boolean(fieldErrors.price)}
+                className={`w-full px-3 py-2 rounded-xl border font-black text-purple-700 text-xs focus:ring-2 focus:ring-purple-600 ${
+                  fieldErrors.price ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200'
+                }`}
               />
+              {fieldErrors.price && (
+                <p className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.price}</p>
+              )}
             </div>
           </div>
 
@@ -584,10 +600,10 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
               </div>
             )}
 
-            {uploadError && (
+            {(uploadError || fieldErrors.images) && (
               <p className="text-[11px] font-semibold text-rose-600 flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{uploadError}</span>
+                <span>{uploadError || fieldErrors.images}</span>
               </p>
             )}
           </div>
@@ -615,6 +631,6 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 };

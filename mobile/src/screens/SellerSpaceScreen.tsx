@@ -24,6 +24,7 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeCheck,
+  DollarSign,
   Eye,
   EyeOff,
   PackagePlus,
@@ -37,9 +38,15 @@ import { useAuth } from '../context/AuthContext';
 import { Header } from '../components/common/Header';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import { ToastBanner } from '../components/common/ToastBanner';
-import { SellerOffersTab, SellerOrdersTab } from '../components/seller';
-import type { ChatOffer, Order, Product } from '../types';
-import { chatService, sellerService } from '../services';
+import {
+  SellerOffersTab,
+  SellerOrdersTab,
+  SellerFinancesTab,
+  EditListingModal,
+} from '../components/seller';
+import type { Category, ChatOffer, Order, Product } from '../types';
+import { chatService, productService, sellerService } from '../services';
+import type { SellerTransaction, SellerTransactionSummary } from '../services/sellerService';
 import { colors, formatPrice } from '../theme/colors';
 import {
   SELLER_LISTING_FILTERS,
@@ -53,7 +60,7 @@ import {
   hasActiveOrderForProduct,
 } from '../utils/sellerHelpers';
 
-type SellerTab = 'listings' | 'offers' | 'orders';
+type SellerTab = 'listings' | 'offers' | 'orders' | 'finances';
 
 interface ConfirmDialogState {
   title: string;
@@ -72,6 +79,10 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [offers, setOffers] = useState<ChatOffer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [transactions, setTransactions] = useState<SellerTransaction[]>([]);
+  const [financeSummary, setFinanceSummary] = useState<SellerTransactionSummary | null>(null);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyProductId, setBusyProductId] = useState<number | null>(null);
@@ -84,11 +95,15 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
   const loadSellerData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [productsResult, offersResult, ordersResult] = await Promise.allSettled([
-        sellerService.getProducts(),
-        chatService.getSellerOffers(),
-        sellerService.getOrders(),
-      ]);
+      const [productsResult, offersResult, ordersResult, categoriesResult, txResult, summaryResult] =
+        await Promise.allSettled([
+          sellerService.getProducts(),
+          chatService.getSellerOffers(),
+          sellerService.getOrders(),
+          productService.getCategories(),
+          sellerService.getTransactions(),
+          sellerService.getTransactionSummary(),
+        ]);
 
       if (productsResult.status === 'fulfilled') {
         setProducts(productsResult.value);
@@ -98,6 +113,15 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
       }
       if (ordersResult.status === 'fulfilled') {
         setOrders(ordersResult.value);
+      }
+      if (categoriesResult.status === 'fulfilled') {
+        setCategories(categoriesResult.value);
+      }
+      if (txResult.status === 'fulfilled') {
+        setTransactions(txResult.value);
+      }
+      if (summaryResult.status === 'fulfilled') {
+        setFinanceSummary(summaryResult.value);
       }
     } finally {
       setLoading(false);
@@ -129,12 +153,10 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
   };
 
   const editProduct = (product: Product) => {
-    navigation.navigate('EditProduct', { product });
+    setEditingProduct(product);
   };
 
-  const handleToggleProductStatus = async (product: Product) => {
-    if (!canToggleProductStatus(product)) return;
-    const nextStatus = getNextProductToggleStatus(product.status);
+  const executeToggleProductStatus = async (product: Product, nextStatus: 'ACTIVE' | 'INACTIVE') => {
     setBusyProductId(product.id);
     setFeedback(null);
     try {
@@ -159,6 +181,23 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
     } finally {
       setBusyProductId(null);
     }
+  };
+
+  const handleToggleProductStatus = (product: Product) => {
+    if (!canToggleProductStatus(product)) return;
+    const nextStatus = getNextProductToggleStatus(product.status);
+    setFeedback(null);
+    setConfirmDialog({
+      title: nextStatus === 'INACTIVE' ? 'Désactiver cette annonce ?' : 'Réactiver cette annonce ?',
+      message:
+        nextStatus === 'INACTIVE'
+          ? `« ${product.title} » ne sera plus visible dans le catalogue tant qu'elle reste masquée.`
+          : `« ${product.title} » redeviendra visible et disponible à l'achat dans le catalogue.`,
+      confirmLabel: nextStatus === 'INACTIVE' ? 'Désactiver' : 'Réactiver',
+      onConfirm: async () => {
+        await executeToggleProductStatus(product, nextStatus);
+      },
+    });
   };
 
   const handleRequestDeleteProduct = (product: Product) => {
@@ -393,6 +432,23 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
               Ventes ({orders.length})
             </Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'finances' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('finances')}
+            activeOpacity={0.8}
+          >
+            <DollarSign
+              size={14}
+              color={activeTab === 'finances' ? colors.white : colors.textSecondary}
+            />
+            <Text
+              style={[styles.tabText, activeTab === 'finances' && styles.tabTextActive]}
+              numberOfLines={1}
+            >
+              Finances
+            </Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.tabContentSection}>
@@ -567,6 +623,18 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
               />
             </>
           )}
+
+          {activeTab === 'finances' && (
+            <>
+              <Text style={styles.sectionTitle}>Finances & Gains</Text>
+              <SellerFinancesTab
+                summary={financeSummary}
+                transactions={transactions}
+                orders={orders}
+                onOpenOrderById={(orderId) => navigation.navigate('OrderDetail', { orderId })}
+              />
+            </>
+          )}
         </View>
 
         <TouchableOpacity
@@ -586,6 +654,17 @@ export const SellerSpaceScreen = ({ navigation, route }: any) => {
           </Text>
         </View>
       </ScrollView>
+
+      <EditListingModal
+        visible={Boolean(editingProduct)}
+        product={editingProduct}
+        categories={categories}
+        onClose={() => setEditingProduct(null)}
+        onSaved={() => {
+          setFeedback({ type: 'success', message: 'Annonce modifiée avec succès.' });
+          loadSellerData(true);
+        }}
+      />
 
       <Modal
         visible={!!confirmDialog}
