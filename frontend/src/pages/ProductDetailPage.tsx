@@ -14,6 +14,7 @@ import { Product, ReportReason } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { EscrowShield } from '../components/EscrowShield';
+import { Modal } from '../components/common/Modal';
 import { formatImageUrl } from '../utils/imageUrl';
 import {
   ShieldCheck,
@@ -28,8 +29,7 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertCircle,
-  Sparkles,
-  X
+  Sparkles
 } from 'lucide-react';
 
 export const ProductDetailPage: React.FC = () => {
@@ -478,69 +478,66 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* REPORT MODAL */}
-      {isReportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl relative border border-gray-100">
-            <button
-              onClick={() => setIsReportModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 rounded-full"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <Flag className="w-4 h-4 text-purple-700" />
-              Signaler cette annonce
-            </h3>
-            <p className="text-xs text-gray-500 mt-1">
-              Votre signalement sera analysé par notre équipe de modération.
-            </p>
-
-            {reportSuccess ? (
-              <div className="mt-6 p-4 bg-emerald-50 text-emerald-800 rounded-2xl text-xs font-bold text-center">
-                Merci ! Votre signalement a bien été transmis.
-              </div>
-            ) : (
-              <form onSubmit={handleReportSubmit} className="mt-4 space-y-3">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Motif du signalement</label>
-                  <select
-                    value={reportReason}
-                    onChange={(e) => setReportReason(e.target.value as ReportReason)}
-                    className="w-full p-2.5 text-xs rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-                  >
-                    <option value="MISLEADING_LISTING">Annonce trompeuse</option>
-                    <option value="COUNTERFEIT">Contrefaçon présumée</option>
-                    <option value="SCAM">Arnaque / Fraude</option>
-                    <option value="FAKE_PROFILE">Faux profil</option>
-                    <option value="ABUSIVE_BEHAVIOR">Comportement abusif</option>
-                    <option value="OTHER">Autre motif</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Précisions (facultatif)</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Décrivez le problème constaté..."
-                    value={reportDetails}
-                    onChange={(e) => setReportDetails(e.target.value)}
-                    className="w-full p-2.5 text-xs rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-xl shadow transition-colors"
-                >
-                  Envoyer le signalement
-                </button>
-              </form>
-            )}
+      {/* REPORT MODAL (unifiée sur Modal.tsx — US-43) */}
+      <Modal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        title="Signaler cette annonce"
+        subtitle="Votre signalement sera analysé par notre équipe de modération."
+        icon={<Flag className="w-4 h-4" />}
+        maxWidthClassName="max-w-md"
+      >
+        {reportSuccess ? (
+          <div className="p-4 bg-emerald-50 text-emerald-800 rounded-2xl text-xs font-bold text-center">
+            Merci ! Votre signalement a bien été transmis.
           </div>
-        </div>
-      )}
+        ) : (
+          <form onSubmit={handleReportSubmit} className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Motif du signalement</label>
+              <select
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value as ReportReason)}
+                className="w-full p-2.5 text-xs rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
+              >
+                <option value="MISLEADING_LISTING">Annonce trompeuse</option>
+                <option value="COUNTERFEIT">Contrefaçon présumée</option>
+                <option value="SCAM">Arnaque / Fraude</option>
+                <option value="FAKE_PROFILE">Faux profil</option>
+                <option value="ABUSIVE_BEHAVIOR">Comportement abusif</option>
+                <option value="OTHER">Autre motif</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Précisions (facultatif)</label>
+              <textarea
+                rows={3}
+                placeholder="Décrivez le problème constaté..."
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                className="w-full p-2.5 text-xs rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-600"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsReportModalOpen(false)}
+                className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-xl shadow transition-colors cursor-pointer"
+              >
+                Envoyer le signalement
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
       {/* Barre d'actions fixe mobile : Acheter et Discuter visibles sans défiler */}
       {!isOwner && !isUnavailable && (
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg">

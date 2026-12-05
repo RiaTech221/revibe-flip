@@ -35,7 +35,8 @@ import {
   Star,
   Tag,
   Eye,
-  MessageSquare
+  MessageSquare,
+  Receipt
 } from 'lucide-react';
 
 const PAGE_SIZE = 6;
@@ -57,7 +58,8 @@ export const ProfilePage: React.FC = () => {
   const [reviewsPage, setReviewsPage] = useState(0);
 
   const isSeller = Boolean(dashboard?.isSeller);
-  const currentTab: 'orders' | 'listings' | 'reviews' | 'settings' = (() => {
+  const currentTab: 'orders' | 'transactions' | 'listings' | 'reviews' | 'settings' = (() => {
+    if (rawTab === 'transactions') return 'transactions';
     if (rawTab === 'settings') return 'settings';
     if (rawTab === 'listings' && isSeller) return 'listings';
     if (rawTab === 'reviews' && isSeller) return 'reviews';
@@ -439,7 +441,7 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50/70 py-8 px-4 sm:px-6 lg:px-8 font-sans">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-[1440px] mx-auto space-y-6">
         {/* HEADER PROFIL CLIENT */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
@@ -597,9 +599,10 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* NAVIGATION ONGLETS */}
+        {/* NAVIGATION ONGLETS (Commandes, Transactions, Annonces, Évaluations, Coordonnées) */}
         <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3 text-xs font-bold">
           <button
+            type="button"
             onClick={() => setSearchParams({ tab: 'orders' })}
             className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
               currentTab === 'orders'
@@ -609,10 +612,21 @@ export const ProfilePage: React.FC = () => {
           >
             <ShoppingBag className="w-4 h-4" />
             <span>
-              {isSeller
-                ? `Mes commandes / Mes transactions (${purchasesTotal + salesTotal})`
-                : `Mes commandes / Mes transactions (${purchasesTotal})`}
+              Mes commandes ({isSeller ? purchasesTotal + salesTotal : purchasesTotal})
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: 'transactions' })}
+            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
+              currentTab === 'transactions'
+                ? 'bg-purple-700 text-white shadow-xs'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            }`}
+          >
+            <Receipt className="w-4 h-4" />
+            <span>Mes transactions</span>
           </button>
 
           {isSeller && (
@@ -687,8 +701,19 @@ export const ProfilePage: React.FC = () => {
             )}
 
             {loading ? (
-              <div className="p-12 text-center text-xs text-gray-400">
-                Chargement de votre historique de commandes...
+              <div className="space-y-3" aria-label="Chargement des commandes">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-24 rounded-3xl bg-white border border-slate-100 p-4 flex items-center gap-4"
+                  >
+                    <div className="w-16 h-16 rounded-2xl bg-slate-200/70 motion-safe:animate-pulse shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-1/3 rounded bg-slate-200/70 motion-safe:animate-pulse" />
+                      <div className="h-3 w-1/2 rounded bg-slate-100 motion-safe:animate-pulse" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : !isSeller || ordersSubTab === 'purchases' ? (
               purchasesList.length === 0 ? (
@@ -710,12 +735,6 @@ export const ProfilePage: React.FC = () => {
               ) : (
                 <>
                   {purchasesList.map((ord) => renderOrderCard(ord, 'buyer'))}
-                  <TransactionHistoryTable
-                    title="Mes commandes / Mes transactions (Acheteur)"
-                    orders={purchasesList}
-                    role="buyer"
-                    formatPrice={(amount) => `${Number(amount || 0).toLocaleString('fr-FR')} FCFA`}
-                  />
                   {renderPagination(purchasesPage, purchasesTotalPages, setPurchasesPage)}
                 </>
               )
@@ -730,8 +749,58 @@ export const ProfilePage: React.FC = () => {
             ) : (
               <>
                 {salesList.map((ord) => renderOrderCard(ord, 'seller'))}
+                {renderPagination(salesPage, salesTotalPages, setSalesPage)}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* CONTENU ONGLET 1B : MES TRANSACTIONS (ACCÈS DIRECT) */}
+        {currentTab === 'transactions' && (
+          <div className="space-y-4">
+            {isSeller && (
+              <div className="inline-flex p-1 bg-white border border-gray-200 rounded-2xl text-xs font-bold shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setOrdersSubTab('purchases')}
+                  className={`px-4 py-1.5 rounded-xl transition-all cursor-pointer ${
+                    ordersSubTab === 'purchases'
+                      ? 'bg-purple-700 text-white shadow-2xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Transactions Achats ({purchasesTotal})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdersSubTab('sales')}
+                  className={`px-4 py-1.5 rounded-xl transition-all cursor-pointer ${
+                    ordersSubTab === 'sales'
+                      ? 'bg-purple-700 text-white shadow-2xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Transactions Ventes ({salesTotal})
+                </button>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="h-48 rounded-3xl bg-white border border-slate-100 motion-safe:animate-pulse" />
+            ) : !isSeller || ordersSubTab === 'purchases' ? (
+              <>
                 <TransactionHistoryTable
-                  title="Mes commandes / Mes transactions (Vendeur)"
+                  title="Historique de mes transactions (Acheteur)"
+                  orders={purchasesList}
+                  role="buyer"
+                  formatPrice={(amount) => `${Number(amount || 0).toLocaleString('fr-FR')} FCFA`}
+                />
+                {renderPagination(purchasesPage, purchasesTotalPages, setPurchasesPage)}
+              </>
+            ) : (
+              <>
+                <TransactionHistoryTable
+                  title="Historique de mes transactions (Vendeur)"
                   orders={salesList}
                   role="seller"
                   formatPrice={(amount) => `${Number(amount || 0).toLocaleString('fr-FR')} FCFA`}

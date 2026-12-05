@@ -5,8 +5,9 @@
  */
 
 import React from 'react';
-import { Tag, X, Truck, Handshake } from 'lucide-react';
+import { Tag, Truck, Handshake } from 'lucide-react';
 import { DeliveryMode } from '../../types';
+import { Modal } from '../common/Modal';
 
 interface MakeOfferModalProps {
   isOpen: boolean;
@@ -35,29 +36,16 @@ export const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
   offerError,
   offerSubmitting,
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-gray-150">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-150">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center">
-              <Tag className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-black text-gray-900">
-              Proposer une offre directe
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-full text-gray-400 hover:text-gray-600"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={onSubmit} className="space-y-4 text-xs">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Proposer une offre directe"
+      subtitle="Négociez le prix et le mode de remise sans quitter la discussion."
+      icon={<Tag className="w-4 h-4" />}
+      maxWidthClassName="max-w-md"
+    >
+      <form onSubmit={onSubmit} className="space-y-4 text-xs">
           {offerError && (
             <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">
               {offerError}
@@ -177,8 +165,7 @@ export const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
               {offerSubmitting ? 'Envoi...' : 'Envoyer l’offre'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
