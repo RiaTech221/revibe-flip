@@ -3,7 +3,7 @@
  */
 
 import type { ChatOffer, Order, Product } from '../types';
-import { colors } from '../theme/colors';
+import { colors } from '../theme/colors.ts';
 
 const ACTIVE_ORDER_STATUSES = new Set([
   'PENDING_PAYMENT',
