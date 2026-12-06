@@ -9,8 +9,8 @@ import { useAuth } from '../../context/AuthContext';
 import { usePlatformStatus } from '../../context/PlatformStatusContext';
 import { extractPlatformErrorMessage, featureBlocked } from '../../utils/platformStatus';
 import { authApi } from '../../services/authService';
-import { X } from 'lucide-react';
 import { Logo } from '../Logo';
+import { Modal } from '../common/Modal';
 import { AuthLoginForm } from './AuthLoginForm';
 import { AuthRegisterForm } from './AuthRegisterForm';
 import { AuthOtpForm } from './AuthOtpForm';
@@ -97,33 +97,35 @@ export const AuthModal: React.FC = () => {
     }
   };
 
-  return (
-    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 border border-slate-150 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-        {/* Fermer */}
-        <button
-          onClick={closeAuthModal}
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
-          aria-label="Fermer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+  const modalTitle =
+    mode === 'login'
+      ? 'Connexion'
+      : mode === 'register'
+      ? 'Créer un compte'
+      : mode === 'otp'
+      ? 'Vérification de sécurité'
+      : 'Mot de passe oublié';
 
+  const modalSubtitle =
+    mode === 'login'
+      ? 'Accédez à vos commandes et discussions'
+      : mode === 'register'
+      ? 'Rejoignez la communauté de seconde main'
+      : mode === 'otp'
+      ? 'Confirmez votre identité par SMS'
+      : 'Réinitialisez votre mot de passe par OTP SMS';
+
+  return (
+    <Modal
+      isOpen={isAuthModalOpen}
+      onClose={closeAuthModal}
+      title={modalTitle}
+      subtitle={modalSubtitle}
+      maxWidthClassName="max-w-md"
+    >
         {/* En-tête */}
         <div className="flex flex-col items-center text-center mb-6">
           <Logo size="md" />
-          <h2 className="text-xl font-black text-slate-900 mt-3">
-            {mode === 'login' && 'Connexion'}
-            {mode === 'register' && 'Créer un compte'}
-            {mode === 'otp' && 'Vérification de sécurité'}
-            {mode === 'forgot-password' && 'Mot de passe oublié'}
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {mode === 'login' && 'Accédez à vos commandes et discussions'}
-            {mode === 'register' && 'Rejoignez la communauté de seconde main'}
-            {mode === 'otp' && 'Confirmez votre identité par SMS'}
-            {mode === 'forgot-password' && 'Réinitialisez votre mot de passe par OTP SMS'}
-          </p>
         </div>
 
         {successMessage && mode === 'login' && (
@@ -197,7 +199,6 @@ export const AuthModal: React.FC = () => {
             }}
           />
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };
