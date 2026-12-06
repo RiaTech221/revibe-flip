@@ -117,8 +117,10 @@ export const ChatScreen = ({ route, navigation }: any) => {
           ]);
           if (mounted) {
             setMessages(fetchedMessages);
+            // L'API trie les offres par createdAt DESC : la plus récente est en index 0
+            // (aligné sur le web : conversationOffers[0]).
             if (fetchedOffers.length > 0) {
-              setActiveOffer(fetchedOffers[fetchedOffers.length - 1]);
+              setActiveOffer(fetchedOffers[0]);
             }
           }
           // Synchroniser le compteur global de non-lus (GET /messages/conversations/:id marque comme lu)
@@ -261,22 +263,34 @@ export const ChatScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleAcceptOffer = async (offerId: number) => {
+  const handleAcceptOffer = async (offer: ChatOffer) => {
     try {
-      const accepted = await chatService.acceptOffer(offerId);
+      const accepted = await chatService.acceptOffer(offer.id);
       setActiveOffer(accepted);
-      Alert.alert('Offre acceptée !', "L'acheteur peut maintenant finaliser avec le séquestre garanti.");
+      Alert.alert(
+        'Offre acceptée !',
+        'La commande est créée en attente de paiement. Vous pouvez régler sous séquestre.'
+      );
     } catch (err: any) {
       Alert.alert('Erreur', err.response?.data?.message || "Impossible d'accepter l'offre.");
     }
   };
 
-  const handleRejectOffer = async (offerId: number) => {
+  const handleDeclineOffer = async (offerId: number) => {
     try {
       const declined = await chatService.rejectOffer(offerId);
       setActiveOffer(declined);
     } catch (err: any) {
       Alert.alert('Erreur', err.response?.data?.message || "Impossible de refuser l'offre.");
+    }
+  };
+
+  const handleCancelOffer = async (offerId: number) => {
+    try {
+      const cancelled = await chatService.cancelOffer(offerId);
+      setActiveOffer(cancelled);
+    } catch (err: any) {
+      Alert.alert('Erreur', err.response?.data?.message || "Impossible d'annuler l'offre.");
     }
   };
 
@@ -316,12 +330,15 @@ export const ChatScreen = ({ route, navigation }: any) => {
             offer={activeOffer}
             isSeller={isSeller}
             onAccept={handleAcceptOffer}
-            onReject={handleRejectOffer}
-            onPayEscrow={(price) =>
+            onDecline={handleDeclineOffer}
+            onCancel={handleCancelOffer}
+            onPay={(offer) =>
               navigation.navigate('Checkout', {
                 product: fallbackProduct || conversation?.product,
                 productId: effectiveProductId,
-                agreedPrice: price,
+                agreedPrice: offer.agreedPrice,
+                orderId: offer.orderId,
+                offerTotal: offer.totalAmount,
               })
             }
           />
@@ -349,7 +366,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
           onChangeText={setInputText}
           onSend={handleSendMessage}
           onOpenOfferModal={() => setShowOfferModal(true)}
-          canMakeOffer={!isSeller && !!effectiveProductId}
+          canMakeOffer={isSeller && !!effectiveProductId}
         />
 
         <MakeOfferModal
