@@ -283,7 +283,7 @@ export const ProductDetailPage: React.FC = () => {
                     idx === activeImageIndex ? 'border-purple-700 shadow-sm scale-105' : 'border-slate-200 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={formatImageUrl(img)} alt="" className="w-full h-full object-cover" />
+                  <img src={formatImageUrl(img)} alt="" loading="lazy" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
