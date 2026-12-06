@@ -21,6 +21,9 @@ import {
 import { Conversation, Message, ChatOffer, Product } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
+import { ToastBanner } from '../components/common/ToastBanner';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import {
   ChatMessageBubble,
   ChatOfferCard,
@@ -32,10 +35,12 @@ import { chatService, productService } from '../services';
 import { createStompClient } from '../services/wsClient';
 import { useAuth } from '../context/AuthContext';
 import { useMessaging } from '../context/MessagingContext';
-import { applyReadReceiptToMessages } from '../utils/messagingHelpers';
+import { applyReadReceiptToMessages, appendUniqueMessage } from '../utils/messagingHelpers';
 
 export const ChatScreen = ({ route, navigation }: any) => {
   const { user } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
   const { setActiveConversationId, refreshUnreadCount, markConversationRead } = useMessaging();
   const {
     conversationId,
@@ -60,6 +65,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
   const [sendingOffer, setSendingOffer] = useState(false);
 
   const flatListRef = useRef<FlatList<Message>>(null);
+  const sendingMessageRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -116,8 +122,10 @@ export const ChatScreen = ({ route, navigation }: any) => {
           ]);
           if (mounted) {
             setMessages(fetchedMessages);
+            // L'API trie les offres par createdAt DESC : la plus récente est en index 0
+            // (aligné sur le web : conversationOffers[0]).
             if (fetchedOffers.length > 0) {
-              setActiveOffer(fetchedOffers[fetchedOffers.length - 1]);
+              setActiveOffer(fetchedOffers[0]);
             }
           }
           // Synchroniser le compteur global de non-lus (GET /messages/conversations/:id marque comme lu)
@@ -149,9 +157,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
       stomp.subscribe(`/topic/conversations/${activeConvId}`, (frame) => {
         try {
           const incoming: Message = JSON.parse(frame.body);
-          setMessages((prev) =>
-            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
-          );
+          setMessages((prev) => appendUniqueMessage(prev, incoming));
           if (incoming.senderId !== user?.id) {
             markConversationRead(activeConvId);
           }
@@ -219,19 +225,21 @@ export const ChatScreen = ({ route, navigation }: any) => {
     fallbackProduct?.conditionLabel;
 
   const handleSendMessage = async () => {
-    if (!inputText.trim() || !activeConvId) return;
+    if (!inputText.trim() || !activeConvId || sendingMessageRef.current) return;
     const content = inputText.trim();
+    sendingMessageRef.current = true;
     setInputText('');
 
     try {
       const newMsg = await chatService.sendMessage(activeConvId, content);
       if (newMsg) {
-        setMessages((prev) =>
-          prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]
-        );
+        setMessages((prev) => appendUniqueMessage(prev, newMsg));
       }
     } catch (err) {
       console.warn('Error sending message', err);
+      setInputText(content);
+    } finally {
+      sendingMessageRef.current = false;
     }
   };
 
@@ -260,22 +268,34 @@ export const ChatScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleAcceptOffer = async (offerId: number) => {
+  const handleAcceptOffer = async (offer: ChatOffer) => {
     try {
-      const accepted = await chatService.acceptOffer(offerId);
+      const accepted = await chatService.acceptOffer(offer.id);
       setActiveOffer(accepted);
-      Alert.alert('Offre acceptée !', "L'acheteur peut maintenant finaliser avec le séquestre garanti.");
+      Alert.alert(
+        'Offre acceptée !',
+        'La commande est créée en attente de paiement. Vous pouvez régler sous séquestre.'
+      );
     } catch (err: any) {
       Alert.alert('Erreur', err.response?.data?.message || "Impossible d'accepter l'offre.");
     }
   };
 
-  const handleRejectOffer = async (offerId: number) => {
+  const handleDeclineOffer = async (offerId: number) => {
     try {
       const declined = await chatService.rejectOffer(offerId);
       setActiveOffer(declined);
     } catch (err: any) {
       Alert.alert('Erreur', err.response?.data?.message || "Impossible de refuser l'offre.");
+    }
+  };
+
+  const handleCancelOffer = async (offerId: number) => {
+    try {
+      const cancelled = await chatService.cancelOffer(offerId);
+      setActiveOffer(cancelled);
+    } catch (err: any) {
+      Alert.alert('Erreur', err.response?.data?.message || "Impossible d'annuler l'offre.");
     }
   };
 
@@ -285,6 +305,19 @@ export const ChatScreen = ({ route, navigation }: any) => {
         showBack
         onBack={() => navigation.goBack()}
         title={headerTitle}
+      />
+      <ToastBanner
+        feedback={
+          messagingDisabled
+            ? {
+                type: 'warning',
+                message:
+                  "L'envoi de messages est temporairement indisponible. Vous pouvez consulter l'historique.",
+              }
+            : null
+        }
+        onDismiss={() => {}}
+        autoDismissMs={0}
       />
 
       <KeyboardAvoidingView
@@ -315,12 +348,15 @@ export const ChatScreen = ({ route, navigation }: any) => {
             offer={activeOffer}
             isSeller={isSeller}
             onAccept={handleAcceptOffer}
-            onReject={handleRejectOffer}
-            onPayEscrow={(price) =>
+            onDecline={handleDeclineOffer}
+            onCancel={handleCancelOffer}
+            onPay={(offer) =>
               navigation.navigate('Checkout', {
                 product: fallbackProduct || conversation?.product,
                 productId: effectiveProductId,
-                agreedPrice: price,
+                agreedPrice: offer.agreedPrice,
+                orderId: offer.orderId,
+                offerTotal: offer.totalAmount,
               })
             }
           />
@@ -348,7 +384,8 @@ export const ChatScreen = ({ route, navigation }: any) => {
           onChangeText={setInputText}
           onSend={handleSendMessage}
           onOpenOfferModal={() => setShowOfferModal(true)}
-          canMakeOffer={!isSeller && !!effectiveProductId}
+          canMakeOffer={isSeller && !!effectiveProductId && !messagingDisabled}
+          disabled={messagingDisabled}
         />
 
         <MakeOfferModal

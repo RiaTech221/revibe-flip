@@ -172,7 +172,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-black text-gray-900 bg-gray-100 px-3 py-1 rounded-xl">
-                      {order.orderNumber || `#${order.id}`}
+                      {order.orderNumber || `${order.id}`}
                     </span>
                     <span
                       className={`text-xs font-bold px-3 py-1 rounded-xl border flex items-center gap-1.5 ${statusBadge.bg}`}

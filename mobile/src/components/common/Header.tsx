@@ -5,13 +5,15 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
 import { NotificationBellButton } from './NotificationBellButton';
+import { Logo } from './Logo';
 
 interface HeaderProps {
   title?: string;
+  showLogo?: boolean;
   showBack?: boolean;
   onBack?: () => void;
   showSearch?: boolean;
@@ -22,6 +24,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   title,
+  showLogo = false,
   showBack = false,
   onBack,
   rightAction,
@@ -35,18 +38,14 @@ export const Header: React.FC<HeaderProps> = ({
             <ArrowLeft size={22} color={colors.text} />
           </TouchableOpacity>
         )}
-        {title ? (
+        {showLogo || !title ? (
+          <View style={styles.logoRow}>
+            <Logo size="sm" />
+          </View>
+        ) : (
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-        ) : (
-          <View style={styles.logoRow}>
-            <Image
-              source={require('../../../assets/logo.png')}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          </View>
         )}
       </View>
 
@@ -89,10 +88,6 @@ const styles = StyleSheet.create({
   logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  logo: {
-    width: 140,
-    height: 38,
   },
   rightContainer: {
     flexDirection: 'row',

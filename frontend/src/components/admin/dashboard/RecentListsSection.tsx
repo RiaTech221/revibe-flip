@@ -57,7 +57,7 @@ export const RecentListsSection: React.FC<RecentListsSectionProps> = ({
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 truncate">{o.productTitle}</p>
                     <p className="text-[11px] text-slate-400">
-                      #{o.orderNumber} • {o.buyerName}
+                      {o.orderNumber} • {o.buyerName}
                     </p>
                   </div>
                   <div className="text-right shrink-0">

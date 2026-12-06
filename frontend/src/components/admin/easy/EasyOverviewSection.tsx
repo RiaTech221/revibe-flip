@@ -237,11 +237,11 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-black text-sm shrink-0">
-                      #{order.id}
+                      {order.id}
                     </div>
                     <div>
                       <div className="text-xs font-bold text-gray-900">
-                        {order.productTitle || `Article #${order.productId}`}
+                        {order.productTitle || `Article ${order.productId}`}
                       </div>
                       <div className="text-[11px] text-gray-500 mt-0.5">
                         Acheteur : <strong className="text-gray-700">{order.buyer?.fullName || order.buyer?.phone}</strong> &bull; Vendeur : <strong className="text-gray-700">{order.seller?.fullName || order.seller?.phone}</strong>

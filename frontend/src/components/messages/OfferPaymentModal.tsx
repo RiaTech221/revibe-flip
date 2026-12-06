@@ -22,6 +22,7 @@ interface OfferPaymentModalProps {
   paymentError: string | null;
   onSubmit: (e: React.FormEvent) => void;
   formatPrice: (amount: number) => string;
+  paymentDisabled?: boolean;
 }
 
 export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
@@ -37,6 +38,7 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
   paymentError,
   onSubmit,
   formatPrice,
+  paymentDisabled = false,
 }) => {
   if (!offer) return null;
 
@@ -72,6 +74,14 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
           </div>
         ) : (
           <form onSubmit={onSubmit} className="space-y-4 text-xs">
+            {paymentDisabled && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 font-bold"
+              >
+                Les paiements sont temporairement indisponibles. Veuillez réessayer plus tard.
+              </div>
+            )}
             {paymentError && (
               <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">
                 {paymentError}
@@ -168,7 +178,7 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={paymentLoading}
+                disabled={paymentDisabled || paymentLoading}
                 className="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-md shadow-emerald-600/20 disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <CreditCard className="w-4 h-4" />

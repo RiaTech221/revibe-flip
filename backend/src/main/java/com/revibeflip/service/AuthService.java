@@ -51,6 +51,9 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final Environment environment;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     @Value("${revibeflip.sms.api-key:}")
     private String smsApiKey;
 
@@ -58,6 +61,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request, String clientIp) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.REGISTRATION);
         String cleanPhone = cleanPhoneNumber(request.getPhone());
         if (cleanPhone.isBlank()) {
             throw new IllegalArgumentException("Le numéro de téléphone est obligatoire.");
@@ -194,6 +198,7 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse skipOtpForDevTest(String phone) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.REGISTRATION);
         if (Arrays.asList(environment.getActiveProfiles()).contains("prod")) {
             throw new AccessDeniedException("Le contournement OTP est désactivé en production.");
         }

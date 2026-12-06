@@ -10,6 +10,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { extractPlatformErrorMessage, featureBlocked } from '../utils/platformStatus';
 import { authApi } from '../services/authService';
 import { ArrowLeft } from 'lucide-react';
 import { AuthSplitHero, AuthRegisterForm, AuthOtpForm, AuthSetPasswordForm } from '../components/auth';
@@ -20,6 +22,8 @@ import { AuthSplitHero, AuthRegisterForm, AuthOtpForm, AuthSetPasswordForm } fro
  */
 export const RegisterPage: React.FC = () => {
   const { login } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
   const navigate = useNavigate();
 
   const [step, setStep] = useState<'REGISTER' | 'OTP' | 'PASSWORD'>('REGISTER');
@@ -37,7 +41,10 @@ export const RegisterPage: React.FC = () => {
       setPhoneForOtp(formData.phone);
       setStep('OTP');
     } catch (err: any) {
-      setError(err.response?.data?.message || "Erreur lors de l'inscription.");
+      setError(
+        extractPlatformErrorMessage(err) ||
+          "Erreur lors de l'inscription."
+      );
     } finally {
       setLoading(false);
     }
@@ -129,6 +136,8 @@ export const RegisterPage: React.FC = () => {
               <AuthRegisterForm
                 loading={loading}
                 error={error}
+                disabled={registrationDisabled}
+                disabledMessage="Les inscriptions sont temporairement indisponibles. Veuillez réessayer plus tard."
                 onSubmit={handleRegisterSubmit}
                 onSwitchToLogin={() => navigate('/login')}
               />

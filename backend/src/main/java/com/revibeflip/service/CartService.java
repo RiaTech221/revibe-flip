@@ -38,6 +38,9 @@ public class CartService {
     private final PlatformSettingRepository platformSettingRepository;
     private final ChatService chatService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     private final Random random = new Random();
 
     private static final List<OrderStatus> ACTIVE_ORDER_STATUSES = List.of(
@@ -136,6 +139,7 @@ public class CartService {
 
     @Transactional
     public ConversationDto startDiscussionFromCart(User buyer) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.MESSAGING);
         if (Boolean.TRUE.equals(buyer.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. Impossible d'ouvrir une discussion.");
         }
@@ -171,6 +175,8 @@ public class CartService {
 
     @Transactional
     public OrderDto checkoutCart(User buyer, CreateOrderFromCartRequest request) {
+        // Point d'intégration : paiement multi-articles soumis au même interrupteur PAYMENT.
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.PAYMENT);
         if (Boolean.TRUE.equals(buyer.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. Vous ne pouvez pas commander.");
         }

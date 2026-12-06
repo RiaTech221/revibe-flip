@@ -41,6 +41,8 @@ import {
 import { Header } from '../components/common/Header';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import { ToastBanner } from '../components/common/ToastBanner';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import {
   CommissionCalculatorCard,
   ConditionSelector,
@@ -56,6 +58,8 @@ export const SellScreen = ({ navigation, route }: any) => {
   const { isAuthenticated, user, token, login } = useAuth();
   const openedFromSellerSpace = route?.params?.skipSellerSpaceRedirect === true;
   const editingProduct: Product | undefined = route?.params?.product || route?.params?.editProduct;
+  const { status: platformStatus } = usePlatformStatus();
+  const publicationDisabled = !editingProduct && featureBlocked(platformStatus, 'LISTING_PUBLICATION');
 
   const [eligibility, setEligibility] = useState<SellerEligibility | null>(null);
   const [eligibilityLoading, setEligibilityLoading] = useState(true);
@@ -574,8 +578,19 @@ export const SellScreen = ({ navigation, route }: any) => {
         onBack={handlePrevStep}
       />
       <ToastBanner
-        feedback={formError ? { type: 'error', message: formError } : null}
+        feedback={
+          formError
+            ? { type: 'error', message: formError }
+            : publicationDisabled
+              ? {
+                  type: 'warning',
+                  message:
+                    'La publication de nouvelles annonces est temporairement indisponible. Veuillez réessayer plus tard.',
+                }
+              : null
+        }
         onDismiss={() => setFormError(null)}
+        autoDismissMs={0}
       />
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
@@ -816,9 +831,13 @@ export const SellScreen = ({ navigation, route }: any) => {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.submitButton, styles.stepNextFlex, loading && styles.btnDisabled]}
+              style={[
+                styles.submitButton,
+                styles.stepNextFlex,
+                (publicationDisabled || loading) && styles.btnDisabled,
+              ]}
               onPress={handleSubmit}
-              disabled={loading}
+              disabled={publicationDisabled || loading}
             >
               <CheckCircle size={18} color="#ffffff" />
               <Text style={styles.submitButtonText}>

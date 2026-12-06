@@ -28,6 +28,11 @@ const api = axios.create({
 
 let authToken: string | null = null;
 let refreshTokenValue: string | null = null;
+let maintenanceListener: (() => void) | null = null;
+
+export const setMaintenanceDetectedListener = (listener: (() => void) | null) => {
+  maintenanceListener = listener;
+};
 
 export const setAuthToken = (token: string | null) => {
   authToken = token;
@@ -51,6 +56,16 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    const reqUrl = String(error.config?.url || '');
+    if (
+      error.response?.status === 503 &&
+      (error.response?.data?.data?.code === 'MAINTENANCE_MODE' ||
+        error.response?.data?.data?.code === 'FEATURE_DISABLED') &&
+      !reqUrl.includes('/content/status')
+    ) {
+      maintenanceListener?.();
+    }
+
     if (error.response?.status === 429) {
       const retryHeader = error.response.headers?.['retry-after'];
       const retrySeconds =

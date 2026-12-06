@@ -41,7 +41,7 @@ export const ReportResolutionModal: React.FC<ReportResolutionModalProps> = ({
         <div className="flex items-center justify-between border-b border-gray-150 pb-3">
           <div>
             <h3 className="text-base font-black text-gray-900">
-              Traitement du Signalement #{report.id}
+              Traitement du Signalement {report.id}
             </h3>
             <p className="text-xs text-gray-500">
               Motif : {report.reasonLabel || report.reason}

@@ -11,6 +11,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import { chatApi } from '../services/api';
 import { Modal } from './common/Modal';
 import {
@@ -27,6 +29,9 @@ import {
 } from 'lucide-react';
 
 export const CartDrawer: React.FC = () => {
+  const { status: platformStatus } = usePlatformStatus();
+  const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
+  const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
   const {
     items,
     sellerName,
@@ -178,17 +183,26 @@ export const CartDrawer: React.FC = () => {
               </div>
 
               {/* Bouton Principal : Valider la commande & Payer */}
+              {paymentDisabled && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold"
+                >
+                  Les paiements sont temporairement indisponibles. Veuillez réessayer plus tard.
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
+                  if (paymentDisabled) return;
                   closeCart();
                   if (items.length > 0) {
                     navigate(`/checkout/${items[0].product.id}`);
                   }
                 }}
-                disabled={loading || hasUnavailableItems}
+                disabled={paymentDisabled || loading || hasUnavailableItems}
                 className={`w-full py-3.5 px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-purple-700/20 active:scale-98 ${
-                  loading || hasUnavailableItems
+                  paymentDisabled || loading || hasUnavailableItems
                     ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                     : 'bg-purple-700 hover:bg-purple-800 text-white cursor-pointer'
                 }`}
@@ -202,11 +216,15 @@ export const CartDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={handleStartDiscussion}
-                disabled={loading || hasUnavailableItems}
-                className="w-full py-2.5 px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 text-gray-600 hover:text-purple-700 hover:bg-purple-50 border border-gray-200 transition-colors cursor-pointer"
+                disabled={messagingDisabled || loading || hasUnavailableItems}
+                className="w-full py-2.5 px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 text-gray-600 hover:text-purple-700 hover:bg-purple-50 border border-gray-200 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <MessageSquare className="w-4 h-4 text-purple-700" />
-                <span>Discuter d'abord avec le vendeur</span>
+                <span>
+                  {messagingDisabled
+                    ? 'Messagerie temporairement indisponible'
+                    : "Discuter d'abord avec le vendeur"}
+                </span>
               </button>
             </div>
           ) : undefined

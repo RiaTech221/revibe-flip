@@ -16,6 +16,8 @@ import { prepareImageForUpload } from '../utils/imageUploadOptimize';
 import { formatImageUrl } from '../utils/imageUrl';
 import { Category, ProductCondition } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { extractPlatformErrorMessage, featureBlocked } from '../utils/platformStatus';
 import {
   PUBLISH_STEPS,
   PublishStepId,
@@ -50,6 +52,8 @@ const CONDITION_LABELS: Record<ProductCondition, string> = {
 
 export const SellPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const publicationDisabled = featureBlocked(platformStatus, 'LISTING_PUBLICATION');
   const navigate = useNavigate();
 
   const [step, setStep] = useState<PublishStepId>('PHOTOS');
@@ -133,6 +137,11 @@ export const SellPage: React.FC = () => {
         }
       }
     } catch (err: any) {
+      const platformMsg = extractPlatformErrorMessage(err);
+      if (platformMsg) {
+        setError(platformMsg);
+        return;
+      }
       const parsed = extractListingServerErrors(
         err,
         "Erreur lors de l'envoi de l'image. Veuillez réessayer."
@@ -186,6 +195,7 @@ export const SellPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (publicationDisabled) return;
     setError(null);
 
     const errors = validateListingStep('ALL', getValidationInput());
@@ -217,6 +227,11 @@ export const SellPage: React.FC = () => {
 
       navigate(`/product/${res.data.data.id}`);
     } catch (err: any) {
+      const platformMsg = extractPlatformErrorMessage(err);
+      if (platformMsg) {
+        setError(platformMsg);
+        return;
+      }
       const parsed = extractListingServerErrors(
         err,
         "Erreur lors de la publication de l'annonce. Veuillez réessayer."
@@ -296,6 +311,18 @@ export const SellPage: React.FC = () => {
           >
             Compléter mes informations
           </Link>
+        </div>
+      )}
+
+      {publicationDisabled && (
+        <div
+          role="alert"
+          className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs font-bold flex items-center gap-2"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>
+            La publication de nouvelles annonces est temporairement indisponible. Vous pouvez enregistrer un brouillon depuis votre espace vendeur.
+          </span>
         </div>
       )}
 
@@ -733,7 +760,7 @@ export const SellPage: React.FC = () => {
           ) : (
             <button
               type="submit"
-              disabled={loading || uploading}
+              disabled={publicationDisabled || loading || uploading}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-md shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />

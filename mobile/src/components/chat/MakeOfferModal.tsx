@@ -50,7 +50,7 @@ export const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
           </View>
 
           <Text style={styles.modalSub}>
-            Le vendeur pourra accepter ou refuser votre offre. En cas d'accord, votre paiement restera sécurisé sous séquestre.
+            En tant que vendeur, vous proposez un prix à l'acheteur. En cas d'acceptation, son paiement restera sécurisé sous séquestre.
           </Text>
 
           <View style={styles.inputWrapper}>

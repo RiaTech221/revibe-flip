@@ -62,7 +62,7 @@ export const HomeScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header
-        title="ReVibe Sénégal"
+        showLogo
         showSearch
         onSearchPress={() => navigation.navigate('Catalogue')}
       />
