@@ -82,6 +82,39 @@ export const adminApi = {
       '/admin/platform-status',
       data
     ),
+  getMessageRetention: () =>
+    api.get<{
+      success: boolean;
+      data: {
+        enabled: boolean;
+        retentionDays: number;
+        minDays: number;
+        maxDays: number;
+        lastPurgeAt: string | null;
+        lastPurgeDeletedCount: number | null;
+      };
+    }>('/admin/message-retention'),
+  previewMessageRetention: (days: number) =>
+    api.get<{
+      success: boolean;
+      data: {
+        retentionDays: number;
+        eligibleMessageCount: number;
+        protectedConversationCount: number;
+      };
+    }>('/admin/message-retention/preview', { params: { days } }),
+  updateMessageRetention: (data: { enabled?: boolean; retentionDays?: number }) =>
+    api.put<{
+      success: boolean;
+      data: {
+        enabled: boolean;
+        retentionDays: number;
+        minDays: number;
+        maxDays: number;
+        lastPurgeAt: string | null;
+        lastPurgeDeletedCount: number | null;
+      };
+    }>('/admin/message-retention', data),
   getAuditLogs: (params?: { page?: number; size?: number }) =>
     api.get<{ success: boolean; data: PageResponse<AdminActionLog> }>('/admin/audit-logs', { params }),
   auditViewConversation: (id: number) =>

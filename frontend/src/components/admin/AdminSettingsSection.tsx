@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePlatformStatus } from '../../context/PlatformStatusContext';
 import { adminApi } from '../../services/adminService';
 import { Modal } from '../common/Modal';
+import { AdminMessageRetentionCard } from './AdminMessageRetentionCard';
 import {
   PlatformStatus,
   parsePlatformStatus,
@@ -189,22 +190,22 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
     {
       key: 'registrationEnabled',
       label: 'Inscription',
-      description: 'Création de nouveaux comptes (la connexion reste active).',
+      description: 'Création de nouveaux comptes.',
     },
     {
       key: 'paymentEnabled',
       label: 'Paiement',
-      description: 'Nouvelles commandes, paiements et acceptations d’offres (IPN et suivis en cours préservés).',
+      description: 'Commandes, paiements et offres.',
     },
     {
       key: 'listingPublicationEnabled',
       label: "Publication d'annonce",
-      description: 'Mise en ligne d’annonces actives (les brouillons et modifications restent autorisés).',
+      description: 'Mise en ligne d’annonces actives.',
     },
     {
       key: 'messagingEnabled',
       label: 'Messagerie',
-      description: 'Envoi de messages, nouvelles discussions et offres (la lecture et les signalements restent actifs).',
+      description: 'Envoi de messages et discussions.',
     },
   ];
 
@@ -213,72 +214,81 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   const messageDirty = statusForm !== null && currentMessage.trim() !== savedMessage.trim();
 
   return (
-    <div className="space-y-8 animate-fadeIn">
+    <div className="space-y-6 animate-fadeIn">
       {/* Mode maintenance de la plateforme et interrupteurs (US-46, ROLE_ADMIN uniquement) */}
       {isAdmin && (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-sm space-y-6">
+        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-150 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
-                <Wrench className="w-5 h-5" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                <Wrench className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xl font-black text-gray-900">
-                  Mode maintenance de la plateforme et interrupteurs
+                <h3 className="text-base font-black text-gray-900">
+                  Maintenance et interrupteurs
                 </h3>
-                <p className="text-xs text-gray-500">
-                  Chaque interrupteur s’applique automatiquement et immédiatement sans redéploiement.
+                <p className="text-[11px] text-gray-500">
+                  Cliquez sur un statut pour l’appliquer immédiatement sans redéploiement.
                 </p>
               </div>
             </div>
             {statusForm && (
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-black ${
+              <button
+                type="button"
+                role="switch"
+                aria-checked={statusForm.maintenanceMode}
+                disabled={savingKey !== null}
+                onClick={handleToggleMaintenance}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
                   statusForm.maintenanceMode
-                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs'
+                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
                 }`}
               >
-                {statusForm.maintenanceMode ? 'Maintenance active' : 'Plateforme ouverte'}
-              </span>
+                {savingKey === 'maintenanceMode'
+                  ? 'Mise à jour...'
+                  : statusForm.maintenanceMode
+                    ? 'Maintenance activée'
+                    : 'Plateforme ouverte'}
+              </button>
             )}
           </div>
 
           {statusSavedMsg && (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-600" />
+            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{statusSavedMsg}</span>
             </div>
           )}
 
           {statusError && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{statusError}</span>
             </div>
           )}
 
           {!statusForm ? (
-            <div className="space-y-4 animate-pulse">
-              <div className="h-28 rounded-2xl bg-gray-100" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="h-20 rounded-2xl bg-gray-100" />
-                <div className="h-20 rounded-2xl bg-gray-100" />
-                <div className="h-20 rounded-2xl bg-gray-100" />
-                <div className="h-20 rounded-2xl bg-gray-100" />
+            <div className="space-y-3 animate-pulse">
+              <div className="h-20 rounded-2xl bg-gray-100" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="h-14 rounded-2xl bg-gray-100" />
+                <div className="h-14 rounded-2xl bg-gray-100" />
+                <div className="h-14 rounded-2xl bg-gray-100" />
+                <div className="h-14 rounded-2xl bg-gray-100" />
               </div>
             </div>
           ) : (
-            <div className="space-y-6 text-xs">
-              {/* Interrupteur global mode maintenance */}
-              <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-4">
-                <div className="flex items-center justify-between gap-4">
+            <div className="space-y-4 text-xs">
+              {/* Message de maintenance */}
+              <div className="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-black text-gray-900 text-sm">
+                    <p className="font-black text-gray-900 text-xs">
                       Mode maintenance de la plateforme
                     </p>
-                    <p className="text-gray-600 mt-0.5">
-                      Affiche la page de maintenance à tous les utilisateurs et collaborateurs. Seuls les administrateurs gardent l’accès.
+                    <p className="text-[11px] text-gray-600">
+                      Bloque l’accès hors administrateurs avec le message ci-dessous.
                     </p>
                   </div>
                   <button
@@ -287,25 +297,23 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                     aria-checked={statusForm.maintenanceMode}
                     disabled={savingKey !== null}
                     onClick={handleToggleMaintenance}
-                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60 ${
-                      statusForm.maintenanceMode ? 'bg-amber-500' : 'bg-gray-300'
+                    className={`px-3 py-1 rounded-full text-[11px] font-black transition-all cursor-pointer disabled:opacity-60 ${
+                      statusForm.maintenanceMode
+                        ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                        : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
                     }`}
                   >
-                    <span
-                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                        statusForm.maintenanceMode ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
+                    {statusForm.maintenanceMode ? 'Activé' : 'Désactivé'}
                   </button>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="platform-maintenance-msg" className="font-bold text-gray-700">
-                      Message affiché aux utilisateurs (texte brut uniquement)
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor="platform-maintenance-msg" className="text-[11px] font-bold text-gray-700">
+                      Message de maintenance (texte brut)
                     </label>
                     <span
-                      className={`text-[11px] font-bold ${
+                      className={`text-[10px] font-bold ${
                         messageLength > 500 ? 'text-rose-600' : 'text-gray-400'
                       }`}
                     >
@@ -314,7 +322,7 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                   </div>
                   <textarea
                     id="platform-maintenance-msg"
-                    rows={3}
+                    rows={2}
                     maxLength={500}
                     disabled={savingKey !== null}
                     value={currentMessage}
@@ -323,8 +331,8 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                         prev ? { ...prev, maintenanceMessage: e.target.value } : prev
                       )
                     }
-                    placeholder="Ex. : Intervention technique en cours, retour prévu vers 22h00."
-                    className="w-full px-4 py-2.5 rounded-2xl bg-white border border-gray-200 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    placeholder="Ex. : Intervention en cours, retour prévu vers 22h00."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                   {messageDirty && (
                     <div className="mt-2 flex justify-end">
@@ -332,7 +340,7 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                         type="button"
                         onClick={handleSaveMessage}
                         disabled={savingKey !== null}
-                        className="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {savingKey === 'maintenanceMessage' ? 'Enregistrement...' : 'Enregistrer le message'}
                       </button>
@@ -341,33 +349,23 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                 </div>
               </div>
 
-              {/* 4 interrupteurs de fonctionnalités (déclenchement immédiat au clic) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* 4 interrupteurs de fonctionnalités (statut directement cliquable) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {featureToggles.map((item) => {
                   const enabled = statusForm[item.key];
+                  const isSaving = savingKey === item.key;
                   return (
                     <div
                       key={item.key}
-                      className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+                      className={`px-3.5 py-3 rounded-2xl border flex items-center justify-between gap-3 ${
                         enabled
                           ? 'bg-gray-50/70 border-gray-200'
                           : 'bg-rose-50/60 border-rose-200'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-black text-gray-900 text-xs">{item.label}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                              enabled
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-rose-100 text-rose-700'
-                            }`}
-                          >
-                            {enabled ? 'Actif' : 'Coupé'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-gray-500 mt-1">{item.description}</p>
+                        <p className="font-black text-gray-900 text-xs">{item.label}</p>
+                        <p className="text-[11px] text-gray-500 truncate">{item.description}</p>
                       </div>
                       <button
                         type="button"
@@ -375,15 +373,13 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                         aria-checked={enabled}
                         disabled={savingKey !== null}
                         onClick={() => handleToggleFeature(item.key, item.label)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60 ${
-                          enabled ? 'bg-emerald-600' : 'bg-rose-500'
+                        className={`px-3 py-1 rounded-full text-[11px] font-black transition-all shrink-0 cursor-pointer disabled:opacity-60 ${
+                          enabled
+                            ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200'
+                            : 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
                         }`}
                       >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                            enabled ? 'translate-x-6' : 'translate-x-1'
-                          }`}
-                        />
+                        {isSaving ? '...' : enabled ? 'Actif' : 'Désactivé'}
                       </button>
                     </div>
                   );
@@ -423,6 +419,9 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
           </Modal>
         </div>
       )}
+
+      {/* Paramètres de la messagerie — Suppression automatique (US-57, ROLE_ADMIN uniquement) */}
+      <AdminMessageRetentionCard />
 
       {/* Formulaire des paramètres de la plateforme */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-sm space-y-6">

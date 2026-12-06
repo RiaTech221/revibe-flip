@@ -57,6 +57,7 @@ const AppLayout: React.FC = () => {
 
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isSellerRoute = location.pathname.startsWith('/seller');
+  const isMessagesRoute = location.pathname.startsWith('/messages');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const isStorefront = !isAdminRoute && !isSellerRoute && !isAuthPage;
 
@@ -193,7 +194,7 @@ const AppLayout: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {isStorefront && <Footer />}
+      {isStorefront && !isMessagesRoute && <Footer />}
       <AuthModal />
       <CartDrawer />
     </div>

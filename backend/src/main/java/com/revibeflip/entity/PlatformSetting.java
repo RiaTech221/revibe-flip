@@ -163,6 +163,19 @@ public class PlatformSetting {
     @Builder.Default
     private Boolean messagingEnabled = true;
 
+    // --- US-57 : Suppression automatique des anciens messages ---
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean messageRetentionEnabled = false;
+
+    @Column(nullable = false, columnDefinition = "int default 90")
+    @Builder.Default
+    private Integer messageRetentionDays = 90;
+
+    private LocalDateTime lastMessagePurgeAt;
+
+    private Long lastMessagePurgeCount;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "updated_by_id")
     private User updatedBy;

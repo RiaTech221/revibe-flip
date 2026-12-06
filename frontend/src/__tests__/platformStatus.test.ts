@@ -4,6 +4,7 @@ import {
   DEFAULT_PLATFORM_STATUS,
   extractPlatformErrorMessage,
   featureBlocked,
+  needsRetentionConfirmation,
   parsePlatformStatus,
   shouldShowMaintenance,
 } from '../utils/platformStatus.ts';
@@ -81,4 +82,26 @@ test('extractPlatformErrorMessage : renvoie le message serveur uniquement pour F
     null
   );
   assert.equal(extractPlatformErrorMessage({ response: { data: { message: 'Erreur brute' } } }), null);
+});
+
+test('US-57 parsePlatformStatus : parse messageRetentionEnabled et messageRetentionDays avec fallback sûr', () => {
+  const parsed = parsePlatformStatus({
+    messageRetentionEnabled: true,
+    messageRetentionDays: 60,
+  });
+  assert.equal(parsed.messageRetentionEnabled, true);
+  assert.equal(parsed.messageRetentionDays, 60);
+
+  const invalidDays = parsePlatformStatus({
+    messageRetentionEnabled: true,
+    messageRetentionDays: 2,
+  });
+  assert.equal(invalidDays.messageRetentionDays, 90);
+});
+
+test('US-57 needsRetentionConfirmation : vrai à l activation ou à la réduction de durée', () => {
+  assert.equal(needsRetentionConfirmation(false, 90, true, 90), true);
+  assert.equal(needsRetentionConfirmation(true, 90, true, 60), true);
+  assert.equal(needsRetentionConfirmation(true, 60, true, 90), false);
+  assert.equal(needsRetentionConfirmation(true, 60, false, 60), false);
 });
