@@ -57,3 +57,16 @@ test('extractPlatformErrorMessage (mobile) : uniquement pour FEATURE_DISABLED et
     null
   );
 });
+
+test('US-57 parsePlatformStatus (mobile) : parse messageRetentionEnabled et messageRetentionDays', () => {
+  const parsed = parsePlatformStatus({
+    messageRetentionEnabled: true,
+    messageRetentionDays: 60,
+  });
+  assert.equal(parsed.messageRetentionEnabled, true);
+  assert.equal(parsed.messageRetentionDays, 60);
+
+  const fallback = parsePlatformStatus({ messageRetentionDays: 2 });
+  assert.equal(fallback.messageRetentionEnabled, false);
+  assert.equal(fallback.messageRetentionDays, 90);
+});

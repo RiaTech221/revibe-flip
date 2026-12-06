@@ -15,7 +15,7 @@ import { Conversation, Message, ChatOffer, DeliveryMode, PaymentMethod } from '.
 import { useAuth } from '../context/AuthContext';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { featureBlocked } from '../utils/platformStatus';
-import { MessageSquare, ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
+import { MessageSquare, Lock, ArrowLeft } from 'lucide-react';
 import { ConversationSidebar } from '../components/messages/ConversationSidebar';
 import { ChatHeader } from '../components/messages/ChatHeader';
 import { ChatOfferCard } from '../components/messages/ChatOfferCard';
@@ -368,41 +368,47 @@ export const MessagesPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* BARRE DE RETOUR PROFIL / ACCUEIL */}
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <Link
-          to="/profile?tab=orders"
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 font-bold text-xs shadow-2xs transition-all active:scale-95"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Mon profil & commandes</span>
-        </Link>
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+      {/* BARRE SUPÉRIEURE COMPACTE : RETOUR + SÉCURITÉ + RÉTENTION */}
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <Link
+            to="/profile?tab=orders"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 font-bold text-xs shadow-2xs transition-all active:scale-95 shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Mon profil & commandes</span>
+          </Link>
+
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-50/70 border border-purple-200/70 text-[11px] text-purple-950 font-medium">
+            <Lock className="w-3 h-3 text-purple-700 shrink-0" />
+            <span className="truncate">
+              <strong>Sécurité :</strong> paiements protégés par séquestre officiel
+            </span>
+          </div>
+
+          {platformStatus.messageRetentionEnabled && (
+            <div
+              role="status"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700 font-medium"
+            >
+              <MessageSquare className="w-3 h-3 text-purple-700 shrink-0" />
+              <span>
+                Suppression auto après <strong>{platformStatus.messageRetentionDays} j</strong> (hors commandes en cours / litiges)
+              </span>
+            </div>
+          )}
+        </div>
+
         <Link
           to="/"
-          className="text-xs text-slate-500 hover:text-purple-700 font-medium transition-colors"
+          className="hidden sm:inline-block text-xs text-slate-500 hover:text-purple-700 font-medium transition-colors shrink-0"
         >
           Accueil ReVibe FliP
         </Link>
       </div>
 
-      {/* BANNIÈRE DE PRÉVENTION */}
-      <div className="mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-purple-50 via-white to-purple-50 border border-purple-200/80 shadow-xs flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 text-purple-950 font-medium">
-          <div className="w-7 h-7 rounded-xl bg-purple-700 text-white flex items-center justify-center shrink-0">
-            <Lock className="w-3.5 h-3.5" />
-          </div>
-          <span>
-            <strong>Sécurité ReVibe FliP :</strong> Ne payez jamais en dehors de l'application. Vos fonds sont protégés par le séquestre officiel.
-          </span>
-        </div>
-        <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-white px-2.5 py-1 rounded-full border border-purple-150">
-          <ShieldCheck className="w-3.5 h-3.5 text-purple-700" />
-          Séquestre Garanti
-        </span>
-      </div>
-
-      <div className="bg-white rounded-3xl border border-gray-150 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-140px)] min-h-[500px] md:h-[700px] md:max-h-[800px]">
+      <div className="bg-white rounded-3xl border border-gray-150 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-132px)] min-h-[420px]">
         {/* LISTE DES CONVERSATIONS (4 cols) */}
         <ConversationSidebar
           conversations={conversations}

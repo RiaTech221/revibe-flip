@@ -314,7 +314,12 @@ export const ChatScreen = ({ route, navigation }: any) => {
                 message:
                   "L'envoi de messages est temporairement indisponible. Vous pouvez consulter l'historique.",
               }
-            : null
+            : platformStatus.messageRetentionEnabled
+              ? {
+                  type: 'warning',
+                  message: `Les messages sont supprimés automatiquement après ${platformStatus.messageRetentionDays} jours.`,
+                }
+              : null
         }
         onDismiss={() => {}}
         autoDismissMs={0}

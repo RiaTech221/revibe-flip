@@ -15,6 +15,8 @@ export interface PlatformStatus {
   paymentEnabled: boolean;
   listingPublicationEnabled: boolean;
   messagingEnabled: boolean;
+  messageRetentionEnabled: boolean;
+  messageRetentionDays: number;
 }
 
 export const DEFAULT_PLATFORM_STATUS: PlatformStatus = {
@@ -24,6 +26,8 @@ export const DEFAULT_PLATFORM_STATUS: PlatformStatus = {
   paymentEnabled: true,
   listingPublicationEnabled: true,
   messagingEnabled: true,
+  messageRetentionEnabled: false,
+  messageRetentionDays: 90,
 };
 
 export const DEFAULT_MAINTENANCE_MESSAGE =
@@ -44,7 +48,33 @@ export function parsePlatformStatus(raw: unknown): PlatformStatus {
     paymentEnabled: obj.paymentEnabled !== false,
     listingPublicationEnabled: obj.listingPublicationEnabled !== false,
     messagingEnabled: obj.messagingEnabled !== false,
+    messageRetentionEnabled: obj.messageRetentionEnabled === true,
+    messageRetentionDays:
+      typeof obj.messageRetentionDays === 'number' &&
+      Number.isFinite(obj.messageRetentionDays) &&
+      obj.messageRetentionDays >= 7
+        ? Math.floor(obj.messageRetentionDays)
+        : 90,
   };
+}
+
+/**
+ * Retourne vrai lorsqu'une confirmation de suppression définitive est requise :
+ * activation de la suppression automatique ou réduction de la durée active.
+ */
+export function needsRetentionConfirmation(
+  prevEnabled: boolean,
+  prevDays: number,
+  nextEnabled: boolean,
+  nextDays: number
+): boolean {
+  if (!nextEnabled) {
+    return false;
+  }
+  if (!prevEnabled) {
+    return true;
+  }
+  return nextDays < prevDays;
 }
 
 export function shouldShowMaintenance(
