@@ -7,13 +7,14 @@
  * - Redirige directement vers OrderDetailScreen ou ChatScreen selon le lien de l'alerte
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Modal,
   RefreshControl,
   SafeAreaView,
+  ScrollView,
+  SectionList,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -33,8 +34,12 @@ import {
 import { colors } from '../../theme/colors';
 import { useNotifications } from '../../context/NotificationContext';
 import {
+  classifyNotification,
+  filterNotifications,
   formatNotificationRelativeTime,
+  groupNotificationsByRecency,
   resolveNotificationTarget,
+  type NotificationFilter,
 } from '../../utils/notificationHelpers';
 import type { AppNotification } from '../../types';
 
@@ -66,6 +71,38 @@ export const NotificationsPanelModal: React.FC = () => {
     markNotificationRead,
     markAllAsRead,
   } = useNotifications();
+
+  const [activeFilter, setActiveFilter] = useState<NotificationFilter>('all');
+
+  const filterCounts = useMemo(
+    () => ({
+      all: notifications.length,
+      unread: notifications.filter((n) => !n.isRead).length,
+      orders: notifications.filter((n) => classifyNotification(n) === 'orders').length,
+      messages: notifications.filter((n) => classifyNotification(n) === 'messages').length,
+    }),
+    [notifications]
+  );
+
+  const filteredNotifications = useMemo(
+    () => filterNotifications(notifications, activeFilter),
+    [notifications, activeFilter]
+  );
+
+  const sections = useMemo(() => {
+    const { today, earlier } = groupNotificationsByRecency(filteredNotifications);
+    const result: { title: string; data: AppNotification[] }[] = [];
+    if (today.length > 0) result.push({ title: "Aujourd'hui", data: today });
+    if (earlier.length > 0) result.push({ title: 'Plus anciennes', data: earlier });
+    return result;
+  }, [filteredNotifications]);
+
+  const filters: { id: NotificationFilter; label: string; count: number }[] = [
+    { id: 'all', label: 'Toutes', count: filterCounts.all },
+    { id: 'unread', label: 'Non lues', count: filterCounts.unread },
+    { id: 'orders', label: 'Commandes', count: filterCounts.orders },
+    { id: 'messages', label: 'Messages', count: filterCounts.messages },
+  ];
 
   const handlePressNotification = (notif: AppNotification) => {
     if (!notif.isRead) {
@@ -112,6 +149,42 @@ export const NotificationsPanelModal: React.FC = () => {
           </View>
         </View>
 
+        {notifications.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filtersRow}
+          >
+            {filters.map((f) => {
+              const isActive = activeFilter === f.id;
+              return (
+                <TouchableOpacity
+                  key={f.id}
+                  onPress={() => setActiveFilter(f.id)}
+                  style={[styles.filterChip, isActive && styles.filterChipActive]}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
+                    {f.label}
+                  </Text>
+                  {f.count > 0 && (
+                    <View style={[styles.filterChipCount, isActive && styles.filterChipCountActive]}>
+                      <Text
+                        style={[
+                          styles.filterChipCountText,
+                          isActive && styles.filterChipCountTextActive,
+                        ]}
+                      >
+                        {f.count > 99 ? '99+' : f.count}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
+
         {loading && notifications.length === 0 ? (
           <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
         ) : notifications.length === 0 ? (
@@ -124,14 +197,29 @@ export const NotificationsPanelModal: React.FC = () => {
               Vos alertes de commandes, paiements sécurisés, offres et messages apparaîtront ici en temps réel.
             </Text>
           </View>
+        ) : filteredNotifications.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIconCircle}>
+              <Bell size={32} color={colors.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>Aucune notification</Text>
+            <Text style={styles.emptySubtitle}>
+              {activeFilter === 'all'
+                ? 'Vos alertes de commandes, paiements sécurisés, offres et messages apparaîtront ici en temps réel.'
+                : 'Aucune notification ne correspond à ce filtre pour le moment.'}
+            </Text>
+          </View>
         ) : (
-          <FlatList
-            data={notifications}
+          <SectionList
+            sections={sections}
             keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={styles.listContent}
             refreshControl={
               <RefreshControl refreshing={loading} onRefresh={refreshNotifications} />
             }
+            renderSectionHeader={({ section: { title } }) => (
+              <Text style={styles.sectionHeader}>{title}</Text>
+            )}
             renderItem={({ item }) => (
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -253,8 +341,65 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
-  listContent: {
+  filtersRow: {
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  filterChip: {
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterChipText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  filterChipTextActive: {
+    color: colors.white,
+  },
+  filterChipCount: {
+    backgroundColor: colors.background,
+    borderRadius: 8,
+    minWidth: 18,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  filterChipCountActive: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+  },
+  filterChipCountText: {
+    color: colors.textSecondary,
+    fontSize: 10,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  filterChipCountTextActive: {
+    color: colors.white,
+  },
+  sectionHeader: {
+    backgroundColor: colors.background,
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    paddingHorizontal: 16,
     paddingVertical: 8,
+    textTransform: 'uppercase',
+  },
+  listContent: {
+    paddingBottom: 8,
   },
   itemRow: {
     alignItems: 'center',

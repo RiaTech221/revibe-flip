@@ -40,6 +40,10 @@ export function shouldIncrementUnreadForNotification(
   return !isConversationOpen;
 }
 
+export function appendUniqueMessage(messages: Message[], incoming: Message): Message[] {
+  return messages.some((m) => m.id === incoming.id) ? messages : [...messages, incoming];
+}
+
 export function applyReadReceiptToMessages(
   messages: Message[],
   readerId: number,
