@@ -13,6 +13,7 @@ import { Logo } from './Logo';
 
 interface HeaderProps {
   title?: string;
+  showLogo?: boolean;
   showBack?: boolean;
   onBack?: () => void;
   showSearch?: boolean;
@@ -23,6 +24,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   title,
+  showLogo = false,
   showBack = false,
   onBack,
   rightAction,
@@ -36,14 +38,14 @@ export const Header: React.FC<HeaderProps> = ({
             <ArrowLeft size={22} color={colors.text} />
           </TouchableOpacity>
         )}
-        {title ? (
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-        ) : (
+        {showLogo || !title ? (
           <View style={styles.logoRow}>
             <Logo size="sm" />
           </View>
+        ) : (
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
         )}
       </View>
 
