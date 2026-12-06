@@ -77,12 +77,14 @@ export const SellPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ListingFieldErrors>({});
   const [eligibility, setEligibility] = useState<SellerEligibility | null>(null);
+  const [categoriesError, setCategoriesError] = useState(false);
 
-  useEffect(() => {
+  const loadInitialData = () => {
     if (!isAuthenticated) {
       navigate('/login?redirect=/sell');
       return;
     }
+    setCategoriesError(false);
     sellerApi
       .getEligibility()
       .then((res) => {
@@ -97,7 +99,15 @@ export const SellPage: React.FC = () => {
           if (res.data.data.length > 0) setCategoryId(res.data.data[0].id);
         }
       })
-      .catch(console.error);
+      .catch((err) => {
+        console.error(err);
+        setCategoriesError(true);
+      });
+  };
+
+  useEffect(() => {
+    loadInitialData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, navigate]);
 
   const clearFieldError = (key: ListingFieldKey) => {
@@ -292,6 +302,22 @@ export const SellPage: React.FC = () => {
           );
         })}
       </ol>
+
+      {categoriesError && (
+        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs font-semibold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            Impossible de charger les catégories. Vérifiez votre connexion.
+          </span>
+          <button
+            type="button"
+            onClick={loadInitialData}
+            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors cursor-pointer"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
 
       {eligibility && !eligibility.eligible && (
         <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs space-y-2">
