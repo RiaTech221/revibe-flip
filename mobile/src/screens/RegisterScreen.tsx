@@ -21,8 +21,11 @@ import {
 } from 'react-native';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
+import { ToastBanner } from '../components/common/ToastBanner';
 import { CheckCircle2, Eye, EyeOff, Lock, Phone, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import { authService } from '../services';
 import { TurnstileWidget, isTurnstileEnabled } from '../components/security/TurnstileWidget';
 import {
@@ -47,6 +50,8 @@ const formatSenegalPhone = (raw: string): string => {
 
 export const RegisterScreen = ({ navigation }: any) => {
   const { login, token: currentToken } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
   const [phoneDisplay, setPhoneDisplay] = useState('');
   const [step, setStep] = useState<RegisterStep>('phone');
   const [fullPhoneForOtp, setFullPhoneForOtp] = useState('');
@@ -250,6 +255,19 @@ export const RegisterScreen = ({ navigation }: any) => {
         title={headerTitle}
         hideNotifications
       />
+      <ToastBanner
+        feedback={
+          registrationDisabled
+            ? {
+                type: 'warning',
+                message:
+                  'Les inscriptions sont temporairement indisponibles. Veuillez réessayer plus tard.',
+              }
+            : null
+        }
+        onDismiss={() => {}}
+        autoDismissMs={0}
+      />
 
       <KeyboardAvoidingView
         style={styles.keyboardArea}
@@ -316,11 +334,17 @@ export const RegisterScreen = ({ navigation }: any) => {
             <TouchableOpacity
               style={[
                 styles.button,
-                (loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
+                (registrationDisabled ||
+                  loading ||
+                  !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) &&
                   styles.buttonDisabled,
               ]}
               onPress={handleRegister}
-              disabled={loading || !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)}
+              disabled={
+                registrationDisabled ||
+                loading ||
+                !canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)
+              }
             >
               {loading ? (
                 <ActivityIndicator color="#ffffff" />

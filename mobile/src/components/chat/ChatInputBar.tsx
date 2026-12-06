@@ -15,6 +15,7 @@ interface ChatInputBarProps {
   onSend: () => void;
   onOpenOfferModal?: () => void;
   canMakeOffer?: boolean;
+  disabled?: boolean;
 }
 
 export const ChatInputBar: React.FC<ChatInputBarProps> = ({
@@ -23,14 +24,16 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   onSend,
   onOpenOfferModal,
   canMakeOffer = true,
+  disabled = false,
 }) => {
   return (
     <View style={styles.inputContainer}>
       {canMakeOffer && onOpenOfferModal && (
         <TouchableOpacity
-          style={styles.offerIconBtn}
+          style={[styles.offerIconBtn, disabled && styles.sendBtnDisabled]}
           onPress={onOpenOfferModal}
-          accessibilityLabel="Faire une offre"
+          disabled={disabled}
+          accessibilityLabel="Proposer un prix"
         >
           <Tag size={20} color={colors.primary} />
         </TouchableOpacity>
@@ -38,20 +41,21 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
 
       <TextInput
         style={styles.input}
-        placeholder="Écrivez un message..."
+        placeholder={disabled ? 'Messagerie temporairement indisponible...' : 'Écrivez un message...'}
         placeholderTextColor={colors.textSecondary}
         value={inputText}
         onChangeText={onChangeText}
+        editable={!disabled}
         multiline
       />
 
       <TouchableOpacity
         style={[
           styles.sendBtn,
-          !inputText.trim() && styles.sendBtnDisabled,
+          (disabled || !inputText.trim()) && styles.sendBtnDisabled,
         ]}
         onPress={onSend}
-        disabled={!inputText.trim()}
+        disabled={disabled || !inputText.trim()}
       >
         <Send size={18} color="#ffffff" />
       </TouchableOpacity>

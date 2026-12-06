@@ -73,6 +73,15 @@ export const adminApi = {
     api.get<{ success: boolean; data: PlatformSettings }>('/admin/settings'),
   updateSettings: (data: Partial<PlatformSettings>) =>
     api.put<{ success: boolean; data: PlatformSettings }>('/admin/settings', data),
+  getPlatformStatus: () =>
+    api.get<{ success: boolean; data: import('../utils/platformStatus').PlatformStatus }>('/admin/platform-status'),
+  updatePlatformStatus: (
+    data: Partial<import('../utils/platformStatus').PlatformStatus>
+  ) =>
+    api.put<{ success: boolean; data: import('../utils/platformStatus').PlatformStatus }>(
+      '/admin/platform-status',
+      data
+    ),
   getAuditLogs: (params?: { page?: number; size?: number }) =>
     api.get<{ success: boolean; data: PageResponse<AdminActionLog> }>('/admin/audit-logs', { params }),
   auditViewConversation: (id: number) =>

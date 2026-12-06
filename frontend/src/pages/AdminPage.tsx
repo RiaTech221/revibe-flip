@@ -24,6 +24,7 @@ import {
   ReportStatus,
 } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { AlertTriangle, LogOut, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AdminSidebar, AdminTabType } from '../components/admin/AdminSidebar';
 import { AdminKpiSection } from '../components/admin/AdminKpiSection';
@@ -44,6 +45,7 @@ const ADMIN_DEV_UNLOCK_KEY = 'revibe_admin_dev_unlocked';
 
 export const AdminPage: React.FC = () => {
   const { user, isAdmin, isStaff, hasPermission, logout } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -725,6 +727,16 @@ export const AdminPage: React.FC = () => {
 
   return (
     <>
+      {platformStatus.maintenanceMode && (
+        <div
+          role="alert"
+          className="sticky top-0 z-40 w-full bg-amber-500 text-slate-950 px-4 py-2.5 text-center text-xs sm:text-sm font-black shadow-sm flex items-center justify-center gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>Mode maintenance de la plateforme actif : seuls les administrateurs ont accès</span>
+        </div>
+      )}
+
       {adminFeedback && (
         <div className="fixed bottom-5 right-5 z-50 max-w-md animate-fadeIn">
           <div

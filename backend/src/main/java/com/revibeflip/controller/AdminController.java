@@ -40,6 +40,7 @@ public class AdminController {
     private final AdminService adminService;
     private final ReportService reportService;
     private final com.revibeflip.service.LedgerService ledgerService;
+    private final com.revibeflip.service.PlatformStatusService platformStatusService;
 
     // ==========================================
     // 2. DASHBOARD (VUE D'ENSEMBLE)
@@ -432,6 +433,26 @@ public class AdminController {
     ) {
         PlatformSettingsDto updated = adminService.updatePlatformSettings(request, admin);
         return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "Paramètres de la marketplace actualisés avec succès."));
+    }
+
+    @GetMapping("/platform-status")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Récupérer l'état du mode maintenance et des interrupteurs de fonctionnalités")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<PlatformStatusDto>> getPlatformStatus() {
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(com.revibeflip.dto.ApiResponse.ok(platformStatusService.getStatus()));
+    }
+
+    @PutMapping("/platform-status")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Mettre à jour partiellement le mode maintenance et les interrupteurs de fonctionnalités")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<PlatformStatusDto>> updatePlatformStatus(
+            @RequestBody UpdatePlatformStatusRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        PlatformStatusDto updated = platformStatusService.updateStatus(request, admin);
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "État de la plateforme mis à jour avec succès."));
     }
 
     @GetMapping("/conversations/{id}/audit-view")
