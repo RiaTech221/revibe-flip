@@ -21,6 +21,8 @@ public class PlatformStatusDto {
     private boolean paymentEnabled;
     private boolean listingPublicationEnabled;
     private boolean messagingEnabled;
+    private boolean messageRetentionEnabled;
+    private int messageRetentionDays;
 
     public static PlatformStatusDto allEnabled() {
         return PlatformStatusDto.builder()
@@ -30,6 +32,8 @@ public class PlatformStatusDto {
                 .paymentEnabled(true)
                 .listingPublicationEnabled(true)
                 .messagingEnabled(true)
+                .messageRetentionEnabled(false)
+                .messageRetentionDays(90)
                 .build();
     }
 
@@ -44,6 +48,8 @@ public class PlatformStatusDto {
                 .paymentEnabled(!Boolean.FALSE.equals(setting.getPaymentEnabled()))
                 .listingPublicationEnabled(!Boolean.FALSE.equals(setting.getListingPublicationEnabled()))
                 .messagingEnabled(!Boolean.FALSE.equals(setting.getMessagingEnabled()))
+                .messageRetentionEnabled(Boolean.TRUE.equals(setting.getMessageRetentionEnabled()))
+                .messageRetentionDays(setting.getMessageRetentionDays() != null ? setting.getMessageRetentionDays() : 90)
                 .build();
     }
 }

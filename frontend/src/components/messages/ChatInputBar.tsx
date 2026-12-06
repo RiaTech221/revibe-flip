@@ -52,7 +52,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
 
       {/* PILLS AIDE 1-CLIC POUR L'ACHETEUR */}
       {isBuyer && !disabled && (
-        <div className="px-4 py-2 bg-white border-t border-gray-100 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+        <div className="px-3 py-1.5 bg-white border-t border-gray-100 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs shrink-0">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider shrink-0">
             Questions rapides :
           </span>
@@ -78,7 +78,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
       {/* INPUT BAR (TEXTE + BOUTON PHOTO) */}
       <form
         onSubmit={onSendMessage}
-        className="p-4 bg-white border-t border-gray-150 flex items-center gap-2.5"
+        className="p-2.5 sm:p-3 bg-white border-t border-gray-150 flex items-center gap-2 shrink-0"
       >
         <input
           ref={fileInputRef}
@@ -104,7 +104,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
           placeholder={disabled ? 'Messagerie temporairement indisponible...' : "Discutez de l'article, posez des questions..."}
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
-          className="flex-1 px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white disabled:opacity-60"
+          className="flex-1 px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white disabled:opacity-60"
         />
 
         <button
