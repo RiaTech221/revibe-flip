@@ -117,8 +117,10 @@ export const ChatScreen = ({ route, navigation }: any) => {
           ]);
           if (mounted) {
             setMessages(fetchedMessages);
+            // L'API trie les offres par createdAt DESC : la plus récente est en index 0
+            // (aligné sur le web : conversationOffers[0]).
             if (fetchedOffers.length > 0) {
-              setActiveOffer(fetchedOffers[fetchedOffers.length - 1]);
+              setActiveOffer(fetchedOffers[0]);
             }
           }
           // Synchroniser le compteur global de non-lus (GET /messages/conversations/:id marque comme lu)
