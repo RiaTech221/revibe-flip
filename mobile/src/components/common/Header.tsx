@@ -5,10 +5,11 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
 import { NotificationBellButton } from './NotificationBellButton';
+import { Logo } from './Logo';
 
 interface HeaderProps {
   title?: string;
@@ -41,11 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
           </Text>
         ) : (
           <View style={styles.logoRow}>
-            <Image
-              source={require('../../../assets/logo.png')}
-              style={styles.logo}
-              resizeMode="contain"
-            />
+            <Logo size="sm" />
           </View>
         )}
       </View>
@@ -89,10 +86,6 @@ const styles = StyleSheet.create({
   logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  logo: {
-    width: 140,
-    height: 38,
   },
   rightContainer: {
     flexDirection: 'row',
