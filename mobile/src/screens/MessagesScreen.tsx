@@ -204,7 +204,12 @@ export const MessagesScreen = ({ navigation }: any) => {
                 message:
                   "L'envoi de messages est temporairement indisponible. Vous pouvez consulter vos discussions existantes.",
               }
-            : null
+            : platformStatus.messageRetentionEnabled
+              ? {
+                  type: 'warning',
+                  message: `Les messages sont supprimés automatiquement après ${platformStatus.messageRetentionDays} jours.`,
+                }
+              : null
         }
         onDismiss={() => {}}
         autoDismissMs={0}
