@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   Package,
   AlertCircle,
+  AlertTriangle,
   Camera,
   Star,
   Tag,
@@ -51,6 +52,8 @@ export const ProfilePage: React.FC = () => {
 
   const [dashboard, setDashboard] = useState<PersonalDashboard | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [ordersSubTab, setOrdersSubTab] = useState<'purchases' | 'sales'>('purchases');
   const [purchasesPage, setPurchasesPage] = useState(0);
   const [salesPage, setSalesPage] = useState(0);
@@ -136,6 +139,7 @@ export const ProfilePage: React.FC = () => {
   useEffect(() => {
     if (!isAuthenticated) return;
     setLoading(true);
+    setDashboardError(false);
     userApi
       .getPersonalDashboard({
         purchasesPage,
@@ -152,9 +156,12 @@ export const ProfilePage: React.FC = () => {
           }
         }
       })
-      .catch(console.error)
+      .catch((err) => {
+        console.error(err);
+        setDashboardError(true);
+      })
       .finally(() => setLoading(false));
-  }, [isAuthenticated, purchasesPage, salesPage, listingsPage, reviewsPage]);
+  }, [isAuthenticated, purchasesPage, salesPage, listingsPage, reviewsPage, reloadKey]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -669,6 +676,24 @@ export const ProfilePage: React.FC = () => {
             <span>Mes Coordonnées & Livraison</span>
           </button>
         </div>
+
+        {dashboardError && !loading && (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200">
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+              <p className="text-xs font-semibold text-rose-700">
+                Impossible de charger vos données de profil. Vérifiez votre connexion.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="self-start sm:self-auto px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
 
         {/* CONTENU ONGLET 1 : HISTORIQUE DES COMMANDES (ACHATS POUR TOUS + VENTES POUR VENDEUR) */}
         {currentTab === 'orders' && (

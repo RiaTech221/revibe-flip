@@ -59,6 +59,7 @@ export const SellerDashboardPage: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
 
   // Période et auto-refresh
@@ -233,8 +234,19 @@ export const SellerDashboardPage: React.FC = () => {
       if (catsRes.status === 'fulfilled' && catsRes.value.data?.data) {
         setCategories(catsRes.value.data.data);
       }
+      const results = [
+        dashRes,
+        profRes,
+        prodsRes,
+        ordsRes,
+        transRes,
+        revsRes,
+        offersRes,
+      ];
+      setLoadError(results.every((r) => r.status === 'rejected'));
     } catch {
       // Fallback
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -598,6 +610,23 @@ export const SellerDashboardPage: React.FC = () => {
       {/* 2. Contenu principal par onglet */}
       <div className="lg:pl-72 min-w-0">
         <main className="p-4 sm:p-6 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
+        {loadError && (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200">
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+              <p className="text-xs font-semibold text-rose-700">
+                Impossible de charger vos données vendeur. Vérifiez votre connexion.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadAllData()}
+              className="self-start sm:self-auto px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
         {activeTab === 'overview' && (
           <SellerOverviewTab
             dashboard={dashboard}
