@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Store, AlertCircle, MapPin, Mail, User as UserIcon } from 'lucide-react';
+import { Store, AlertCircle, MapPin, Mail, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Modal } from '../common/Modal';
 import { userApi } from '../../services/api';
 import { sellerApi } from '../../services/sellerService';
 
@@ -34,8 +35,6 @@ export const BecomeSellerModal: React.FC<BecomeSellerModalProps> = ({
       setError(null);
     }
   }, [isOpen, user]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,31 +79,17 @@ export const BecomeSellerModal: React.FC<BecomeSellerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative">
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-          aria-label="Fermer"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-11 h-11 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-            <Store className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900">
-              Coordonnées Personnelles &amp; Livraison
-            </h2>
-            <p className="text-xs text-slate-500">
-              Complétez ces informations une seule fois pour activer votre accès Vendeur.
-            </p>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Coordonnées Personnelles & Livraison"
+      subtitle="Complétez ces informations une seule fois pour activer votre accès Vendeur."
+      icon={
+        <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+          <Store className="w-5 h-5" />
         </div>
-
+      }
+    >
         {error && (
           <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -202,7 +187,6 @@ export const BecomeSellerModal: React.FC<BecomeSellerModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };
