@@ -364,6 +364,7 @@ export const ProfilePage: React.FC = () => {
         <img
           src={formatImageUrl(ord.productImageUrl) || '/placeholder-product.svg'}
           alt=""
+          loading="lazy"
           className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-gray-200 shadow-2xs"
         />
         <div className="min-w-0">
@@ -864,6 +865,7 @@ export const ProfilePage: React.FC = () => {
                     >
                       <div className="relative h-44 bg-gray-100">
                         <img
+                          loading="lazy"
                           src={
                             formatImageUrl(prod.primaryImage || prod.images?.[0]) ||
                             '/placeholder-product.svg'
@@ -971,6 +973,7 @@ export const ProfilePage: React.FC = () => {
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <img
+                            loading="lazy"
                             src={
                               formatImageUrl(rev.reviewerAvatar) ||
                               `https://ui-avatars.com/api/?name=${encodeURIComponent(
