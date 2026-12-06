@@ -132,7 +132,7 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
                 <div className="space-y-3 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-black text-gray-800 bg-gray-100 px-3 py-1 rounded-xl">
-                      Signalement #{rep.id}
+                      Signalement {rep.id}
                     </span>
                     <span className={`text-xs font-bold px-3 py-1 rounded-xl border ${statusBadge.bg}`}>
                       {statusBadge.text}

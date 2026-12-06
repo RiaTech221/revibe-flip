@@ -13,6 +13,8 @@ import { uploadApi } from '../../services/api';
 import { prepareImageForUpload } from '../../utils/imageUploadOptimize';
 import { formatImageUrl } from '../../utils/imageUrl';
 import { Modal } from '../common/Modal';
+import { usePlatformStatus } from '../../context/PlatformStatusContext';
+import { featureBlocked } from '../../utils/platformStatus';
 import { ListingFieldErrors, estimateSellerPayout } from '../../utils/sellerListingForm';
 
 const MAX_PHOTOS = 5;
@@ -60,6 +62,8 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
   fieldErrors = {},
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { status: platformStatus } = usePlatformStatus();
+  const publicationDisabled = !isEditing && featureBlocked(platformStatus, 'LISTING_PUBLICATION');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -251,6 +255,17 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
     >
       <div className="text-xs">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
+          {publicationDisabled && (
+            <div
+              role="alert"
+              className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 font-bold flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>
+                La publication de nouvelles annonces est temporairement indisponible. Veuillez réessayer plus tard.
+              </span>
+            </div>
+          )}
           {submitError && (
             <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -619,7 +634,7 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={uploading || submitting}
+              disabled={publicationDisabled || uploading || submitting}
               className="flex-1 py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold shadow-md shadow-purple-700/20 cursor-pointer disabled:opacity-50"
             >
               {submitting

@@ -10,6 +10,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { productApi } from '../services/api';
 import { Product } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import { AlertCircle, ChevronLeft } from 'lucide-react';
 import { CheckoutFlowModal } from '../components/checkout/CheckoutFlowModal';
 
@@ -17,6 +19,8 @@ export const CheckoutPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,6 +79,27 @@ export const CheckoutPage: React.FC = () => {
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Explorer les autres articles</span>
+        </Link>
+      </div>
+    );
+  }
+
+  if (paymentDisabled) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+          <AlertCircle className="w-6 h-6" />
+        </div>
+        <h2 className="text-lg font-black text-gray-900">Paiements temporairement indisponibles</h2>
+        <p className="text-xs text-gray-600 max-w-md">
+          Les paiements et créations de commande sont temporairement indisponibles. Veuillez réessayer plus tard.
+        </p>
+        <Link
+          to="/catalog"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow-md shadow-purple-700/20 transition-all"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Retour au catalogue</span>
         </Link>
       </div>
     );

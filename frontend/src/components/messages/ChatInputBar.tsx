@@ -15,6 +15,8 @@ interface ChatInputBarProps {
   sending: boolean;
   uploadingImage: boolean;
   isBuyer: boolean;
+  disabled?: boolean;
+  disabledMessage?: string;
 }
 
 export const ChatInputBar: React.FC<ChatInputBarProps> = ({
@@ -25,6 +27,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   sending,
   uploadingImage,
   isBuyer,
+  disabled = false,
+  disabledMessage,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
@@ -36,8 +40,18 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
 
   return (
     <>
+      {disabled && (
+        <div
+          role="alert"
+          className="px-4 py-2.5 bg-amber-50 border-t border-amber-200 text-amber-900 text-xs font-bold"
+        >
+          {disabledMessage ||
+            "L'envoi de messages est temporairement indisponible. Vous pouvez consulter l'historique de vos discussions."}
+        </div>
+      )}
+
       {/* PILLS AIDE 1-CLIC POUR L'ACHETEUR */}
-      {isBuyer && (
+      {isBuyer && !disabled && (
         <div className="px-4 py-2 bg-white border-t border-gray-100 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider shrink-0">
             Questions rapides :
@@ -76,7 +90,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploadingImage}
+          disabled={disabled || uploadingImage}
           className="p-3 rounded-2xl bg-gray-100 hover:bg-purple-50 text-gray-500 hover:text-purple-700 transition-colors disabled:opacity-50 shrink-0"
           title="Envoyer une photo de détail (JPG, PNG, WebP)"
         >
@@ -86,15 +100,16 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         <input
           ref={textInputRef}
           type="text"
-          placeholder="Discutez de l'article, posez des questions..."
+          disabled={disabled}
+          placeholder={disabled ? 'Messagerie temporairement indisponible...' : "Discutez de l'article, posez des questions..."}
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
-          className="flex-1 px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+          className="flex-1 px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white disabled:opacity-60"
         />
 
         <button
           type="submit"
-          disabled={sending || !newMessage.trim()}
+          disabled={disabled || sending || !newMessage.trim()}
           className="p-3 bg-purple-700 hover:bg-purple-800 text-white rounded-2xl shadow transition-transform active:scale-95 disabled:opacity-50 shrink-0"
         >
           <Send className="w-5 h-5" />

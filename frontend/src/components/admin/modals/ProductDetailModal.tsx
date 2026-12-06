@@ -30,7 +30,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-gray-150 shadow-2xl space-y-5">
         <div className="flex items-center justify-between border-b border-gray-150 pb-3">
           <h3 className="text-base font-black text-gray-900 truncate">
-            Détail de l'Annonce #{productDetail.id}
+            Détail de l'Annonce {productDetail.id}
           </h3>
           <button
             onClick={onClose}

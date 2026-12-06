@@ -51,6 +51,9 @@ public class SellerService {
     private final ProductModificationPolicyService policyService;
     private final SellerEligibilityService sellerEligibilityService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     private static class SellerDashboardCacheEntry {
         final SellerDashboardDto data;
         final long expiresAt;
@@ -758,6 +761,7 @@ public class SellerService {
     public ProductDto createProduct(User seller, SellerProductRequest request) {
         checkSellerNotSuspended(seller);
         if (!Boolean.TRUE.equals(request.getIsDraft())) {
+            if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
             sellerEligibilityService.assertEligibleToSell(seller);
         }
 
@@ -851,6 +855,7 @@ public class SellerService {
         if (Boolean.TRUE.equals(request.getIsDraft())) {
             product.setStatus(ProductStatus.DRAFT);
         } else if (product.getStatus() == ProductStatus.DRAFT) {
+            if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
             sellerEligibilityService.assertEligibleToSell(seller);
             product.setStatus(ProductStatus.ACTIVE);
         }
@@ -882,6 +887,7 @@ public class SellerService {
 
         policyService.validateStatusChange(product, seller, newStatus);
         if (newStatus == ProductStatus.ACTIVE && product.getStatus() != ProductStatus.ACTIVE) {
+            if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
             sellerEligibilityService.assertEligibleToSell(seller);
         }
 
@@ -1182,6 +1188,7 @@ public class SellerService {
 
     @Transactional
     public ChatMessageDto sendMessage(User sender, Long conversationId, String content) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.MESSAGING);
         checkSellerNotSuspended(sender);
         Conversation conv = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new NoSuchElementException("Conversation introuvable"));

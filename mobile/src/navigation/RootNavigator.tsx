@@ -25,10 +25,27 @@ import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { SellScreen } from '../screens/SellScreen';
 import { CategoriesScreen } from '../screens/CategoriesScreen';
 import { NotificationsPanelModal } from '../components/common/NotificationsPanelModal';
+import { MaintenanceScreen } from '../screens/MaintenanceScreen';
+import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { shouldShowMaintenanceMobile } from '../utils/platformStatus';
 
 const Stack = createNativeStackNavigator<RootStackParamList, 'RootStack'>();
 
 export const RootNavigator = () => {
+  const { user } = useAuth();
+  const { status, loading, refreshStatus } = usePlatformStatus();
+
+  if (shouldShowMaintenanceMobile(status, user)) {
+    return (
+      <MaintenanceScreen
+        message={status.maintenanceMessage}
+        loading={loading}
+        onRefresh={refreshStatus}
+      />
+    );
+  }
+
   return (
     <>
       <Stack.Navigator

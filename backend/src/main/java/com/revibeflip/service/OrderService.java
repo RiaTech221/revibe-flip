@@ -48,6 +48,9 @@ public class OrderService {
     private final CartRepository cartRepository;
     private final PaymentService paymentService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     private final Random random = new Random();
 
     /**
@@ -61,6 +64,7 @@ public class OrderService {
      */
     @Transactional
     public OrderDto createOrder(CreateOrderRequest request, User buyer) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.PAYMENT);
         if (Boolean.TRUE.equals(buyer.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. Vous ne pouvez pas passer de commande.");
         }

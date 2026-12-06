@@ -54,6 +54,9 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private final UserRepository userRepository;
     private final ConversationRepository conversationRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.revibeflip.service.PlatformStatusService platformStatusService;
+
     private static final Pattern CONVERSATION_TOPIC_PATTERN =
             Pattern.compile("^/topic/conversations/(\\d+)(?:/read)?$");
     private static final Pattern NOTIFICATION_TOPIC_PATTERN =
@@ -167,6 +170,11 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             if (!jwtUtil.validateToken(token, userDetails)) {
                 log.warn("WS_CONNECT_DENIED reason=invalid_token userId={} sessionId={}", u.getId(), sessionId);
                 throw new AccessDeniedException("Jeton JWT invalide.");
+            }
+
+            if (platformStatusService != null && platformStatusService.isMaintenanceMode() && u.getRole() != Role.ROLE_ADMIN) {
+                log.warn("WS_CONNECT_DENIED reason=maintenance_mode userId={} sessionId={}", u.getId(), sessionId);
+                throw new AccessDeniedException("La plateforme est actuellement en maintenance.");
             }
 
             UsernamePasswordAuthenticationToken auth =

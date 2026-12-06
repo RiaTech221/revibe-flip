@@ -91,7 +91,7 @@ export const CategoryTopChart: React.FC<CategoryTopChartProps> = ({
           <div key={idx} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-800 truncate max-w-[150px]">
-                <span className="text-slate-400 font-normal mr-1.5">#{idx + 1}</span>
+                <span className="text-slate-400 font-normal mr-1.5">{idx + 1}</span>
                 {cat.name}
               </span>
 

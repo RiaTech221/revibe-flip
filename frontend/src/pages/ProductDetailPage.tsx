@@ -13,6 +13,8 @@ import { productApi, chatApi, reportApi } from '../services/api';
 import { Product, ReportReason } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import { EscrowShield } from '../components/EscrowShield';
 import { Modal } from '../components/common/Modal';
 import { formatImageUrl } from '../utils/imageUrl';
@@ -36,6 +38,9 @@ export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
+  const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
   const { addToCart } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -308,26 +313,52 @@ export const ProductDetailPage: React.FC = () => {
 
             {/* CTAs placés au-dessus du pli (immédiatement visibles sans défiler) */}
             <div className="space-y-2.5 pt-1">
+              {!isOwner && !isUnavailable && (paymentDisabled || messagingDisabled) && (
+                <div
+                  role="status"
+                  className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    {paymentDisabled && messagingDisabled
+                      ? 'Les paiements et la messagerie sont temporairement indisponibles.'
+                      : paymentDisabled
+                        ? 'Les paiements sont temporairement indisponibles. Veuillez réessayer plus tard.'
+                        : 'La messagerie est temporairement indisponible. Vous pouvez consulter l’article normalement.'}
+                  </span>
+                </div>
+              )}
               {!isOwner && !isUnavailable && (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={handleBuyNow}
-                      className="w-full py-3.5 bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-purple-700/20 transition-all transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                      disabled={paymentDisabled}
+                      className="w-full py-3.5 bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-purple-700/20 transition-all transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <CreditCard className="w-4 h-4" />
-                      <span>Acheter ({formatPrice(product.price)})</span>
+                      <span>
+                        {paymentDisabled
+                          ? 'Paiements temporairement indisponibles'
+                          : `Acheter (${formatPrice(product.price)})`}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleContactSeller}
-                      disabled={chatLoading}
+                      disabled={messagingDisabled || chatLoading}
                       className="w-full py-3.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <MessageSquare className="w-4 h-4 text-purple-700" />
-                      <span>{chatLoading ? 'Ouverture...' : 'Discuter avec le vendeur'}</span>
+                      <span>
+                        {messagingDisabled
+                          ? 'Messagerie temporairement indisponible'
+                          : chatLoading
+                            ? 'Ouverture...'
+                            : 'Discuter avec le vendeur'}
+                      </span>
                     </button>
                   </div>
 
@@ -544,19 +575,24 @@ export const ProductDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={handleContactSeller}
-            disabled={chatLoading}
+            disabled={messagingDisabled || chatLoading}
             className="flex-1 py-3 px-3 rounded-2xl bg-white border border-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <MessageSquare className="w-4 h-4 text-purple-700 shrink-0" />
-            <span className="truncate">{chatLoading ? 'Ouverture...' : 'Discuter'}</span>
+            <span className="truncate">
+              {messagingDisabled ? 'Indisponible' : chatLoading ? 'Ouverture...' : 'Discuter'}
+            </span>
           </button>
           <button
             type="button"
             onClick={handleBuyNow}
-            className="flex-[1.3] py-3 px-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-purple-700/20 cursor-pointer"
+            disabled={paymentDisabled}
+            className="flex-[1.3] py-3 px-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-purple-700/20 cursor-pointer disabled:opacity-50"
           >
             <CreditCard className="w-4 h-4 shrink-0" />
-            <span className="truncate">Acheter • {formatPrice(product.price)}</span>
+            <span className="truncate">
+              {paymentDisabled ? 'Paiements coupés' : `Acheter • ${formatPrice(product.price)}`}
+            </span>
           </button>
         </div>
       )}

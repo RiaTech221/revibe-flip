@@ -11,6 +11,8 @@ import { TurnstileWidget, isTurnstileEnabled } from '../security/TurnstileWidget
 interface AuthRegisterFormProps {
   loading: boolean;
   error: string | null;
+  disabled?: boolean;
+  disabledMessage?: string;
   onSubmit: (
     formData: {
       phone: string;
@@ -35,6 +37,8 @@ const formatSenegalPhone = (raw: string): string => {
 export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
   loading,
   error,
+  disabled = false,
+  disabledMessage,
   onSubmit,
   onSwitchToLogin,
 }) => {
@@ -56,6 +60,7 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (disabled) return;
     setLocalError(null);
 
     const digits = phoneDisplay.replace(/\D/g, '');
@@ -77,6 +82,16 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {disabled && (
+        <div
+          role="alert"
+          className="p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl text-xs font-bold"
+        >
+          {disabledMessage ||
+            'Les inscriptions sont temporairement indisponibles. Veuillez réessayer plus tard.'}
+        </div>
+      )}
+
       {displayError && (
         <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold animate-fadeIn">
           {displayError}
@@ -115,7 +130,7 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
 
       <button
         type="submit"
-        disabled={loading || (isTurnstileEnabled && !turnstileToken)}
+        disabled={disabled || loading || (isTurnstileEnabled && !turnstileToken)}
         className="w-full h-12 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
       >
         {loading ? 'Envoi du code OTP...' : 'Continuer'}

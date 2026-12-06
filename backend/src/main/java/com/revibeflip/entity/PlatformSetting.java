@@ -139,6 +139,30 @@ public class PlatformSetting {
     @Column(length = 500)
     private String logoDarkBgUrl;
 
+    // --- US-46 : Mode maintenance de la plateforme et interrupteurs de fonctionnalités ---
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean maintenanceMode = false;
+
+    @Column(length = 500)
+    private String maintenanceMessage;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean registrationEnabled = true;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean paymentEnabled = true;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean listingPublicationEnabled = true;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean messagingEnabled = true;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "updated_by_id")
     private User updatedBy;

@@ -21,6 +21,9 @@ import {
 import { Conversation, Message, ChatOffer, Product } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
+import { ToastBanner } from '../components/common/ToastBanner';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import {
   ChatMessageBubble,
   ChatOfferCard,
@@ -36,6 +39,8 @@ import { applyReadReceiptToMessages, appendUniqueMessage } from '../utils/messag
 
 export const ChatScreen = ({ route, navigation }: any) => {
   const { user } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
   const { setActiveConversationId, refreshUnreadCount, markConversationRead } = useMessaging();
   const {
     conversationId,
@@ -301,6 +306,19 @@ export const ChatScreen = ({ route, navigation }: any) => {
         onBack={() => navigation.goBack()}
         title={headerTitle}
       />
+      <ToastBanner
+        feedback={
+          messagingDisabled
+            ? {
+                type: 'warning',
+                message:
+                  "L'envoi de messages est temporairement indisponible. Vous pouvez consulter l'historique.",
+              }
+            : null
+        }
+        onDismiss={() => {}}
+        autoDismissMs={0}
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -366,7 +384,8 @@ export const ChatScreen = ({ route, navigation }: any) => {
           onChangeText={setInputText}
           onSend={handleSendMessage}
           onOpenOfferModal={() => setShowOfferModal(true)}
-          canMakeOffer={isSeller && !!effectiveProductId}
+          canMakeOffer={isSeller && !!effectiveProductId && !messagingDisabled}
+          disabled={messagingDisabled}
         />
 
         <MakeOfferModal

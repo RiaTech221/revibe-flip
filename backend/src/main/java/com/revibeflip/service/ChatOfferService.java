@@ -39,10 +39,14 @@ public class ChatOfferService {
     private final NotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     private final Random random = new Random();
 
     @Transactional
     public ChatOfferDto createOffer(User seller, CreateOfferRequest request) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.MESSAGING);
         if (Boolean.TRUE.equals(seller.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. Impossible d'envoyer une offre.");
         }
@@ -168,6 +172,7 @@ public class ChatOfferService {
 
     @Transactional
     public ChatOfferDto acceptOffer(User buyer, Long offerId) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.PAYMENT);
         if (Boolean.TRUE.equals(buyer.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. Impossible d'accepter une offre.");
         }

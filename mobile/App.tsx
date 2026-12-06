@@ -13,6 +13,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
+import { PlatformStatusProvider } from './src/context/PlatformStatusContext';
 import { FavoritesProvider } from './src/context/FavoritesContext';
 import { MessagingProvider } from './src/context/MessagingContext';
 import { NotificationProvider } from './src/context/NotificationContext';
@@ -26,16 +27,18 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <FavoritesProvider>
-          <MessagingProvider>
-            <NotificationProvider>
-              <NavigationContainer>
-                <StatusBar style="dark" />
-                <RootNavigator />
-              </NavigationContainer>
-            </NotificationProvider>
-          </MessagingProvider>
-        </FavoritesProvider>
+        <PlatformStatusProvider>
+          <FavoritesProvider>
+            <MessagingProvider>
+              <NotificationProvider>
+                <NavigationContainer>
+                  <StatusBar style="dark" />
+                  <RootNavigator />
+                </NavigationContainer>
+              </NotificationProvider>
+            </MessagingProvider>
+          </FavoritesProvider>
+        </PlatformStatusProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
