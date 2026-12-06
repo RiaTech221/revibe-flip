@@ -62,8 +62,9 @@ export const chatService = {
     validityHours?: number;
   }): Promise<ChatOffer> => {
     const res = await api.post('/chat-offers', {
-      deliveryMode: 'MOTO_DAKAR',
-      deliveryFee: 1500,
+      // deliveryMode valide côté backend (HOME_DELIVERY / DIRECT_HANDOVER) ;
+      // deliveryFee omis : le backend le calcule (2000 FCFA à domicile, 0 en main propre).
+      deliveryMode: 'HOME_DELIVERY',
       validityHours: 24,
       ...data,
     });

@@ -30,7 +30,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         <TouchableOpacity
           style={styles.offerIconBtn}
           onPress={onOpenOfferModal}
-          accessibilityLabel="Faire une offre"
+          accessibilityLabel="Proposer un prix"
         >
           <Tag size={20} color={colors.primary} />
         </TouchableOpacity>
