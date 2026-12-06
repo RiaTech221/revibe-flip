@@ -27,6 +27,7 @@ import { EscrowBadge } from '../components/common/EscrowBadge';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import { productService } from '../services';
 import { useFavorites } from '../context/FavoritesContext';
+import { getProductDiscountPercent, isProductAvailableForPurchase } from '../utils/catalogHelpers';
 import { Heart, MessageCircle, ShoppingBag, ShieldCheck, MapPin } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
@@ -79,6 +80,17 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
     ...(product.primaryImage ? [product.primaryImage] : []),
     ...(product.images || []).filter((image) => image !== product.primaryImage),
   ];
+
+  const available = isProductAvailableForPurchase(product.status);
+  const discount = getProductDiscountPercent(product.price, product.originalPrice);
+  const statusLabel =
+    product.status === 'SOLD'
+      ? 'Vendu'
+      : product.status === 'RESERVED'
+        ? 'Réservé'
+        : product.status === 'PENDING_APPROVAL' || product.status === 'DRAFT'
+          ? 'En validation'
+          : 'Indisponible';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -154,9 +166,29 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
         <View style={styles.content}>
           {/* Price & Escrow Badge */}
           <View style={styles.priceRow}>
-            <Text style={styles.price}>{formatPrice(product.price)}</Text>
+            <View style={styles.priceGroup}>
+              <View style={styles.priceLineRow}>
+                <Text style={styles.price}>{formatPrice(product.price)}</Text>
+                {discount && (
+                  <View style={styles.discountBadge}>
+                    <Text style={styles.discountText}>-{discount} %</Text>
+                  </View>
+                )}
+              </View>
+              {product.originalPrice && product.originalPrice > product.price ? (
+                <Text style={styles.originalPrice}>{formatPrice(product.originalPrice)}</Text>
+              ) : null}
+            </View>
             <EscrowBadge compact />
           </View>
+
+          {!available && (
+            <View style={styles.unavailableBanner}>
+              <Text style={styles.unavailableBannerText}>
+                Cet article est {statusLabel.toLowerCase()} — il ne peut plus être acheté.
+              </Text>
+            </View>
+          )}
 
           <Text style={styles.title}>{product.title}</Text>
 
@@ -234,12 +266,13 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.buyBtn}
-          onPress={() => navigation.navigate('Checkout', { product })}
+          style={[styles.buyBtn, !available && styles.buyBtnDisabled]}
+          disabled={!available}
+          onPress={() => available && navigation.navigate('Checkout', { product })}
         >
           <ShoppingBag size={18} color="#ffffff" style={styles.actionIcon} />
           <Text style={styles.buyBtnText} allowFontScaling={false} numberOfLines={1}>
-            Acheter protégé
+            {available ? 'Acheter protégé' : statusLabel}
           </Text>
         </TouchableOpacity>
       </View>
@@ -304,6 +337,45 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '800',
     color: colors.textPrimary,
+  },
+  priceGroup: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  priceLineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  discountBadge: {
+    backgroundColor: colors.discount,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  discountText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.white,
+  },
+  originalPrice: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textDecorationLine: 'line-through',
+    marginTop: 2,
+  },
+  unavailableBanner: {
+    backgroundColor: colors.dangerLight,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: colors.danger,
+  },
+  unavailableBannerText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.danger,
   },
   title: {
     fontSize: 20,
@@ -443,6 +515,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primary,
     gap: 6,
+  },
+  buyBtnDisabled: {
+    backgroundColor: colors.textMuted,
   },
   buyBtnText: {
     fontSize: 14,

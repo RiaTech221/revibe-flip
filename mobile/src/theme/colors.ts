@@ -13,6 +13,7 @@ export const colors = {
   primaryBorder: '#e9d5ff',
   primaryAccent: '#9333ea',
   secondary: '#ec4899', // Rose/Magenta accent
+  discount: '#e11d48', // Rose promo (badge remise -X %)
   background: '#f8fafc',
   card: '#ffffff',
   surface: '#ffffff',

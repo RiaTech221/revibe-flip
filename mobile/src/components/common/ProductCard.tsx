@@ -11,6 +11,7 @@ import { Product } from '../../types';
 import { colors, formatPrice } from '../../theme/colors';
 import { useFavorites } from '../../context/FavoritesContext';
 import { ImageWithFallback } from './ImageWithFallback';
+import { getProductDiscountPercent } from '../../utils/catalogHelpers';
 
 interface ProductCardProps {
   product: Product;
@@ -27,6 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onPress }) =>
   const conditionShort = product.conditionLabel
     ? product.conditionLabel.replace('avec étiquette', '').trim()
     : null;
+  const discount = getProductDiscountPercent(product.price, product.originalPrice);
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.85}>
@@ -48,8 +50,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onPress }) =>
         >
           <Heart size={18} color={favorite ? colors.danger : colors.textSecondary} fill={favorite ? colors.danger : 'transparent'} />
         </TouchableOpacity>
+        {discount && (
+          <View style={styles.discountBadge}>
+            <Text style={styles.discountText}>-{discount} %</Text>
+          </View>
+        )}
         {product.locationCity ? (
-          <View style={styles.cityBadge}>
+          <View style={[styles.cityBadge, discount ? styles.cityBadgeBelowDiscount : null]}>
             <Text style={styles.cityText}>{product.locationCity}</Text>
           </View>
         ) : null}
@@ -119,6 +126,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  discountBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: colors.discount,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  discountText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.white,
+  },
   cityBadge: {
     position: 'absolute',
     top: 8,
@@ -127,6 +148,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
+  },
+  cityBadgeBelowDiscount: {
+    top: 32,
   },
   cityText: {
     fontSize: 11,
