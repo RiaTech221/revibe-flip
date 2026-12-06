@@ -13,6 +13,8 @@ import { chatApi, chatOfferApi, paymentApi, uploadApi } from '../services/api';
 import { createStompClient } from '../services/wsClient';
 import { Conversation, Message, ChatOffer, DeliveryMode, PaymentMethod } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import { MessageSquare, ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
 import { ConversationSidebar } from '../components/messages/ConversationSidebar';
 import { ChatHeader } from '../components/messages/ChatHeader';
@@ -27,6 +29,9 @@ import { ConfirmModal } from '../components/common/ConfirmModal';
 
 export const MessagesPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
+  const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
   const [searchParams] = useSearchParams();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -427,6 +432,8 @@ export const MessagesPage: React.FC = () => {
                 }}
                 formatPrice={formatPrice}
                 onBackMobile={() => setMobileShowChat(false)}
+                messagingDisabled={messagingDisabled}
+                paymentDisabled={paymentDisabled}
               />
 
               {/* MESSAGES & OFFRES */}
@@ -437,6 +444,7 @@ export const MessagesPage: React.FC = () => {
                     offer={offer}
                     isBuyer={isBuyer}
                     isSeller={isSeller}
+                    paymentDisabled={paymentDisabled}
                     onAccept={handleAcceptOffer}
                     onDecline={handleDeclineOffer}
                     onCancel={handleCancelOffer}
@@ -467,6 +475,7 @@ export const MessagesPage: React.FC = () => {
                 sending={sending}
                 uploadingImage={uploadingImage}
                 isBuyer={isBuyer}
+                disabled={messagingDisabled}
               />
             </>
           ) : (
@@ -510,6 +519,7 @@ export const MessagesPage: React.FC = () => {
         paymentError={paymentError}
         onSubmit={handleProcessPayment}
         formatPrice={formatPrice}
+        paymentDisabled={paymentDisabled}
       />
 
       <ConfirmModal

@@ -121,6 +121,19 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(com.revibeflip.exception.FeatureDisabledException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleFeatureDisabled(com.revibeflip.exception.FeatureDisabledException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.<Map<String, String>>builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .data(Map.of(
+                                "code", "FEATURE_DISABLED",
+                                "feature", ex.getFeature().name()
+                        ))
+                        .build());
+    }
+
     @ExceptionHandler(com.revibeflip.exception.TooManyRequestsException.class)
     public ResponseEntity<ApiResponse<Map<String, Long>>> handleTooManyRequests(com.revibeflip.exception.TooManyRequestsException ex) {
         long retryAfter = Math.max(1L, ex.getRetryAfterSeconds());

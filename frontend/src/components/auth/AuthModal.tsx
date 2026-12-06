@@ -6,6 +6,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { usePlatformStatus } from '../../context/PlatformStatusContext';
+import { extractPlatformErrorMessage, featureBlocked } from '../../utils/platformStatus';
 import { authApi } from '../../services/authService';
 import { X } from 'lucide-react';
 import { Logo } from '../Logo';
@@ -21,6 +23,8 @@ import { AuthForgotPasswordForm } from './AuthForgotPasswordForm';
 export const AuthModal: React.FC = () => {
   const { isAuthModalOpen, authModalMode, pendingPhone, closeAuthModal, login, openAuthModal } =
     useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
 
   const [mode, setMode] = useState<'login' | 'register' | 'otp' | 'forgot-password'>(authModalMode);
   const [phoneForOtp, setPhoneForOtp] = useState('');
@@ -70,7 +74,9 @@ export const AuthModal: React.FC = () => {
       setPhoneForOtp(formData.phone);
       setMode('otp');
     } catch (err: any) {
-      setError(err.response?.data?.message || "Erreur lors de l'inscription.");
+      setError(
+        extractPlatformErrorMessage(err) || "Erreur lors de l'inscription."
+      );
     } finally {
       setLoading(false);
     }
@@ -169,6 +175,8 @@ export const AuthModal: React.FC = () => {
           <AuthRegisterForm
             loading={loading}
             error={error}
+            disabled={registrationDisabled}
+            disabledMessage="Les inscriptions sont temporairement indisponibles. Veuillez réessayer plus tard."
             onSubmit={handleRegisterSubmit}
             onSwitchToLogin={() => {
               setError(null);

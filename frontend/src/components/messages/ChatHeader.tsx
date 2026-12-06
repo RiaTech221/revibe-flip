@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Composant Messagerie & Négociation : ChatHeader
  * 
  * Gère les échanges de chat, propositions d'offres et modales associées (ChatHeader).
@@ -18,6 +18,8 @@ interface ChatHeaderProps {
   onOpenPaymentModal: (offer: ChatOffer) => void;
   formatPrice: (amount: number) => string;
   onBackMobile?: () => void;
+  messagingDisabled?: boolean;
+  paymentDisabled?: boolean;
 }
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
@@ -28,6 +30,8 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   onOpenPaymentModal,
   formatPrice,
   onBackMobile,
+  messagingDisabled = false,
+  paymentDisabled = false,
 }) => {
   const isSeller = activeConversation.seller?.id === currentUser?.id;
   const isBuyer = activeConversation.buyer?.id === currentUser?.id;
@@ -78,7 +82,8 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           {isSeller && (
             <button
               onClick={onOpenMakeOffer}
-              className="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors"
+              disabled={messagingDisabled}
+              className="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-50"
             >
               <Tag className="w-3.5 h-3.5" />
               <span>Faire une offre</span>
@@ -88,7 +93,8 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           {isBuyer && latestOffer && latestOffer.status === 'OFFER_ACCEPTED' && (
             <button
               onClick={() => onOpenPaymentModal(latestOffer)}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs transition-transform active:scale-98 animate-pulse"
+              disabled={paymentDisabled}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs transition-transform active:scale-98 disabled:opacity-50"
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>Payer l'offre ({formatPrice(latestOffer.totalAmount)})</span>

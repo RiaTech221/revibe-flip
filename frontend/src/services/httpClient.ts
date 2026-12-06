@@ -47,6 +47,15 @@ api.interceptors.response.use(
     const url = originalRequest?.url || '';
 
     if (
+      status === 503 &&
+      (error.response?.data?.data?.code === 'MAINTENANCE_MODE' ||
+        error.response?.data?.data?.code === 'FEATURE_DISABLED') &&
+      !url.includes('/content/status')
+    ) {
+      window.dispatchEvent(new CustomEvent('revibe:maintenance-detected'));
+    }
+
+    if (
       status === 401 &&
       !originalRequest?._retry &&
       !url.includes('/auth/login') &&

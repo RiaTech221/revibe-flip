@@ -17,6 +17,7 @@ interface ChatOfferCardProps {
   onCancel: (offerId: number) => void;
   onPay: (offer: ChatOffer) => void;
   formatPrice: (amount: number) => string;
+  paymentDisabled?: boolean;
 }
 
 export const ChatOfferCard: React.FC<ChatOfferCardProps> = ({
@@ -28,6 +29,7 @@ export const ChatOfferCard: React.FC<ChatOfferCardProps> = ({
   onCancel,
   onPay,
   formatPrice,
+  paymentDisabled = false,
 }) => {
   const isSent = offer.status === 'OFFER_SENT';
   const isAccepted = offer.status === 'OFFER_ACCEPTED';
@@ -110,21 +112,29 @@ export const ChatOfferCard: React.FC<ChatOfferCardProps> = ({
 
       {/* Actions selon le rôle */}
       {isSent && isBuyer && (
-        <div className="pt-1 flex items-center gap-2">
-          <button
-            onClick={() => onAccept(offer)}
-            className="flex-1 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
-          >
-            <Check className="w-4 h-4" />
-            <span>Accepter l'offre</span>
-          </button>
-          <button
-            onClick={() => onDecline(offer.id)}
-            className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center gap-1 transition-colors"
-          >
-            <X className="w-4 h-4" />
-            <span>Refuser</span>
-          </button>
+        <div className="pt-1 space-y-2">
+          {paymentDisabled && (
+            <p className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              Les paiements sont temporairement indisponibles. Impossible d’accepter cette offre pour le moment.
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onAccept(offer)}
+              disabled={paymentDisabled}
+              className="flex-1 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50"
+            >
+              <Check className="w-4 h-4" />
+              <span>Accepter l'offre</span>
+            </button>
+            <button
+              onClick={() => onDecline(offer.id)}
+              className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center gap-1 transition-colors"
+            >
+              <X className="w-4 h-4" />
+              <span>Refuser</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -140,10 +150,16 @@ export const ChatOfferCard: React.FC<ChatOfferCardProps> = ({
       )}
 
       {isAccepted && isBuyer && (
-        <div className="pt-1">
+        <div className="pt-1 space-y-2">
+          {paymentDisabled && (
+            <p className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              Les paiements sont temporairement indisponibles. Veuillez réessayer plus tard.
+            </p>
+          )}
           <button
             onClick={() => onPay(offer)}
-            className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition-transform active:scale-98"
+            disabled={paymentDisabled}
+            className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition-transform active:scale-98 disabled:opacity-50"
           >
             <CreditCard className="w-4 h-4" />
             <span>Finaliser et Payer sous Séquestre ({formatPrice(offer.totalAmount)})</span>

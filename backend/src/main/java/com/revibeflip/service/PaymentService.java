@@ -49,6 +49,9 @@ public class PaymentService {
     private final LedgerService ledgerService;
     private final EscrowReleaseOperations escrowReleaseOperations;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     /**
      * Initie un paiement PayTech pour une commande.
      * Le montant est exclusivement recalculé/lu depuis la base côté serveur.
@@ -56,6 +59,7 @@ public class PaymentService {
      */
     @Transactional
     public PaymentInitiationResponse initiatePayment(ProcessPaymentRequest request, User buyer) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.PAYMENT);
         if (Boolean.TRUE.equals(buyer.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. Impossible d'effectuer un paiement.");
         }

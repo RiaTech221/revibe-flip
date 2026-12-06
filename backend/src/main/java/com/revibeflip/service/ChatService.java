@@ -45,6 +45,9 @@ public class ChatService {
     private final SimpMessagingTemplate messagingTemplate;
     private final NotificationService notificationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     public List<ConversationDto> getUserConversations(Long userId) {
         return conversationRepository.findByUser(userId).stream()
                 .map(c -> {
@@ -118,6 +121,7 @@ public class ChatService {
 
     @Transactional
     public ConversationDto startConversation(StartConversationRequest request, User buyer) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.MESSAGING);
         if (Boolean.TRUE.equals(buyer.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. La messagerie est désactivée.");
         }
@@ -219,6 +223,7 @@ public class ChatService {
 
     @Transactional
     public MessageDto sendMessage(SendMessageRequest request, User sender) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.MESSAGING);
         if (Boolean.TRUE.equals(sender.getIsSuspended())) {
             throw new IllegalStateException("Votre compte est actuellement suspendu. La messagerie est désactivée.");
         }

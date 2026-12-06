@@ -38,6 +38,9 @@ public class ProductService {
     private final ProductModificationPolicyService policyService;
     private final SellerEligibilityService sellerEligibilityService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeatureGuard featureGuard;
+
     public Page<ProductDto> searchProducts(
             String query,
             Long categoryId,
@@ -87,6 +90,7 @@ public class ProductService {
 
     @Transactional
     public ProductDto createProduct(CreateProductRequest request, User seller) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
         sellerEligibilityService.assertEligibleToSell(seller);
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("Catégorie non trouvée."));
@@ -133,6 +137,9 @@ public class ProductService {
         );
 
         if (request.getStatus() != null && request.getStatus() != product.getStatus()) {
+            if (request.getStatus() == ProductStatus.ACTIVE && featureGuard != null) {
+                featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
+            }
             policyService.validateStatusChange(product, user, request.getStatus());
             if (request.getStatus() == ProductStatus.ACTIVE && user.getRole() != com.revibeflip.entity.enums.Role.ROLE_ADMIN) {
                 sellerEligibilityService.assertEligibleToSell(user);

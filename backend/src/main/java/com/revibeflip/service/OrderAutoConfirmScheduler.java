@@ -29,6 +29,7 @@ public class OrderAutoConfirmScheduler {
     private final DeliveryRepository deliveryRepository;
     private final PaymentService paymentService;
     private final NotificationService notificationService;
+    private final PlatformStatusService platformStatusService;
 
     @Value("${revibeflip.order.auto-confirm-days:7}")
     private int autoConfirmDays;
@@ -36,6 +37,10 @@ public class OrderAutoConfirmScheduler {
     // SEC-03 : Pas de @Transactional global sur le planificateur afin qu'un échec sur une commande ne bloque pas les autres
     @Scheduled(cron = "0 0 * * * *")
     public void autoConfirmDeliveredOrders() {
+        if (platformStatusService != null && platformStatusService.isMaintenanceMode()) {
+            log.info("Auto-confirmation des commandes ignorée : mode maintenance actif.");
+            return;
+        }
         LocalDateTime cutoff = LocalDateTime.now().minusDays(Math.max(1, autoConfirmDays));
         List<Order> candidates = orderRepository.findByStatusOrderByCreatedAtDesc(OrderStatus.DELIVERED);
 

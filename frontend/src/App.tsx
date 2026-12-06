@@ -9,8 +9,11 @@
 
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { PlatformStatusProvider, usePlatformStatus } from './context/PlatformStatusContext';
+import { shouldShowMaintenance } from './utils/platformStatus';
+import { MaintenancePage } from './pages/MaintenancePage';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
@@ -39,16 +42,43 @@ import { CmsPageView } from './pages/CmsPageView';
 
 const AppLayout: React.FC = () => {
   const location = useLocation();
+  const { user } = useAuth();
+  const { status, loading: statusLoading, refreshStatus } = usePlatformStatus();
+
+  if (shouldShowMaintenance(status, user, location.pathname)) {
+    return (
+      <MaintenancePage
+        message={status.maintenanceMessage}
+        loading={statusLoading}
+        onCheckAvailability={refreshStatus}
+      />
+    );
+  }
+
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isSellerRoute = location.pathname.startsWith('/seller');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const isStorefront = !isAdminRoute && !isSellerRoute && !isAuthPage;
+
+  const disabledFeatureLabels: string[] = [];
+  if (!status.registrationEnabled) disabledFeatureLabels.push('Inscription');
+  if (!status.paymentEnabled) disabledFeatureLabels.push('Paiement');
+  if (!status.listingPublicationEnabled) disabledFeatureLabels.push("Publication d'annonce");
+  if (!status.messagingEnabled) disabledFeatureLabels.push('Messagerie');
 
   return (
     <div className="flex flex-col min-h-screen">
       {isStorefront && (
         <>
           <AnnouncementBanner />
+          {disabledFeatureLabels.length > 0 && (
+            <div
+              role="status"
+              className="w-full bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-center text-xs font-semibold"
+            >
+              Temporairement indisponible : {disabledFeatureLabels.join(', ')}.
+            </div>
+          )}
           <Navbar />
         </>
       )}
@@ -173,12 +203,14 @@ const AppLayout: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <AuthProvider>
-      <CartProvider>
-        <Router>
-          <ScrollToTop />
-          <AppLayout />
-        </Router>
-      </CartProvider>
+      <PlatformStatusProvider>
+        <CartProvider>
+          <Router>
+            <ScrollToTop />
+            <AppLayout />
+          </Router>
+        </CartProvider>
+      </PlatformStatusProvider>
     </AuthProvider>
   );
 };

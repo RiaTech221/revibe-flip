@@ -20,6 +20,9 @@ import {
 import { DeliveryMode, PaymentMethod } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
+import { ToastBanner } from '../components/common/ToastBanner';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import paymentService from '../services/paymentService';
 import { isAllowedPayTechUrl } from '../utils/deepLink';
 import { estimateOrderAmounts } from '../utils/orderAmounts';
@@ -41,6 +44,8 @@ import { orderService } from '../services';
 import { Lock, MapPin, Phone, Truck, Handshake } from 'lucide-react-native';
 
 export const CheckoutScreen = ({ route, navigation }: any) => {
+  const { status: platformStatus } = usePlatformStatus();
+  const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
   const { product, agreedPrice, orderId: offerOrderId, offerTotal } = route.params;
 
   const [step, setStep] = useState<CheckoutStepId>('DELIVERY');
@@ -158,6 +163,19 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
             : `Étape ${stepIndex + 1}/3 — ${CHECKOUT_STEPS[stepIndex]?.label}`
         }
       />
+      <ToastBanner
+        feedback={
+          paymentDisabled
+            ? {
+                type: 'warning',
+                message:
+                  'Les paiements sont temporairement indisponibles. Veuillez réessayer plus tard.',
+              }
+            : null
+        }
+        onDismiss={() => {}}
+        autoDismissMs={0}
+      />
 
       {offerOrderId ? (
         <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
@@ -196,9 +214,9 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
               <Text style={styles.backBtnText}>Retour</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.nextBtn, loading && styles.btnDisabled]}
+              style={[styles.nextBtn, (paymentDisabled || loading) && styles.btnDisabled]}
               onPress={handleProcessPayment}
-              disabled={loading}
+              disabled={paymentDisabled || loading}
             >
               <Lock size={16} color="#ffffff" />
               <Text style={styles.payButtonText}>
@@ -334,9 +352,9 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.nextBtn, loading && styles.btnDisabled]}
+              style={[styles.nextBtn, (paymentDisabled || loading) && styles.btnDisabled]}
               onPress={handleProcessPayment}
-              disabled={loading}
+              disabled={paymentDisabled || loading}
             >
               <Lock size={16} color="#ffffff" />
               <Text style={styles.payButtonText}>

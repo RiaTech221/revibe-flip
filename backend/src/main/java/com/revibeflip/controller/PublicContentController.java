@@ -36,6 +36,7 @@ public class PublicContentController {
     private final ContactService contactService;
     private final MediaAssetService mediaAssetService;
     private final com.revibeflip.security.ClientIpResolver clientIpResolver;
+    private final PlatformStatusService platformStatusService;
 
     @Operation(summary = "Récupérer la configuration dynamique du footer (liens, réseaux sociaux, support, mentions)")
     @GetMapping("/api/content/footer")
@@ -47,6 +48,14 @@ public class PublicContentController {
     @GetMapping("/api/content/announcement")
     public ResponseEntity<ApiResponse<AnnouncementBannerDto>> getAnnouncementBanner() {
         return ResponseEntity.ok(ApiResponse.ok(contentSettingService.getAnnouncementBanner()));
+    }
+
+    @Operation(summary = "Récupérer l'état public du mode maintenance et des interrupteurs de fonctionnalités")
+    @GetMapping("/api/content/status")
+    public ResponseEntity<ApiResponse<PlatformStatusDto>> getPlatformStatus() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(ApiResponse.ok(platformStatusService.getStatus()));
     }
 
     @Operation(summary = "Lister toutes les pages publiées")

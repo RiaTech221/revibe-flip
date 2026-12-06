@@ -24,8 +24,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Conversation } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
+import { ToastBanner } from '../components/common/ToastBanner';
 import { MessageCircle, Search, Tag, X } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { featureBlocked } from '../utils/platformStatus';
 import { useMessaging } from '../context/MessagingContext';
 import { chatService } from '../services';
 import { formatImageUrl } from '../utils/imageUrl';
@@ -33,6 +36,8 @@ import { formatNotificationRelativeTime } from '../utils/notificationHelpers';
 
 export const MessagesScreen = ({ navigation }: any) => {
   const { user, isAuthenticated } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
   const { lastIncomingMessageAt, refreshUnreadCount } = useMessaging();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -191,6 +196,19 @@ export const MessagesScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header title="Discussions & Offres" />
+      <ToastBanner
+        feedback={
+          messagingDisabled
+            ? {
+                type: 'warning',
+                message:
+                  "L'envoi de messages est temporairement indisponible. Vous pouvez consulter vos discussions existantes.",
+              }
+            : null
+        }
+        onDismiss={() => {}}
+        autoDismissMs={0}
+      />
 
       {!isAuthenticated ? (
         <View style={styles.emptyContainer}>
