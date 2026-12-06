@@ -71,6 +71,81 @@ export function resolveNotificationTarget(
   return { screen: 'MainTabs', params: { screen: 'Catalogue' } };
 }
 
+export type NotificationCategory = 'orders' | 'messages' | 'system';
+export type NotificationFilter = 'all' | 'unread' | 'orders' | 'messages';
+
+interface NotificationLike {
+  type: string;
+  link?: string | null;
+}
+
+/**
+ * Classe une notification dans une catégorie métier claire pour le panneau de notifications.
+ */
+export function classifyNotification(
+  notif: Pick<NotificationLike, 'type' | 'link'>
+): NotificationCategory {
+  const type = (notif.type || '').toUpperCase();
+  const link = (notif.link || '').trim();
+
+  if (
+    type === 'NEW_MESSAGE' ||
+    type.includes('MESSAGE') ||
+    type.includes('OFFER') ||
+    link.startsWith('/messages')
+  ) {
+    return 'messages';
+  }
+
+  if (
+    type.includes('ORDER') ||
+    type.includes('PAYMENT') ||
+    type.includes('DELIVERY') ||
+    type.includes('ESCROW') ||
+    type.includes('REVIEW') ||
+    link.startsWith('/orders')
+  ) {
+    return 'orders';
+  }
+
+  return 'system';
+}
+
+/**
+ * Filtre les notifications selon l'onglet actif du panneau.
+ */
+export function filterNotifications<T extends NotificationLike & { isRead: boolean }>(
+  notifications: T[],
+  filter: NotificationFilter
+): T[] {
+  if (filter === 'all') return notifications;
+  if (filter === 'unread') return notifications.filter((n) => !n.isRead);
+  return notifications.filter((n) => classifyNotification(n) === filter);
+}
+
+/**
+ * Regroupe les notifications entre "Aujourd'hui" et "Plus anciennes".
+ */
+export function groupNotificationsByRecency<T extends { createdAt: string }>(
+  notifications: T[],
+  now: Date = new Date()
+): { today: T[]; earlier: T[] } {
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const today: T[] = [];
+  const earlier: T[] = [];
+
+  for (const notif of notifications) {
+    const ts = notif.createdAt ? new Date(notif.createdAt).getTime() : NaN;
+    if (!Number.isNaN(ts) && ts >= startOfToday) {
+      today.push(notif);
+    } else {
+      earlier.push(notif);
+    }
+  }
+
+  return { today, earlier };
+}
+
 export function formatNotificationRelativeTime(
   dateStr?: string | null,
   nowMs: number = Date.now()
