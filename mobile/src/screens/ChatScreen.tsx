@@ -32,7 +32,7 @@ import { chatService, productService } from '../services';
 import { createStompClient } from '../services/wsClient';
 import { useAuth } from '../context/AuthContext';
 import { useMessaging } from '../context/MessagingContext';
-import { applyReadReceiptToMessages } from '../utils/messagingHelpers';
+import { applyReadReceiptToMessages, appendUniqueMessage } from '../utils/messagingHelpers';
 
 export const ChatScreen = ({ route, navigation }: any) => {
   const { user } = useAuth();
@@ -60,6 +60,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
   const [sendingOffer, setSendingOffer] = useState(false);
 
   const flatListRef = useRef<FlatList<Message>>(null);
+  const sendingMessageRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -149,9 +150,7 @@ export const ChatScreen = ({ route, navigation }: any) => {
       stomp.subscribe(`/topic/conversations/${activeConvId}`, (frame) => {
         try {
           const incoming: Message = JSON.parse(frame.body);
-          setMessages((prev) =>
-            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
-          );
+          setMessages((prev) => appendUniqueMessage(prev, incoming));
           if (incoming.senderId !== user?.id) {
             markConversationRead(activeConvId);
           }
@@ -219,19 +218,21 @@ export const ChatScreen = ({ route, navigation }: any) => {
     fallbackProduct?.conditionLabel;
 
   const handleSendMessage = async () => {
-    if (!inputText.trim() || !activeConvId) return;
+    if (!inputText.trim() || !activeConvId || sendingMessageRef.current) return;
     const content = inputText.trim();
+    sendingMessageRef.current = true;
     setInputText('');
 
     try {
       const newMsg = await chatService.sendMessage(activeConvId, content);
       if (newMsg) {
-        setMessages((prev) =>
-          prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]
-        );
+        setMessages((prev) => appendUniqueMessage(prev, newMsg));
       }
     } catch (err) {
       console.warn('Error sending message', err);
+      setInputText(content);
+    } finally {
+      sendingMessageRef.current = false;
     }
   };
 
