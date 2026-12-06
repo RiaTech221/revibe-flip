@@ -41,7 +41,7 @@ import { orderService } from '../services';
 import { Lock, MapPin, Phone, Truck, Handshake } from 'lucide-react-native';
 
 export const CheckoutScreen = ({ route, navigation }: any) => {
-  const { product, agreedPrice } = route.params;
+  const { product, agreedPrice, orderId: offerOrderId, offerTotal } = route.params;
 
   const [step, setStep] = useState<CheckoutStepId>('DELIVERY');
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HOME_DELIVERY');
@@ -55,6 +55,9 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
   const rawItemPrice = agreedPrice || product.price;
   const estimatedAmounts = estimateOrderAmounts(rawItemPrice, deliveryMode);
   const { totalAmount } = estimatedAmounts;
+  const payableTotal = offerOrderId
+    ? (offerTotal ?? agreedPrice ?? product.price)
+    : totalAmount;
   const stepIndex = getCheckoutStepIndex(step);
 
   const handleBack = () => {
@@ -81,11 +84,17 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
   const handleProcessPayment = async () => {
     if (submitLockRef.current) return;
 
-    const err = validateCheckoutStep('CONFIRMATION', {
-      deliveryMode,
-      deliveryAddress,
-      phoneNumber,
-    });
+    // Offre acceptée : la livraison est déjà figée sur la commande existante,
+    // seul le numéro Mobile Money est requis.
+    const err = offerOrderId
+      ? phoneNumber.trim()
+        ? null
+        : 'Numéro Mobile Money requis.'
+      : validateCheckoutStep('CONFIRMATION', {
+          deliveryMode,
+          deliveryAddress,
+          phoneNumber,
+        });
     if (err) {
       Alert.alert('Information requise', err);
       return;
@@ -94,23 +103,29 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
     submitLockRef.current = true;
     setLoading(true);
     try {
-      let order = pendingOrder;
-      if (!order) {
-        order = await orderService.createOrder({
-          productId: product.id,
-          deliveryMode,
-          deliveryAddress:
-            deliveryMode === 'HOME_DELIVERY'
-              ? deliveryAddress.trim()
-              : 'Remise en main propre convenue',
-          deliveryCity: 'Dakar',
-          deliveryPhone: phoneNumber.trim(),
-        });
-        setPendingOrder(order);
+      // Paiement d'une offre acceptée : la commande AWAITING_PAYMENT existe déjà
+      // côté backend (orderId fourni par l'offre) — ne pas en recréer une.
+      let orderIdToPay: number | undefined = offerOrderId;
+      if (!orderIdToPay) {
+        let order = pendingOrder;
+        if (!order) {
+          order = await orderService.createOrder({
+            productId: product.id,
+            deliveryMode,
+            deliveryAddress:
+              deliveryMode === 'HOME_DELIVERY'
+                ? deliveryAddress.trim()
+                : 'Remise en main propre convenue',
+            deliveryCity: 'Dakar',
+            deliveryPhone: phoneNumber.trim(),
+          });
+          setPendingOrder(order);
+        }
+        orderIdToPay = order.id;
       }
 
       const init = await paymentService.initializePayment({
-        orderId: order.id,
+        orderId: orderIdToPay,
         paymentMethod,
         phoneNumber: phoneNumber.trim(),
       });
@@ -122,7 +137,7 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
       }
 
       await Linking.openURL(init.redirectUrl);
-      navigation.replace('OrderDetail', { orderId: order.id, order });
+      navigation.replace('OrderDetail', { orderId: orderIdToPay });
     } catch (e: any) {
       const described = describePaymentError(extractPaymentErrorInput(e));
       Alert.alert(described.title, described.action);
@@ -137,9 +152,62 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
       <Header
         showBack
         onBack={handleBack}
-        title={`Étape ${stepIndex + 1}/3 — ${CHECKOUT_STEPS[stepIndex]?.label}`}
+        title={
+          offerOrderId
+            ? "Paiement de l'offre acceptée"
+            : `Étape ${stepIndex + 1}/3 — ${CHECKOUT_STEPS[stepIndex]?.label}`
+        }
       />
 
+      {offerOrderId ? (
+        <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+          <View style={styles.formCard}>
+            <Text style={styles.sectionTitle}>Récapitulatif de l'offre</Text>
+            <Text style={styles.recapLine}>
+              Article : {product?.title || 'Article négocié'}
+            </Text>
+            <Text style={styles.recapLine}>
+              Total à payer sous séquestre : {formatPrice(payableTotal)}
+            </Text>
+          </View>
+
+          <PaymentMethodSelector
+            selectedMethod={paymentMethod}
+            onSelect={setPaymentMethod}
+          />
+          <View style={styles.formCard}>
+            <Text style={styles.sectionTitle}>Numéro Mobile Money</Text>
+            <View style={styles.inputWrapper}>
+              <Phone size={18} color={colors.textSecondary} />
+              <TextInput
+                style={styles.input}
+                placeholder="Numéro Mobile Money (ex: 77 123 45 67)"
+                placeholderTextColor={colors.textSecondary}
+                keyboardType="phone-pad"
+                value={phoneNumber}
+                onChangeText={setPhoneNumber}
+              />
+            </View>
+          </View>
+          <EscrowGuaranteeCard />
+
+          <View style={styles.actionsRow}>
+            <TouchableOpacity style={styles.backBtn} onPress={handleBack} disabled={loading}>
+              <Text style={styles.backBtnText}>Retour</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.nextBtn, loading && styles.btnDisabled]}
+              onPress={handleProcessPayment}
+              disabled={loading}
+            >
+              <Lock size={16} color="#ffffff" />
+              <Text style={styles.payButtonText}>
+                {loading ? 'Redirection...' : `Payer ${formatPrice(payableTotal)}`}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      ) : (
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.stepperRow}>
           {CHECKOUT_STEPS.map((s, idx) => {
@@ -272,12 +340,13 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
             >
               <Lock size={16} color="#ffffff" />
               <Text style={styles.payButtonText}>
-                {loading ? 'Redirection...' : `Payer ${formatPrice(totalAmount)}`}
+                {loading ? 'Redirection...' : `Payer ${formatPrice(payableTotal)}`}
               </Text>
             </TouchableOpacity>
           )}
         </View>
       </ScrollView>
+      )}
     </SafeAreaView>
   );
 };
