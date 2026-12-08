@@ -38,6 +38,7 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final com.revibeflip.service.AdminUserManagementService adminUserManagementService;
     private final ReportService reportService;
     private final com.revibeflip.service.LedgerService ledgerService;
     private final com.revibeflip.service.PlatformStatusService platformStatusService;
@@ -148,6 +149,40 @@ public class AdminController {
     ) {
         UserDto updated = adminService.updateUserRole(id, request.getRole(), admin);
         return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "Rôle mis à jour vers : " + request.getRole().name()));
+    }
+
+    @PostMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Créer un membre manuellement", description = "Crée un compte utilisateur vérifié et actif depuis l'espace administrateur.")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<UserDto>> createUser(
+            @Valid @RequestBody AdminCreateUserRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        UserDto created = adminUserManagementService.createUser(request, admin);
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(created, "Membre créé avec succès."));
+    }
+
+    @PutMapping("/users/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Modifier les informations d'un membre", description = "Met à jour les informations personnelles, le rôle ou le mot de passe d'un membre.")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<UserDto>> updateUser(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminUpdateUserRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        UserDto updated = adminUserManagementService.updateUser(id, request, admin);
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "Membre mis à jour avec succès."));
+    }
+
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Supprimer un membre", description = "Supprime définitivement un membre sans annonces ni commandes liées.")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<Void>> deleteUser(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User admin
+    ) {
+        adminUserManagementService.deleteUser(id, admin);
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(null, "Membre supprimé avec succès."));
     }
 
     // ==========================================
@@ -472,13 +507,15 @@ public class AdminController {
     // ==========================================
     @GetMapping("/audit-logs")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Consulter le journal d'audit des actions sensibles", description = "Historique paginé de toutes les suspensions, suppressions, résolutions de litiges et modifications de rôles.")
+    @Operation(summary = "Consulter le journal d'audit des actions sensibles (Admin et Mainteneur)", description = "Historique paginé des actions effectuées dans les espaces administrateur et mainteneur.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Journal d'audit paginé"),
             @ApiResponse(responseCode = "401", description = "Non authentifié"),
             @ApiResponse(responseCode = "403", description = "Accès refusé")
     })
     public ResponseEntity<com.revibeflip.dto.ApiResponse<PageResponseDto<AdminActionLogDto>>> getAuditLogs(
+            @Parameter(description = "Filtrer par espace (ALL, ADMIN, MAINTAINER)") @RequestParam(required = false) String space,
+            @Parameter(description = "Recherche texte (action, cible, auteur, détails)") @RequestParam(required = false) String query,
             @Parameter(description = "Numéro de page") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Taille de page") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Champ de tri") @RequestParam(required = false) String sortBy,
@@ -487,7 +524,7 @@ public class AdminController {
         Pageable pageable = PaginationValidator.validateAndCreate(
                 page, size, sortBy, sortDir, PaginationValidator.AUDIT_LOG_SORT_FIELDS, "createdAt", Sort.Direction.DESC
         );
-        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(adminService.getAuditLogsPage(pageable)));
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(adminService.getAuditLogsPage(space, query, pageable)));
     }
 
     @GetMapping("/ledger")

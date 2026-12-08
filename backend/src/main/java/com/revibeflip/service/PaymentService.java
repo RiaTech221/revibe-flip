@@ -52,6 +52,12 @@ public class PaymentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SystemErrorTracker systemErrorTracker;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private MaintainerAlertService maintainerAlertService;
+
     /**
      * Initie un paiement PayTech pour une commande.
      * Le montant est exclusivement recalculé/lu depuis la base côté serveur.
@@ -103,19 +109,45 @@ public class PaymentService {
         String customerPhone = (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank())
                 ? request.getPhoneNumber()
                 : buyer.getPhone();
-        PaymentGateway.PaymentInitiationResult result = paymentGateway.initiatePayment(
-                new PaymentGateway.PaymentInitiationRequest(
+        PaymentGateway.PaymentInitiationResult result;
+        try {
+            result = paymentGateway.initiatePayment(
+                    new PaymentGateway.PaymentInitiationRequest(
+                            order.getOrderNumber(),
+                            itemName,
+                            "Paiement commande " + order.getOrderNumber(),
+                            order.getTotalAmount(),
+                            "XOF",
+                            request.getPaymentMethod(),
+                            "{\"orderId\":" + order.getId() + "}",
+                            customerPhone,
+                            buyer.getFullName()
+                    )
+            );
+        } catch (Exception ex) {
+            if (systemErrorTracker != null) {
+                systemErrorTracker.recordError(
+                        SystemErrorTracker.LEVEL_CRITICAL,
+                        "PAYTECH_GATEWAY",
+                        "PaymentService",
+                        "Échec d'initiation PayTech pour commande " + order.getOrderNumber() + ": " + ex.getMessage(),
+                        order.getOrderNumber()
+                );
+            }
+            if (maintainerAlertService != null) {
+                maintainerAlertService.recordServiceDown(
+                        "PAYTECH",
+                        "Passerelle PayTech indisponible ou erreur d'initiation: " + ex.getMessage(),
+                        order.getOrderNumber()
+                );
+                maintainerAlertService.recordPaymentFailure(
                         order.getOrderNumber(),
-                        itemName,
-                        "Paiement commande " + order.getOrderNumber(),
-                        order.getTotalAmount(),
-                        "XOF",
-                        request.getPaymentMethod(),
-                        "{\"orderId\":" + order.getId() + "}",
-                        customerPhone,
-                        buyer.getFullName()
-                )
-        );
+                        "Échec d'initiation PayTech: " + ex.getMessage(),
+                        order.getOrderNumber()
+                );
+            }
+            throw ex;
+        }
 
         Payment payment = paymentRepository.findByOrderId(order.getId())
                 .orElse(Payment.builder()
@@ -184,6 +216,22 @@ public class PaymentService {
             payment.setGatewayResponsePayload("IPN:" + event);
             paymentRepository.save(payment);
             log.info("Paiement annulé ou échoué via IPN pour commande {}.", order.getOrderNumber());
+            if (systemErrorTracker != null) {
+                systemErrorTracker.recordError(
+                        SystemErrorTracker.LEVEL_ERROR,
+                        "PAYMENT_FAILED",
+                        "PayTechIPN",
+                        "Paiement échoué/annulé via IPN (" + event + ") pour la commande " + order.getOrderNumber(),
+                        order.getOrderNumber()
+                );
+            }
+            if (maintainerAlertService != null) {
+                maintainerAlertService.recordPaymentFailure(
+                        order.getOrderNumber(),
+                        "IPN PayTech: " + event,
+                        order.getOrderNumber()
+                );
+            }
             return;
         }
 
@@ -251,6 +299,22 @@ public class PaymentService {
                 } else if ("canceled".equals(st) || "cancelled".equals(st) || "failed".equals(st) || "expired".equals(st)) {
                     payment.setStatus(PaymentStatus.FAILED);
                     paymentRepository.save(payment);
+                    if (systemErrorTracker != null) {
+                        systemErrorTracker.recordError(
+                                SystemErrorTracker.LEVEL_ERROR,
+                                "PAYMENT_FAILED",
+                                "PaymentService",
+                                "Paiement échoué ou expiré (" + st + ") pour la commande " + order.getOrderNumber(),
+                                order.getOrderNumber()
+                        );
+                    }
+                    if (maintainerAlertService != null) {
+                        maintainerAlertService.recordPaymentFailure(
+                                order.getOrderNumber(),
+                                "Vérification statut PayTech: " + st,
+                                order.getOrderNumber()
+                        );
+                    }
                 }
             }
         }
@@ -356,6 +420,22 @@ public class PaymentService {
         } catch (Exception ex) {
             log.warn("Erreur d'initiation de virement pour ref={}: {}",
                     sanitizeAndTruncateRef(prep.payoutReference()), ex.getMessage());
+            if (systemErrorTracker != null) {
+                systemErrorTracker.recordError(
+                        SystemErrorTracker.LEVEL_CRITICAL,
+                        "PAYTECH_TRANSFER",
+                        "PaymentService",
+                        "Passerelle de virement inaccessible pour commande " + prep.orderNumber() + ": " + ex.getMessage(),
+                        sanitizeAndTruncateRef(prep.payoutReference())
+                );
+            }
+            if (maintainerAlertService != null) {
+                maintainerAlertService.recordServiceDown(
+                        "PAYTECH_TRANSFER",
+                        "Erreur d'appel virement vendeur: " + ex.getMessage(),
+                        sanitizeAndTruncateRef(prep.payoutReference())
+                );
+            }
             transferResult = new PaymentGateway.TransferResult(false, prep.payoutReference(), "FAILED", ex.getMessage());
         }
 
@@ -441,8 +521,22 @@ public class PaymentService {
             payment.setPayoutStatus(PayoutStatus.FAILED);
             paymentRepository.save(payment);
             log.warn("Virement vendeur marqué comme échoué via IPN (ref: {}).", sanitizedRef);
-
-            // Point d'intégration : alerter l'administrateur ou basculer en MANUAL_REQUIRED pour reprise du virement
+            if (systemErrorTracker != null) {
+                systemErrorTracker.recordError(
+                        SystemErrorTracker.LEVEL_ERROR,
+                        "PAYMENT_PAYOUT",
+                        "TransferIPN",
+                        "Échec virement vendeur confirmé par IPN (ref: " + sanitizedRef + ").",
+                        sanitizedRef
+                );
+            }
+            if (maintainerAlertService != null) {
+                maintainerAlertService.recordPaymentFailure(
+                        sanitizedRef,
+                        "IPN Transfert FAILED",
+                        sanitizedRef
+                );
+            }
         }
 
         // Point d'intégration : rapprochement périodique des virements restés bloqués en PROCESSING via l'API du prestataire si elle existe (à confirmer dans sa documentation)

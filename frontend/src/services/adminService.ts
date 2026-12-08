@@ -31,6 +31,16 @@ import {
   MediaAsset,
   Collaborator,
   AdminPermission,
+  MaintenanceOverview,
+  MaintenanceUserItem,
+  PayoutRetryResult,
+  ForceLogoutResult,
+  OtpSmsConfig,
+  SendTestSmsResult,
+  SmsProviderType,
+  SystemErrorItem,
+  MaintainerAlertConfig,
+  MaintainerAlertEvent,
 } from '../types';
 
 /**
@@ -47,6 +57,33 @@ export const adminApi = {
     api.put(`/admin/users/${id}/suspend?suspend=${suspend}`),
   updateUserRole: (id: number, role: 'ROLE_USER' | 'ROLE_ADMIN') =>
     api.put(`/admin/users/${id}/role`, { role }),
+  createUser: (data: {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email?: string;
+    password: string;
+    role?: 'ROLE_USER' | 'ROLE_ADMIN';
+    city?: string;
+    address?: string;
+    countryCode?: string;
+  }) => api.post<{ success: boolean; data: User }>('/admin/users', data),
+  updateUser: (
+    id: number,
+    data: {
+      firstName: string;
+      lastName: string;
+      phone: string;
+      email?: string;
+      password?: string;
+      role?: 'ROLE_USER' | 'ROLE_ADMIN';
+      city?: string;
+      address?: string;
+      countryCode?: string;
+    }
+  ) => api.put<{ success: boolean; data: User }>(`/admin/users/${id}`, data),
+  deleteUser: (id: number) =>
+    api.delete<{ success: boolean; data: null }>(`/admin/users/${id}`),
   getProducts: (params?: { query?: string; status?: string; categoryId?: number; sellerId?: number; page?: number; size?: number }) =>
     api.get<{ success: boolean; data: PageResponse<Product> }>('/admin/products', { params }),
   setProductStatus: (id: number, status: string) =>
@@ -82,7 +119,7 @@ export const adminApi = {
       '/admin/platform-status',
       data
     ),
-  getAuditLogs: (params?: { page?: number; size?: number }) =>
+  getAuditLogs: (params?: { page?: number; size?: number; space?: string; query?: string }) =>
     api.get<{ success: boolean; data: PageResponse<AdminActionLog> }>('/admin/audit-logs', { params }),
   auditViewConversation: (id: number) =>
     api.get<{ success: boolean; data: { conversation: Conversation; messages: Message[] } }>(`/admin/conversations/${id}/audit-view`),
@@ -107,6 +144,88 @@ export const adminApi = {
   toggleCollaboratorSuspension: (id: number, suspend: boolean) =>
     api.put<{ success: boolean; data: Collaborator }>(`/admin/collaborators/${id}/suspend?suspend=${suspend}`),
   deleteCollaborator: (id: number) => api.delete<{ success: boolean; data: null }>(`/admin/collaborators/${id}`),
+
+  // Maintenance & Récupération d'incidents (Espace Mainteneur)
+  getMaintenanceOverview: (query?: string) =>
+    api.get<{ success: boolean; data: MaintenanceOverview }>('/admin/maintenance/overview', {
+      params: query ? { query } : undefined,
+    }),
+  retryBlockedPayout: (orderId: number) =>
+    api.post<{ success: boolean; data: PayoutRetryResult }>(`/admin/maintenance/payouts/${orderId}/retry`),
+  unblockUserOtpAndRateLimit: (userId: number, ipAddress?: string) =>
+    api.post<{ success: boolean; data: MaintenanceUserItem; message?: string }>(
+      `/admin/maintenance/users/${userId}/unblock`,
+      ipAddress ? { ipAddress } : {}
+    ),
+  unblockRateLimitEntry: (entryId: number) =>
+    api.delete<{ success: boolean; data: null }>(`/admin/maintenance/rate-limits/${entryId}`),
+  forceLogoutUser: (userId: number) =>
+    api.post<{ success: boolean; data: ForceLogoutResult }>(`/admin/maintenance/users/${userId}/force-logout`),
+  reconcilePendingPayments: () =>
+    api.post<{ success: boolean; data: null }>('/admin/maintenance/reconcile-payments'),
+  clearMaintenanceErrors: () =>
+    api.post<{ success: boolean; data: null }>('/admin/maintenance/errors/clear'),
+
+  // Configuration OTP SMS (INTECH / TWILIO)
+  getOtpSmsConfig: () =>
+    api.get<{ success: boolean; data: OtpSmsConfig }>('/admin/maintenance/otp-sms'),
+  updateOtpSmsConfig: (data: {
+    activeProvider: SmsProviderType;
+    intechApiUrl?: string;
+    intechApiKey?: string;
+    intechSenderId?: string;
+    twilioAccountSid?: string;
+    twilioAuthToken?: string;
+    twilioFromNumber?: string;
+  }) =>
+    api.put<{ success: boolean; data: OtpSmsConfig; message?: string }>(
+      '/admin/maintenance/otp-sms',
+      data
+    ),
+  sendTestOtpSms: (data: {
+    provider: SmsProviderType;
+    phone: string;
+    intechApiUrl?: string;
+    intechApiKey?: string;
+    intechSenderId?: string;
+    twilioAccountSid?: string;
+    twilioAuthToken?: string;
+    twilioFromNumber?: string;
+  }) =>
+    api.post<{ success: boolean; data: SendTestSmsResult; message?: string }>(
+      '/admin/maintenance/otp-sms/test',
+      data
+    ),
+
+  // Journaux filtrables et Alertes Mainteneur
+  getErrorLogs: (params?: { level?: string; category?: string; query?: string; from?: string; to?: string }) =>
+    api.get<{ success: boolean; data: SystemErrorItem[] }>('/admin/maintenance/logs', { params }),
+  getMaintainerAlerts: () =>
+    api.get<{ success: boolean; data: MaintainerAlertEvent[] }>('/admin/maintenance/alerts'),
+  getMaintainerAlertConfig: () =>
+    api.get<{ success: boolean; data: MaintainerAlertConfig }>('/admin/maintenance/alerts/config'),
+  updateMaintainerAlertConfig: (data: {
+    enabled?: boolean;
+    alertEmail?: string;
+    alertPhone?: string;
+    emailEnabled?: boolean;
+    smsEnabled?: boolean;
+    emailWebhookUrl?: string;
+    paymentFailureThreshold?: number;
+    paymentFailureWindowMinutes?: number;
+    cooldownMinutes?: number;
+  }) =>
+    api.put<{ success: boolean; data: MaintainerAlertConfig; message?: string }>(
+      '/admin/maintenance/alerts/config',
+      data
+    ),
+  sendTestMaintainerAlert: (data?: { channel?: string; recipient?: string }) =>
+    api.post<{ success: boolean; data: MaintainerAlertEvent; message?: string }>(
+      '/admin/maintenance/alerts/test',
+      data || {}
+    ),
+  runMaintainerHealthCheck: () =>
+    api.post<{ success: boolean; data: { databaseOk: boolean } }>('/admin/maintenance/alerts/health-check'),
 };
 
 /**

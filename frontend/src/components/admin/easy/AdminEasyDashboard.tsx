@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ShoppingBag,
   Truck,
@@ -14,6 +15,7 @@ import {
   EyeOff,
   X,
   KeyRound,
+  ArrowLeft,
 } from 'lucide-react';
 import { Logo } from '../../Logo';
 import {
@@ -29,6 +31,9 @@ import { EasyPaymentsSection } from './EasyPaymentsSection';
 import { EasyOrdersSection } from './EasyOrdersSection';
 import { EasyUsersSection } from './EasyUsersSection';
 import { EasyReportsSection } from './EasyReportsSection';
+import { EasyOrderDetailModal } from './EasyOrderDetailModal';
+import { InfoHoverButton } from './InfoHoverButton';
+import { MemberFormData } from './EasyUserFormModal';
 
 export type EasyTabType = 'overview' | 'products' | 'payments' | 'orders' | 'users' | 'reports';
 
@@ -39,6 +44,7 @@ interface AdminEasyDashboardProps {
   products: Product[];
   onSetProductStatus: (productId: number, status: string) => void;
   onDeleteProduct: (productId: number) => void;
+  onViewProductDetail: (product: Product) => void;
   orders: Order[];
   onOpenDeliveryModal: (order: Order) => void;
   payments: AdminPayment[];
@@ -46,6 +52,10 @@ interface AdminEasyDashboardProps {
   onOpenReportModal: (report: any) => void;
   users: User[];
   onToggleSuspendUser: (userId: number, currentSuspended: boolean) => void;
+  onViewUserDetail: (userId: number) => void;
+  onCreateUser: (data: MemberFormData) => Promise<void>;
+  onUpdateUser: (userId: number, data: MemberFormData) => Promise<void>;
+  onDeleteUser: (user: User) => void;
   currentUser: User | null;
   isAdmin: boolean;
   formatPrice: (amount?: number | null) => string;
@@ -61,6 +71,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   products,
   onSetProductStatus,
   onDeleteProduct,
+  onViewProductDetail,
   orders,
   onOpenDeliveryModal,
   payments,
@@ -68,6 +79,10 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   onOpenReportModal,
   users,
   onToggleSuspendUser,
+  onViewUserDetail,
+  onCreateUser,
+  onUpdateUser,
+  onDeleteUser,
   currentUser,
   isAdmin,
   formatPrice,
@@ -78,6 +93,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   onLogout,
 }) => {
   const [activeTab, setActiveTab] = useState<EasyTabType>('overview');
+  const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [maintenanceCode, setMaintenanceCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -160,23 +176,35 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       <header className="bg-white border-b border-gray-150 sticky top-0 z-30 shadow-xs">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Logo size="md" />
-            <div className="hidden sm:block">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-black text-gray-900 leading-none">
-                  ReVibe FliP Administration
-                </h1>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
-                  Mode Simplifié ✨
-                </span>
-              </div>
-              <p className="text-[11px] text-gray-500 mt-0.5">
-                Interface claire et essentielle pour gérer votre plateforme au quotidien
-              </p>
+            <Link to="/" title="Retour à la page d'accueil" className="shrink-0">
+              <Logo size="md" />
+            </Link>
+            <div className="hidden sm:flex items-center gap-2">
+              <h1 className="text-sm font-black text-gray-900 leading-none">
+                ReVibe FliP Administration
+              </h1>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                Mode Simplifié
+              </span>
+              <InfoHoverButton
+                align="left"
+                title="Espace Administration Simplifié"
+                text="Interface organisée et directe pour gérer les chiffres, les vêtements, les paiements, les colis, les membres et les litiges."
+              />
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/"
+              className="h-10 px-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors shrink-0"
+              title="Retourner à la page d'accueil du site"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Page d&apos;accueil</span>
+              <Home className="w-3.5 h-3.5 sm:hidden" />
+            </Link>
+
             <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs">
               <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-700 font-black flex items-center justify-center text-[11px]">
                 {currentUser?.firstName?.charAt(0) || 'A'}
@@ -263,6 +291,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             dashboard={dashboard}
             orders={orders}
             onNavigateTab={(tab) => setActiveTab(tab as EasyTabType)}
+            onViewOrderDetail={(order) => setSelectedOrderDetail(order)}
             formatPrice={formatPrice}
             formatDate={formatDate}
           />
@@ -273,6 +302,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             products={products}
             onSetProductStatus={onSetProductStatus}
             onDeleteProduct={onDeleteProduct}
+            onViewProductDetail={onViewProductDetail}
             formatPrice={formatPrice}
           />
         )}
@@ -290,6 +320,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           <EasyOrdersSection
             orders={orders}
             onOpenDeliveryModal={onOpenDeliveryModal}
+            onViewOrderDetail={(order) => setSelectedOrderDetail(order)}
             formatPrice={formatPrice}
             formatDate={formatDate}
           />
@@ -299,6 +330,10 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           <EasyUsersSection
             users={users}
             onToggleSuspend={onToggleSuspendUser}
+            onViewUserDetail={onViewUserDetail}
+            onCreateUser={onCreateUser}
+            onUpdateUser={onUpdateUser}
+            onDeleteUser={onDeleteUser}
             currentUser={currentUser}
           />
         )}
@@ -311,6 +346,14 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           />
         )}
       </main>
+
+      <EasyOrderDetailModal
+        order={selectedOrderDetail}
+        onClose={() => setSelectedOrderDetail(null)}
+        onOpenDeliveryModal={onOpenDeliveryModal}
+        formatPrice={formatPrice}
+        formatDate={formatDate}
+      />
 
       {/* 4. MODALE CODE MAINTENANCIER */}
       {isMaintenanceModalOpen && (

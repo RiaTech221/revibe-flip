@@ -141,6 +141,11 @@ public class User implements UserDetails {
     @JsonIgnore
     private LocalDateTime lockedUntil;
 
+    @JsonIgnore
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer tokenVersion = 0;
+
     @Column(nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

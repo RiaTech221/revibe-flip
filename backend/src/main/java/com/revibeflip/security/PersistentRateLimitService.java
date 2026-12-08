@@ -174,6 +174,40 @@ public class PersistentRateLimitService {
         }
     }
 
+    @Transactional
+    public int clearKeys(java.util.Collection<String> rawKeys) {
+        if (rawKeys == null || rawKeys.isEmpty()) {
+            return 0;
+        }
+        java.util.List<String> normalized = rawKeys.stream()
+                .filter(k -> k != null && !k.isBlank())
+                .map(this::normalizeKey)
+                .distinct()
+                .toList();
+        if (normalized.isEmpty()) {
+            return 0;
+        }
+        return repository.deleteByBucketKeyIn(normalized);
+    }
+
+    @Transactional
+    public int clearEntriesMatchingSuffix(String suffix) {
+        if (suffix == null || suffix.isBlank()) {
+            return 0;
+        }
+        return repository.deleteByBucketKeyLike("%:" + suffix.trim());
+    }
+
+    @Transactional
+    public void clearById(Long id) {
+        repository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<RateLimitEntry> listAllEntries() {
+        return repository.findAllByOrderByUpdatedAtDesc();
+    }
+
     private String normalizeKey(String rawKey) {
         if (rawKey == null || rawKey.isBlank()) {
             return "unknown";

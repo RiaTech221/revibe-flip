@@ -29,6 +29,12 @@ public class PaymentReconciliationScheduler {
     private final PaymentService paymentService;
     private final LedgerService ledgerService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SystemErrorTracker systemErrorTracker;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private MaintainerAlertService maintainerAlertService;
+
     /**
      * Interroge PayTech toutes les 5 minutes pour les paiements INITIATED depuis plus de 5 minutes.
      */
@@ -52,11 +58,43 @@ public class PaymentReconciliationScheduler {
                     } else if ("canceled".equals(st) || "cancelled".equals(st) || "failed".equals(st) || "expired".equals(st)) {
                         payment.setStatus(PaymentStatus.FAILED);
                         paymentRepository.save(payment);
+                        if (systemErrorTracker != null) {
+                            systemErrorTracker.recordError(
+                                    SystemErrorTracker.LEVEL_ERROR,
+                                    "PAYMENT_FAILED",
+                                    "PaymentReconciliationScheduler",
+                                    "Paiement échoué ou expiré (" + st + ") pour la commande " + payment.getOrder().getOrderNumber(),
+                                    payment.getOrder().getOrderNumber()
+                            );
+                        }
+                        if (maintainerAlertService != null) {
+                            maintainerAlertService.recordPaymentFailure(
+                                    payment.getOrder().getOrderNumber(),
+                                    "Statut PayTech: " + st,
+                                    payment.getOrder().getOrderNumber()
+                            );
+                        }
                     }
                 }
             } catch (Exception e) {
                 log.warn("Échec de vérification différée PayTech pour commande {}: {}",
                         payment.getOrder().getOrderNumber(), e.getMessage());
+                if (systemErrorTracker != null) {
+                    systemErrorTracker.recordError(
+                            SystemErrorTracker.LEVEL_WARN,
+                            "PAYTECH_TIMEOUT",
+                            "PaymentReconciliationScheduler",
+                            "Vérification PayTech impossible pour commande " + payment.getOrder().getOrderNumber() + ": " + e.getMessage(),
+                            payment.getOrder().getOrderNumber()
+                    );
+                }
+                if (maintainerAlertService != null) {
+                    maintainerAlertService.recordServiceDown(
+                            "PAYTECH",
+                            "Vérification PayTech impossible: " + e.getMessage(),
+                            payment.getOrder().getOrderNumber()
+                    );
+                }
             }
         }
     }
@@ -81,6 +119,13 @@ public class PaymentReconciliationScheduler {
         if (paymentsTotal.compareTo(ledgerReceived) != 0) {
             log.error("ALERTE RÉCONCILIATION : écart détecté entre paiements ({} XOF) et grand livre ({} XOF).",
                     paymentsTotal, ledgerReceived);
+            if (maintainerAlertService != null) {
+                maintainerAlertService.recordServiceDown(
+                        "LEDGER_RECONCILIATION",
+                        "Écart comptable détecté : paiements=" + paymentsTotal + " XOF, grand livre=" + ledgerReceived + " XOF.",
+                        null
+                );
+            }
         } else {
             log.info("Réconciliation quotidienne OK : {} XOF alignés entre paiements et grand livre.", paymentsTotal);
         }

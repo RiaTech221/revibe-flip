@@ -4,10 +4,12 @@ import com.revibeflip.entity.Order;
 import com.revibeflip.entity.Payment;
 import com.revibeflip.entity.enums.*;
 import com.revibeflip.repository.DeliveryRepository;
+import com.revibeflip.repository.LedgerEntryRepository;
 import com.revibeflip.repository.OrderRepository;
 import com.revibeflip.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,8 +30,15 @@ public class EscrowReleaseOperations {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final DeliveryRepository deliveryRepository;
+    private final LedgerEntryRepository ledgerEntryRepository;
     private final LedgerService ledgerService;
     private final NotificationService notificationService;
+
+    @Autowired(required = false)
+    private SystemErrorTracker systemErrorTracker;
+
+    @Autowired(required = false)
+    private MaintainerAlertService maintainerAlertService;
 
     public record PayoutPreparation(
             Long orderId,
@@ -162,6 +171,22 @@ public class EscrowReleaseOperations {
                 // Point d'intégration : Relance contrôlée et état « à vérifier » à implémenter pour les échecs réversibles
                 payment.setPayoutStatus(PayoutStatus.MANUAL_REQUIRED);
                 paymentRepository.save(payment);
+                if (systemErrorTracker != null) {
+                    systemErrorTracker.recordError(
+                            SystemErrorTracker.LEVEL_ERROR,
+                            "PAYMENT_PAYOUT",
+                            "EscrowReleaseOperations",
+                            "Virement vendeur refusé pour la commande " + order.getOrderNumber() + " (statut MANUAL_REQUIRED).",
+                            PaymentService.sanitizeAndTruncateRef(payoutReference)
+                    );
+                }
+                if (maintainerAlertService != null) {
+                    maintainerAlertService.recordPaymentFailure(
+                            order.getOrderNumber(),
+                            "Virement vendeur refusé (MANUAL_REQUIRED)",
+                            PaymentService.sanitizeAndTruncateRef(payoutReference)
+                    );
+                }
                 log.warn("Virement refusé pour commande {} (ref: {}). Séquestre maintenu LOCKED.",
                         order.getOrderNumber(), PaymentService.sanitizeAndTruncateRef(payoutReference));
             }
@@ -176,5 +201,67 @@ public class EscrowReleaseOperations {
             log.info("Virement déjà validé COMPLETED par IPN pour commande {} (ref: {}).",
                     order.getOrderNumber(), PaymentService.sanitizeAndTruncateRef(payoutReference));
         }
+    }
+
+    /**
+     * Temps 1 Maintenance : Verrouille sous verrou pessimiste une libération de fonds bloquée
+     * (FAILED, MANUAL_REQUIRED ou NONE sur commande livrée/finalisée encore LOCKED) et prépare une relance unique.
+     */
+    @Transactional
+    public PayoutPreparation prepareAndLockRetryPayout(Long orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Commande non trouvée : " + orderId));
+
+        if (order.getStatus() == OrderStatus.DISPUTED) {
+            throw new IllegalStateException("Un litige est ouvert sur cette commande : relance impossible.");
+        }
+        if (order.getStatus() != OrderStatus.DELIVERED && order.getStatus() != OrderStatus.COMPLETED) {
+            throw new IllegalStateException("La commande n'est pas éligible à une libération de fonds (statut : " + order.getStatus() + ").");
+        }
+
+        Payment payment = paymentRepository.findByOrderIdForUpdate(orderId)
+                .orElseThrow(() -> new IllegalStateException("Paiement introuvable pour la commande : " + orderId));
+
+        if (payment.getStatus() != PaymentStatus.SUCCESS) {
+            throw new IllegalStateException("Le paiement initial de l'acheteur n'est pas validé (statut : " + payment.getStatus() + ").");
+        }
+
+        if (payment.getEscrowStatus() != EscrowStatus.LOCKED) {
+            throw new IllegalStateException("Les fonds ne sont plus sous séquestre (statut : " + payment.getEscrowStatus() + "). Aucune relance nécessaire.");
+        }
+
+        if (payment.getPayoutStatus() == PayoutStatus.PROCESSING || payment.getPayoutStatus() == PayoutStatus.COMPLETED) {
+            throw new IllegalStateException("Cette libération de fonds est déjà en cours ou finalisée (" + payment.getPayoutStatus() + "). Relance en double interdite.");
+        }
+
+        if (ledgerEntryRepository.existsByOrderIdAndEntryType(orderId, LedgerEntryType.SELLER_PAYOUT)) {
+            throw new IllegalStateException("Une écriture comptable SELLER_PAYOUT existe déjà pour cette commande.");
+        }
+
+        String recipientPhone = order.getSeller() != null ? order.getSeller().getPhone() : null;
+        if (recipientPhone == null || recipientPhone.isBlank()) {
+            throw new IllegalArgumentException("Numéro de téléphone du vendeur manquant : renseignez-le avant de relancer le virement.");
+        }
+
+        if (order.getStatus() != OrderStatus.COMPLETED) {
+            OrderStateMachine.validateTransition(order.getStatus(), OrderStatus.COMPLETED);
+            order.setStatus(OrderStatus.COMPLETED);
+            orderRepository.save(order);
+        }
+
+        String payoutReference = "PAYOUT-" + UUID.randomUUID();
+        payment.setPayoutReference(payoutReference);
+        payment.setPayoutStatus(PayoutStatus.PROCESSING);
+        payment.setPayoutRecipientPhone(recipientPhone);
+        paymentRepository.save(payment);
+
+        return new PayoutPreparation(
+                order.getId(),
+                order.getOrderNumber(),
+                payoutReference,
+                order.getSellerPayout(),
+                recipientPhone,
+                payment.getPaymentMethod()
+        );
     }
 }

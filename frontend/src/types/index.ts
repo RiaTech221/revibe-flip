@@ -508,6 +508,7 @@ export interface AdminActionLog {
   adminName: string;
   adminPhone: string;
   actionType: string;
+  space?: 'ADMIN' | 'MAINTAINER';
   targetType: string;
   targetId: string;
   details: string;
@@ -611,4 +612,149 @@ export interface MediaAsset {
   altText: string;
   uploadedByName: string;
   createdAt: string;
+}
+
+export interface BlockedPayoutItem {
+  paymentId: number;
+  orderId: number;
+  orderNumber: string;
+  orderStatus: string;
+  payoutStatus: string;
+  escrowStatus: string;
+  paymentMethod: string;
+  sellerPayout: number;
+  sellerName: string;
+  sellerPhone?: string;
+  payoutReference?: string;
+  retryable: boolean;
+  createdAt: string;
+}
+
+export interface MaintenanceUserItem {
+  id: number;
+  fullName: string;
+  phone: string;
+  email?: string;
+  role: string;
+  isVerified: boolean;
+  isSuspended: boolean;
+  otpAttempts: number;
+  resetOtpAttempts: number;
+  failedLoginAttempts: number;
+  lockedUntil?: string;
+  rateLimited: boolean;
+  otpBlocked: boolean;
+  loginLocked: boolean;
+  tokenVersion: number;
+  activeSessionCount: number;
+}
+
+export interface RateLimitEntryItem {
+  id: number;
+  bucketKey: string;
+  requestCount: number;
+  windowStart: string;
+  lastSentAt?: string;
+  blockedUntil?: string;
+  currentlyBlocked: boolean;
+  updatedAt: string;
+}
+
+export interface SystemErrorItem {
+  id: string;
+  level: 'CRITICAL' | 'ERROR' | 'WARN' | string;
+  category: string;
+  source: string;
+  message: string;
+  trackingId?: string;
+  occurredAt: string;
+}
+
+export interface MaintainerAlertConfig {
+  enabled: boolean;
+  alertEmail?: string;
+  alertPhone?: string;
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  hasEmailWebhook: boolean;
+  emailWebhookHost?: string;
+  paymentFailureThreshold: number;
+  paymentFailureWindowMinutes: number;
+  cooldownMinutes: number;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+export interface MaintainerAlertEvent {
+  id?: number;
+  alertType: string;
+  severity: string;
+  title: string;
+  message: string;
+  channel: string;
+  recipient?: string;
+  deliveryStatus: string;
+  deliveryDetail?: string;
+  trackingId?: string;
+  createdAt: string;
+}
+
+export interface SystemHealthSummary {
+  databaseOk: boolean;
+  maintenanceMode: boolean;
+  stalePendingPayments: number;
+  blockedPayoutCount: number;
+  blockedUsersCount: number;
+  activeSessionsTotal: number;
+  recentErrorsCount: number;
+}
+
+export interface MaintenanceOverview {
+  health: SystemHealthSummary;
+  blockedPayouts: BlockedPayoutItem[];
+  blockedUsers: MaintenanceUserItem[];
+  users: MaintenanceUserItem[];
+  rateLimitEntries: RateLimitEntryItem[];
+  recentErrors: SystemErrorItem[];
+}
+
+export interface PayoutRetryResult {
+  orderId: number;
+  orderNumber: string;
+  payoutReference: string;
+  accepted: boolean;
+  payoutStatus: string;
+  escrowStatus: string;
+  message: string;
+}
+
+export interface ForceLogoutResult {
+  userId: number;
+  fullName: string;
+  revokedRefreshTokens: number;
+  newTokenVersion: number;
+  message: string;
+}
+
+export type SmsProviderType = 'INTECH' | 'TWILIO';
+
+export interface OtpSmsConfig {
+  activeProvider: SmsProviderType;
+  intechApiUrl?: string;
+  intechSenderId?: string;
+  hasIntechApiKey: boolean;
+  intechConfigured: boolean;
+  twilioFromNumber?: string;
+  hasTwilioAccountSid: boolean;
+  hasTwilioAuthToken: boolean;
+  twilioConfigured: boolean;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+export interface SendTestSmsResult {
+  success: boolean;
+  provider: SmsProviderType;
+  maskedPhone: string;
+  message: string;
 }

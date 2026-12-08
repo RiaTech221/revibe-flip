@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -22,12 +23,15 @@ import {
   Menu,
   X,
   Sparkles,
+  Home,
+  Wrench,
 } from 'lucide-react';
 import { AdminDashboard, User, AdminPermission } from '../../types';
 import { Logo } from '../Logo';
 
 export type AdminTabType =
   | 'kpi'
+  | 'maintenance'
   | 'products'
   | 'categories'
   | 'users'
@@ -133,6 +137,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       adminOnly: true,
     },
     {
+      id: 'maintenance',
+      label: 'Maintenance & Incidents',
+      shortLabel: 'Maintenance',
+      icon: <Wrench className="w-4 h-4 shrink-0" />,
+      adminOnly: true,
+    },
+    {
       id: 'audit',
       label: "Journal d'Audit",
       shortLabel: 'Audit',
@@ -203,6 +214,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   const renderProfileFooter = () => (
     <div className="pt-4 border-t border-gray-150 space-y-3">
+      <Link
+        to="/"
+        onClick={() => setMobileMenuOpen(false)}
+        className="w-full py-2 px-3 rounded-xl bg-gray-50 hover:bg-purple-50 text-gray-700 hover:text-purple-700 border border-gray-200 font-bold text-xs transition-colors flex items-center justify-center gap-2"
+      >
+        <Home className="w-3.5 h-3.5" />
+        <span>Retour à la page d&apos;accueil</span>
+      </Link>
+
       {onSwitchToSimplified && (
         <div className="p-3 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-purple-50 border border-purple-200/80 shadow-xs">
           <div className="flex items-center gap-1.5 text-purple-900 font-bold text-xs mb-1">
@@ -268,14 +288,23 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onLogout}
-          className="p-2 rounded-xl text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors cursor-pointer shrink-0"
-          title="Déconnexion"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to="/"
+            className="p-2 rounded-xl text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors shrink-0"
+            title="Retour à la page d'accueil"
+          >
+            <Home className="w-4 h-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="p-2 rounded-xl text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors cursor-pointer shrink-0"
+            title="Déconnexion"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* 2. Tiroir coulissant Mobile (< lg) */}
@@ -288,7 +317,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white p-5 flex flex-col justify-between overflow-y-auto shadow-2xl">
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-2">
-                <Logo />
+                <Link to="/" onClick={() => setMobileMenuOpen(false)} title="Retour à la page d'accueil">
+                  <Logo />
+                </Link>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
@@ -309,7 +340,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 w-72 bg-white border-r border-gray-150 p-5 flex-col justify-between z-30 shadow-xs overflow-y-auto no-scrollbar">
         <div className="space-y-4">
           <div className="flex items-center gap-3 px-2">
-            <Logo />
+            <Link to="/" title="Retour à la page d'accueil">
+              <Logo />
+            </Link>
           </div>
           {renderNavList()}
         </div>
