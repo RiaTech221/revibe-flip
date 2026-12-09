@@ -588,6 +588,7 @@ export const SellerProductModal: React.FC<SellerProductModalProps> = ({
                         <img
                           src={thumbSrc}
                           alt={`Miniature ${idx + 1}`}
+                          loading="lazy"
                           onError={() => setBrokenUrls((prev) => ({ ...prev, [url]: true }))}
                           className="w-full h-full object-cover"
                         />

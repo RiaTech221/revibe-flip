@@ -42,6 +42,7 @@ public class AdminController {
     private final ReportService reportService;
     private final com.revibeflip.service.LedgerService ledgerService;
     private final com.revibeflip.service.PlatformStatusService platformStatusService;
+    private final com.revibeflip.service.MessageRetentionService messageRetentionService;
 
     // ==========================================
     // 2. DASHBOARD (VUE D'ENSEMBLE)
@@ -488,6 +489,33 @@ public class AdminController {
     ) {
         PlatformStatusDto updated = platformStatusService.updateStatus(request, admin);
         return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "État de la plateforme mis à jour avec succès."));
+    }
+
+    @GetMapping("/message-retention")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Récupérer les paramètres de suppression automatique des anciens messages (US-57)")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<MessageRetentionConfigDto>> getMessageRetentionConfig() {
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(messageRetentionService.getConfig()));
+    }
+
+    @GetMapping("/message-retention/preview")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Aperçu du nombre de messages éligibles à la suppression avant validation (US-57)")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<MessageRetentionPreviewDto>> previewMessageRetention(
+            @RequestParam(required = false) Integer days
+    ) {
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(messageRetentionService.previewPurge(days)));
+    }
+
+    @PutMapping("/message-retention")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Mettre à jour la suppression automatique des anciens messages (US-57)")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<MessageRetentionConfigDto>> updateMessageRetentionConfig(
+            @RequestBody UpdateMessageRetentionRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        MessageRetentionConfigDto updated = messageRetentionService.updateConfig(request, admin);
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "Paramètres de conservation des messages mis à jour."));
     }
 
     @GetMapping("/conversations/{id}/audit-view")

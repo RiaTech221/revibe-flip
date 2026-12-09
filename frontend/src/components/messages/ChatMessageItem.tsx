@@ -70,7 +70,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, curre
             <img
               src={formatImageUrl(message.imageUrl)}
               alt="Détail article"
-              className="w-full max-w-[260px] max-h-56 rounded-xl object-cover cursor-pointer hover:opacity-95 transition-opacity"
+              className="w-full max-w-[200px] sm:max-w-[260px] max-h-56 rounded-xl object-cover cursor-pointer hover:opacity-95 transition-opacity"
               onClick={() => window.open(formatImageUrl(message.imageUrl), '_blank')}
             />
           )

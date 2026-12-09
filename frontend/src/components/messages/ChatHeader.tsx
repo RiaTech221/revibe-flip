@@ -41,7 +41,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
     : activeConversation.buyer;
 
   return (
-    <div className="bg-white border-b border-gray-150 p-3 sm:p-4 space-y-3 shrink-0">
+    <div className="bg-white border-b border-gray-150 p-2.5 sm:p-3 space-y-2 shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {onBackMobile && (
@@ -115,7 +115,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
 
       {/* BANDEAU ÉPINGLÉ : ARTICLE CONCERNÉ */}
       {activeConversation.productId && (
-        <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-200/90 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-2 sm:p-2.5 rounded-2xl bg-purple-50/70 border border-purple-200/90 flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={
@@ -124,7 +124,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
                   : '/placeholder-product.svg'
               }
               alt=""
-              className="w-12 h-12 rounded-xl object-cover border border-purple-200 shrink-0"
+              className="w-10 h-10 rounded-xl object-cover border border-purple-200 shrink-0"
             />
             <div className="min-w-0">
               <Link

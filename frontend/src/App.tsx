@@ -26,20 +26,28 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
-import { SellPage } from './pages/SellPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { OrderDetailPage } from './pages/OrderDetailPage';
-import { PaymentReturnPage } from './pages/PaymentReturnPage';
-import { MessagesPage } from './pages/MessagesPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { SellerDashboardPage } from './pages/SellerDashboardPage';
-import { AdminPage } from './pages/AdminPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { CommentCaMarchePage } from './pages/CommentCaMarchePage';
-import { FaqPage } from './pages/FaqPage';
-import { ContactPage } from './pages/ContactPage';
-import { CmsPageView } from './pages/CmsPageView';
+
+// Pages secondaires chargées à la demande (code splitting par route, US-44)
+const SellPage = lazy(() => import('./pages/SellPage').then((m) => ({ default: m.SellPage })));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })));
+const PaymentReturnPage = lazy(() => import('./pages/PaymentReturnPage').then((m) => ({ default: m.PaymentReturnPage })));
+const MessagesPage = lazy(() => import('./pages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const SellerDashboardPage = lazy(() => import('./pages/SellerDashboardPage').then((m) => ({ default: m.SellerDashboardPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const CommentCaMarchePage = lazy(() => import('./pages/CommentCaMarchePage').then((m) => ({ default: m.CommentCaMarchePage })));
+const FaqPage = lazy(() => import('./pages/FaqPage').then((m) => ({ default: m.FaqPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const CmsPageView = lazy(() => import('./pages/CmsPageView').then((m) => ({ default: m.CmsPageView })));
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="w-10 h-10 rounded-full border-4 border-purple-200 border-t-purple-700 animate-spin" />
+  </div>
+);
 
 const AppLayout: React.FC = () => {
   const location = useLocation();
@@ -67,6 +75,7 @@ const AppLayout: React.FC = () => {
 
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isSellerRoute = location.pathname.startsWith('/seller');
+  const isMessagesRoute = location.pathname.startsWith('/messages');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const isStorefront = !isAdminRoute && !isSellerRoute && !isAuthPage;
 
@@ -118,6 +127,7 @@ const AppLayout: React.FC = () => {
         </>
       )}
       <main className="flex-1">
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Authentification Split Screen Moderne */}
           <Route path="/login" element={<LoginPage />} />
@@ -227,8 +237,9 @@ const AppLayout: React.FC = () => {
           {/* Redirection 404 vers l'accueil vitrine */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
-      {isStorefront && <Footer />}
+      {isStorefront && !isMessagesRoute && <Footer />}
       <AuthModal />
       <CartDrawer />
     </div>
