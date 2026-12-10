@@ -508,6 +508,7 @@ export interface AdminActionLog {
   adminName: string;
   adminPhone: string;
   actionType: string;
+  space?: 'ADMIN' | 'MAINTAINER';
   targetType: string;
   targetId: string;
   details: string;
@@ -611,4 +612,236 @@ export interface MediaAsset {
   altText: string;
   uploadedByName: string;
   createdAt: string;
+}
+
+export interface BlockedPayoutItem {
+  paymentId: number;
+  orderId: number;
+  orderNumber: string;
+  orderStatus: string;
+  payoutStatus: string;
+  escrowStatus: string;
+  paymentMethod: string;
+  sellerPayout: number;
+  sellerName: string;
+  sellerPhone?: string;
+  payoutReference?: string;
+  retryable: boolean;
+  createdAt: string;
+}
+
+export interface MaintenanceUserItem {
+  id: number;
+  fullName: string;
+  phone: string;
+  email?: string;
+  role: string;
+  isVerified: boolean;
+  isSuspended: boolean;
+  otpAttempts: number;
+  resetOtpAttempts: number;
+  failedLoginAttempts: number;
+  lockedUntil?: string;
+  rateLimited: boolean;
+  otpBlocked: boolean;
+  loginLocked: boolean;
+  tokenVersion: number;
+  activeSessionCount: number;
+}
+
+export interface RateLimitEntryItem {
+  id: number;
+  bucketKey: string;
+  requestCount: number;
+  windowStart: string;
+  lastSentAt?: string;
+  blockedUntil?: string;
+  currentlyBlocked: boolean;
+  updatedAt: string;
+}
+
+export interface SystemErrorItem {
+  id: string;
+  level: 'CRITICAL' | 'ERROR' | 'WARN' | string;
+  category: string;
+  source: string;
+  message: string;
+  trackingId?: string;
+  occurredAt: string;
+}
+
+export interface MaintainerAlertConfig {
+  enabled: boolean;
+  alertEmail?: string;
+  alertPhone?: string;
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  hasEmailWebhook: boolean;
+  emailWebhookHost?: string;
+  paymentFailureThreshold: number;
+  paymentFailureWindowMinutes: number;
+  cooldownMinutes: number;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+export interface MaintainerAlertEvent {
+  id?: number;
+  alertType: string;
+  severity: string;
+  title: string;
+  message: string;
+  channel: string;
+  recipient?: string;
+  deliveryStatus: string;
+  deliveryDetail?: string;
+  trackingId?: string;
+  createdAt: string;
+}
+
+export interface SystemHealthSummary {
+  databaseOk: boolean;
+  maintenanceMode: boolean;
+  stalePendingPayments: number;
+  blockedPayoutCount: number;
+  blockedUsersCount: number;
+  activeSessionsTotal: number;
+  recentErrorsCount: number;
+}
+
+export interface MaintenanceOverview {
+  health: SystemHealthSummary;
+  blockedPayouts: BlockedPayoutItem[];
+  blockedUsers: MaintenanceUserItem[];
+  users: MaintenanceUserItem[];
+  rateLimitEntries: RateLimitEntryItem[];
+  recentErrors: SystemErrorItem[];
+}
+
+export interface PayoutRetryResult {
+  orderId: number;
+  orderNumber: string;
+  payoutReference: string;
+  accepted: boolean;
+  payoutStatus: string;
+  escrowStatus: string;
+  message: string;
+}
+
+export interface ForceLogoutResult {
+  userId: number;
+  fullName: string;
+  revokedRefreshTokens: number;
+  newTokenVersion: number;
+  message: string;
+}
+
+export type SmsProviderType = 'INTECH' | 'TWILIO';
+
+export interface OtpSmsConfig {
+  activeProvider: SmsProviderType;
+  intechApiUrl?: string;
+  intechSenderId?: string;
+  hasIntechApiKey: boolean;
+  intechConfigured: boolean;
+  twilioFromNumber?: string;
+  hasTwilioAccountSid: boolean;
+  hasTwilioAuthToken: boolean;
+  twilioConfigured: boolean;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+export interface SendTestSmsResult {
+  success: boolean;
+  provider: SmsProviderType;
+  maskedPhone: string;
+  message: string;
+}
+
+export type TextTemplateCategory = 'OTP_SMS' | 'NOTIFICATION' | 'HELP_PAGE';
+
+export interface AppTextTemplate {
+  id: number;
+  templateKey: string;
+  category: TextTemplateCategory;
+  label: string;
+  description?: string;
+  title?: string | null;
+  body: string;
+  availableVariables: string[];
+  currentVersion: number;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+export interface AppTextTemplateVersion {
+  id: number;
+  versionNumber: number;
+  title?: string | null;
+  body: string;
+  changeSummary?: string;
+  createdByName?: string;
+  createdAt: string;
+}
+
+export interface FaqItemVersion {
+  id: number;
+  versionNumber: number;
+  question: string;
+  answer: string;
+  category: string;
+  sortOrder: number;
+  isPublished: boolean;
+  changeSummary?: string;
+  createdByName?: string;
+  createdAt: string;
+}
+
+export interface HelpTextEntry {
+  title?: string | null;
+  body: string;
+}
+
+export type HelpTextsMap = Record<string, HelpTextEntry>;
+
+export interface MaintenanceBackup {
+  id: number;
+  backupCode: string;
+  triggerType: string;
+  status: string;
+  fileName: string;
+  sizeBytes: number;
+  recordSummary?: string;
+  errorMessage?: string;
+  createdByName?: string;
+  createdAt: string;
+  lastRestoredAt?: string;
+  lastRestoredByName?: string;
+}
+
+export interface RestoreBackupResult {
+  backupId: number;
+  backupCode: string;
+  restoredAt: string;
+  restoredCategories: number;
+  restoredPages: number;
+  restoredFaqs: number;
+  restoredTemplates: number;
+  settingsRestored: boolean;
+  message: string;
+}
+
+export interface ScheduledTaskStatus {
+  taskKey: string;
+  label: string;
+  description?: string;
+  cronExpression: string;
+  scheduleLabel: string;
+  canRunManually: boolean;
+  lastStatus: string;
+  lastRunAt?: string;
+  lastDurationMs?: number;
+  lastResultMessage?: string;
+  runCount: number;
 }

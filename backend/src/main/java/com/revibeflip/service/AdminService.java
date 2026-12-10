@@ -60,6 +60,10 @@ public class AdminService {
     }
     private final Map<String, DashboardCacheEntry> dashboardCache = new ConcurrentHashMap<>();
 
+    public void invalidateDashboardCache() {
+        dashboardCache.clear();
+    }
+
     // ==========================================
     // 2. DASHBOARD (VUE D'ENSEMBLE)
     // ==========================================
@@ -1141,10 +1145,25 @@ public class AdminService {
     }
 
     // ==========================================
-    // 11. AUDIT TRAIL / JOURNALISATION (AVEC PAGINATION)
+    // 11. AUDIT TRAIL / JOURNALISATION (AVEC PAGINATION ET FILTRES ESPACE)
     // ==========================================
     public PageResponseDto<AdminActionLogDto> getAuditLogsPage(Pageable pageable) {
-        Page<AdminActionLog> page = adminActionLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+        return getAuditLogsPage(null, null, pageable);
+    }
+
+    public PageResponseDto<AdminActionLogDto> getAuditLogsPage(String space, String query, Pageable pageable) {
+        String normalizedSpace = null;
+        if (space != null && !space.isBlank() && !"ALL".equalsIgnoreCase(space.trim())) {
+            String upper = space.trim().toUpperCase(java.util.Locale.ROOT);
+            if ("ADMIN".equals(upper) || "MAINTAINER".equals(upper)) {
+                normalizedSpace = upper;
+            }
+        }
+        String normalizedQuery = (query != null && !query.isBlank()) ? query.trim() : null;
+
+        Page<AdminActionLog> page = (normalizedSpace == null && normalizedQuery == null)
+                ? adminActionLogRepository.findAllByOrderByCreatedAtDesc(pageable)
+                : adminActionLogRepository.searchAuditLogs(normalizedSpace, normalizedQuery, pageable);
         return PageResponseDto.fromPage(page.map(AdminActionLogDto::fromEntity));
     }
 

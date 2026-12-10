@@ -1,6 +1,7 @@
 package com.revibeflip.controller;
 
 import com.revibeflip.dto.*;
+import com.revibeflip.dto.TextTemplateDtos.FaqItemVersionDto;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.ContactMessageStatus;
 import com.revibeflip.entity.enums.PageStatus;
@@ -171,6 +172,25 @@ public class AdminCmsController {
     ) {
         faqService.adminDeleteFaqItem(id, admin);
         return ResponseEntity.ok(ApiResponse.ok(null, "Question FAQ supprimée."));
+    }
+
+    @Operation(summary = "Historique des versions d'une question FAQ")
+    @GetMapping("/faq/{id}/versions")
+    public ResponseEntity<ApiResponse<List<FaqItemVersionDto>>> getFaqVersions(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(faqService.adminGetFaqVersions(id)));
+    }
+
+    @Operation(summary = "Restaurer une version antérieure d'une question FAQ")
+    @PostMapping("/faq/{id}/versions/{versionNumber}/restore")
+    public ResponseEntity<ApiResponse<FaqItemDto>> restoreFaqVersion(
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber,
+            @AuthenticationPrincipal User admin
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                faqService.adminRestoreFaqVersion(id, versionNumber, admin),
+                "Version " + versionNumber + " restaurée avec succès."
+        ));
     }
 
     // --- 3. FOOTER & RÉSEAUX SOCIAUX ---

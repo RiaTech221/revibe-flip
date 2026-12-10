@@ -1,6 +1,7 @@
 package com.revibeflip.controller;
 
 import com.revibeflip.dto.*;
+import com.revibeflip.dto.TextTemplateDtos.HelpTextEntryDto;
 import com.revibeflip.entity.User;
 import com.revibeflip.service.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.net.MalformedURLException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Contrôleur REST public pour la consultation des pages légales, FAQ et paramètres de la plateforme.
@@ -37,6 +39,7 @@ public class PublicContentController {
     private final MediaAssetService mediaAssetService;
     private final com.revibeflip.security.ClientIpResolver clientIpResolver;
     private final PlatformStatusService platformStatusService;
+    private final AppTextTemplateService appTextTemplateService;
 
     @Operation(summary = "Récupérer la configuration dynamique du footer (liens, réseaux sociaux, support, mentions)")
     @GetMapping("/api/content/footer")
@@ -79,6 +82,14 @@ public class PublicContentController {
         return ResponseEntity.ok(ApiResponse.ok(faqService.getPublishedFaqItems()));
     }
 
+    @Operation(summary = "Récupérer les textes dynamiques des pages d'aide (FAQ et Contact)")
+    @GetMapping("/api/content/help-texts")
+    public ResponseEntity<ApiResponse<Map<String, HelpTextEntryDto>>> getHelpTexts() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(ApiResponse.ok(appTextTemplateService.getPublicHelpTexts()));
+    }
+
     @Operation(summary = "Envoyer un message de contact au support (avec limitation anti-spam par IP)")
     @PostMapping("/api/contact")
     public ResponseEntity<ApiResponse<ContactMessageDto>> submitContact(
@@ -87,7 +98,11 @@ public class PublicContentController {
     ) {
         String clientIp = getClientIp(httpRequest);
         ContactMessageDto result = contactService.submitMessage(request, clientIp);
-        return ResponseEntity.ok(ApiResponse.ok(result, "Votre message a bien été envoyé. Notre équipe vous répondra dans les plus brefs délais."));
+        String successMsg = appTextTemplateService.renderBody("help.contact.success", Map.of());
+        if (successMsg == null || successMsg.isBlank()) {
+            successMsg = "Votre message a bien été envoyé. Notre équipe vous répondra dans les plus brefs délais.";
+        }
+        return ResponseEntity.ok(ApiResponse.ok(result, successMsg));
     }
 
     @Operation(summary = "Télécharger ou visualiser un média (image ou PDF)")

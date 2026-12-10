@@ -31,6 +31,23 @@ import {
   MediaAsset,
   Collaborator,
   AdminPermission,
+  MaintenanceOverview,
+  MaintenanceUserItem,
+  PayoutRetryResult,
+  ForceLogoutResult,
+  OtpSmsConfig,
+  SendTestSmsResult,
+  SmsProviderType,
+  SystemErrorItem,
+  MaintainerAlertConfig,
+  MaintainerAlertEvent,
+  AppTextTemplate,
+  AppTextTemplateVersion,
+  FaqItemVersion,
+  TextTemplateCategory,
+  MaintenanceBackup,
+  RestoreBackupResult,
+  ScheduledTaskStatus,
 } from '../types';
 
 /**
@@ -47,6 +64,33 @@ export const adminApi = {
     api.put(`/admin/users/${id}/suspend?suspend=${suspend}`),
   updateUserRole: (id: number, role: 'ROLE_USER' | 'ROLE_ADMIN') =>
     api.put(`/admin/users/${id}/role`, { role }),
+  createUser: (data: {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email?: string;
+    password: string;
+    role?: 'ROLE_USER' | 'ROLE_ADMIN';
+    city?: string;
+    address?: string;
+    countryCode?: string;
+  }) => api.post<{ success: boolean; data: User }>('/admin/users', data),
+  updateUser: (
+    id: number,
+    data: {
+      firstName: string;
+      lastName: string;
+      phone: string;
+      email?: string;
+      password?: string;
+      role?: 'ROLE_USER' | 'ROLE_ADMIN';
+      city?: string;
+      address?: string;
+      countryCode?: string;
+    }
+  ) => api.put<{ success: boolean; data: User }>(`/admin/users/${id}`, data),
+  deleteUser: (id: number) =>
+    api.delete<{ success: boolean; data: null }>(`/admin/users/${id}`),
   getProducts: (params?: { query?: string; status?: string; categoryId?: number; sellerId?: number; page?: number; size?: number }) =>
     api.get<{ success: boolean; data: PageResponse<Product> }>('/admin/products', { params }),
   setProductStatus: (id: number, status: string) =>
@@ -115,7 +159,7 @@ export const adminApi = {
         lastPurgeDeletedCount: number | null;
       };
     }>('/admin/message-retention', data),
-  getAuditLogs: (params?: { page?: number; size?: number }) =>
+  getAuditLogs: (params?: { page?: number; size?: number; space?: string; query?: string }) =>
     api.get<{ success: boolean; data: PageResponse<AdminActionLog> }>('/admin/audit-logs', { params }),
   auditViewConversation: (id: number) =>
     api.get<{ success: boolean; data: { conversation: Conversation; messages: Message[] } }>(`/admin/conversations/${id}/audit-view`),
@@ -140,6 +184,164 @@ export const adminApi = {
   toggleCollaboratorSuspension: (id: number, suspend: boolean) =>
     api.put<{ success: boolean; data: Collaborator }>(`/admin/collaborators/${id}/suspend?suspend=${suspend}`),
   deleteCollaborator: (id: number) => api.delete<{ success: boolean; data: null }>(`/admin/collaborators/${id}`),
+
+  // Maintenance & Récupération d'incidents (Espace Mainteneur)
+  getMaintenanceOverview: (query?: string) =>
+    api.get<{ success: boolean; data: MaintenanceOverview }>('/admin/maintenance/overview', {
+      params: query ? { query } : undefined,
+    }),
+  retryBlockedPayout: (orderId: number) =>
+    api.post<{ success: boolean; data: PayoutRetryResult }>(`/admin/maintenance/payouts/${orderId}/retry`),
+  unblockUserOtpAndRateLimit: (userId: number, ipAddress?: string) =>
+    api.post<{ success: boolean; data: MaintenanceUserItem; message?: string }>(
+      `/admin/maintenance/users/${userId}/unblock`,
+      ipAddress ? { ipAddress } : {}
+    ),
+  unblockRateLimitEntry: (entryId: number) =>
+    api.delete<{ success: boolean; data: null }>(`/admin/maintenance/rate-limits/${entryId}`),
+  forceLogoutUser: (userId: number) =>
+    api.post<{ success: boolean; data: ForceLogoutResult }>(`/admin/maintenance/users/${userId}/force-logout`),
+  reconcilePendingPayments: () =>
+    api.post<{ success: boolean; data: null }>('/admin/maintenance/reconcile-payments'),
+  clearMaintenanceErrors: () =>
+    api.post<{ success: boolean; data: null }>('/admin/maintenance/errors/clear'),
+
+  // Configuration OTP SMS (INTECH / TWILIO)
+  getOtpSmsConfig: () =>
+    api.get<{ success: boolean; data: OtpSmsConfig }>('/admin/maintenance/otp-sms'),
+  updateOtpSmsConfig: (data: {
+    activeProvider: SmsProviderType;
+    intechApiUrl?: string;
+    intechApiKey?: string;
+    intechSenderId?: string;
+    twilioAccountSid?: string;
+    twilioAuthToken?: string;
+    twilioFromNumber?: string;
+  }) =>
+    api.put<{ success: boolean; data: OtpSmsConfig; message?: string }>(
+      '/admin/maintenance/otp-sms',
+      data
+    ),
+  sendTestOtpSms: (data: {
+    provider: SmsProviderType;
+    phone: string;
+    intechApiUrl?: string;
+    intechApiKey?: string;
+    intechSenderId?: string;
+    twilioAccountSid?: string;
+    twilioAuthToken?: string;
+    twilioFromNumber?: string;
+  }) =>
+    api.post<{ success: boolean; data: SendTestSmsResult; message?: string }>(
+      '/admin/maintenance/otp-sms/test',
+      data
+    ),
+
+  // Journaux filtrables et Alertes Mainteneur
+  getErrorLogs: (params?: { level?: string; category?: string; query?: string; from?: string; to?: string }) =>
+    api.get<{ success: boolean; data: SystemErrorItem[] }>('/admin/maintenance/logs', { params }),
+  getMaintainerAlerts: () =>
+    api.get<{ success: boolean; data: MaintainerAlertEvent[] }>('/admin/maintenance/alerts'),
+  getMaintainerAlertConfig: () =>
+    api.get<{ success: boolean; data: MaintainerAlertConfig }>('/admin/maintenance/alerts/config'),
+  updateMaintainerAlertConfig: (data: {
+    enabled?: boolean;
+    alertEmail?: string;
+    alertPhone?: string;
+    emailEnabled?: boolean;
+    smsEnabled?: boolean;
+    emailWebhookUrl?: string;
+    paymentFailureThreshold?: number;
+    paymentFailureWindowMinutes?: number;
+    cooldownMinutes?: number;
+  }) =>
+    api.put<{ success: boolean; data: MaintainerAlertConfig; message?: string }>(
+      '/admin/maintenance/alerts/config',
+      data
+    ),
+  sendTestMaintainerAlert: (data?: { channel?: string; recipient?: string }) =>
+    api.post<{ success: boolean; data: MaintainerAlertEvent; message?: string }>(
+      '/admin/maintenance/alerts/test',
+      data || {}
+    ),
+  runMaintainerHealthCheck: () =>
+    api.post<{ success: boolean; data: { databaseOk: boolean } }>('/admin/maintenance/alerts/health-check'),
+
+  // Modèles de textes (SMS OTP, Notifications, Pages d'aide FAQ & Contact)
+  getTextTemplates: (category?: TextTemplateCategory) =>
+    api.get<{ success: boolean; data: AppTextTemplate[] }>('/admin/maintenance/templates', {
+      params: category ? { category } : undefined,
+    }),
+  updateTextTemplate: (
+    templateKey: string,
+    data: { title?: string; body: string; changeSummary?: string }
+  ) =>
+    api.put<{ success: boolean; data: AppTextTemplate; message?: string }>(
+      `/admin/maintenance/templates/${encodeURIComponent(templateKey)}`,
+      data
+    ),
+  getTextTemplateVersions: (templateKey: string) =>
+    api.get<{ success: boolean; data: AppTextTemplateVersion[] }>(
+      `/admin/maintenance/templates/${encodeURIComponent(templateKey)}/versions`
+    ),
+  restoreTextTemplateVersion: (templateKey: string, versionNumber: number) =>
+    api.post<{ success: boolean; data: AppTextTemplate; message?: string }>(
+      `/admin/maintenance/templates/${encodeURIComponent(templateKey)}/versions/${versionNumber}/restore`
+    ),
+  getMaintenanceFaq: () =>
+    api.get<{ success: boolean; data: FaqItem[] }>('/admin/maintenance/faq'),
+  createMaintenanceFaq: (data: {
+    question: string;
+    answer: string;
+    category: string;
+    sortOrder?: number;
+    isPublished?: boolean;
+  }) =>
+    api.post<{ success: boolean; data: FaqItem; message?: string }>('/admin/maintenance/faq', data),
+  updateMaintenanceFaq: (
+    id: number,
+    data: {
+      question: string;
+      answer: string;
+      category: string;
+      sortOrder?: number;
+      isPublished?: boolean;
+    }
+  ) =>
+    api.put<{ success: boolean; data: FaqItem; message?: string }>(
+      `/admin/maintenance/faq/${id}`,
+      data
+    ),
+  getMaintenanceFaqVersions: (id: number) =>
+    api.get<{ success: boolean; data: FaqItemVersion[] }>(`/admin/maintenance/faq/${id}/versions`),
+  restoreMaintenanceFaqVersion: (id: number, versionNumber: number) =>
+    api.post<{ success: boolean; data: FaqItem; message?: string }>(
+      `/admin/maintenance/faq/${id}/versions/${versionNumber}/restore`
+    ),
+
+  // Sauvegardes, Restauration & Tâches planifiées
+  getBackups: () =>
+    api.get<{ success: boolean; data: MaintenanceBackup[] }>('/admin/maintenance/backups'),
+  createBackupNow: () =>
+    api.post<{ success: boolean; data: MaintenanceBackup; message?: string }>(
+      '/admin/maintenance/backups'
+    ),
+  restoreBackup: (
+    backupId: number,
+    data: { confirmPrimary: boolean; confirmSecondary: boolean; confirmationText: string }
+  ) =>
+    api.post<{ success: boolean; data: RestoreBackupResult; message?: string }>(
+      `/admin/maintenance/backups/${backupId}/restore`,
+      data
+    ),
+  getScheduledTasks: () =>
+    api.get<{ success: boolean; data: ScheduledTaskStatus[] }>(
+      '/admin/maintenance/scheduled-tasks'
+    ),
+  runScheduledTaskNow: (taskKey: string) =>
+    api.post<{ success: boolean; data: ScheduledTaskStatus; message?: string }>(
+      `/admin/maintenance/scheduled-tasks/${encodeURIComponent(taskKey)}/run`
+    ),
 };
 
 /**
@@ -170,6 +372,10 @@ export const adminCmsApi = {
   updateFaq: (id: number, data: any) =>
     api.put<{ success: boolean; data: FaqItem }>(`/admin/cms/faq/${id}`, data),
   deleteFaq: (id: number) => api.delete(`/admin/cms/faq/${id}`),
+  getFaqVersions: (id: number) =>
+    api.get<{ success: boolean; data: FaqItemVersion[] }>(`/admin/cms/faq/${id}/versions`),
+  restoreFaqVersion: (id: number, versionNumber: number) =>
+    api.post<{ success: boolean; data: FaqItem }>(`/admin/cms/faq/${id}/versions/${versionNumber}/restore`),
 
   // Footer & Settings
   getFooter: () =>

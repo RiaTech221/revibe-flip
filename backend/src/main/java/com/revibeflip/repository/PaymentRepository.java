@@ -38,6 +38,16 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     java.util.List<Payment> findByEscrowStatus(com.revibeflip.entity.enums.EscrowStatus escrowStatus);
 
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT p FROM Payment p JOIN FETCH p.order o " +
+            "WHERE p.status = com.revibeflip.entity.enums.PaymentStatus.SUCCESS " +
+            "AND p.escrowStatus = com.revibeflip.entity.enums.EscrowStatus.LOCKED " +
+            "AND o.status IN (com.revibeflip.entity.enums.OrderStatus.DELIVERED, com.revibeflip.entity.enums.OrderStatus.COMPLETED) " +
+            "AND p.payoutStatus IN (com.revibeflip.entity.enums.PayoutStatus.FAILED, com.revibeflip.entity.enums.PayoutStatus.MANUAL_REQUIRED, com.revibeflip.entity.enums.PayoutStatus.PROCESSING, com.revibeflip.entity.enums.PayoutStatus.NONE) " +
+            "ORDER BY p.createdAt DESC"
+    )
+    java.util.List<Payment> findBlockedEscrowPayouts();
+
     @org.springframework.data.jpa.repository.Query("SELECT p FROM Payment p WHERE " +
            "(:query IS NULL OR :query = '' OR LOWER(p.transactionReference) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "LOWER(p.order.orderNumber) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
