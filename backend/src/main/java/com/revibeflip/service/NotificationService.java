@@ -7,11 +7,13 @@ import com.revibeflip.entity.enums.NotificationType;
 import com.revibeflip.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -24,6 +26,37 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final SimpMessagingTemplate messagingTemplate;
+
+    @Autowired(required = false)
+    private AppTextTemplateService appTextTemplateService;
+
+    @Transactional
+    public Notification createTemplatedNotification(
+            User user,
+            String templateKey,
+            Map<String, ?> vars,
+            String fallbackTitle,
+            String fallbackMessage,
+            NotificationType type,
+            String link
+    ) {
+        String title = fallbackTitle;
+        String message = fallbackMessage;
+        if (appTextTemplateService != null) {
+            String renderedTitle = appTextTemplateService.renderTitle(templateKey, vars);
+            String renderedBody = appTextTemplateService.renderBody(templateKey, vars);
+            if (!renderedTitle.isBlank()) {
+                title = renderedTitle;
+            }
+            if (!renderedBody.isBlank()) {
+                message = renderedBody;
+            }
+        } else {
+            title = AppTextTemplateService.interpolate(fallbackTitle, vars);
+            message = AppTextTemplateService.interpolate(fallbackMessage, vars);
+        }
+        return createNotification(user, title, message, type, link);
+    }
 
     @Transactional
     public Notification createNotification(User user, String title, String message, NotificationType type, String link) {

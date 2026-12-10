@@ -165,13 +165,59 @@ public class PersistentRateLimitService {
         repository.save(entry);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.revibeflip.service.ScheduledTaskTrackerService scheduledTaskTrackerService;
+
     @Scheduled(fixedDelay = 3_600_000L)
     @Transactional
     public void purgeExpiredEntries() {
+        long start = System.currentTimeMillis();
         int deleted = repository.deleteOlderThan(LocalDateTime.now().minusHours(24));
         if (deleted > 0) {
             log.debug("Nettoyage rate_limit_entries : {} entrée(s) expirée(s) supprimée(s).", deleted);
         }
+        if (scheduledTaskTrackerService != null) {
+            scheduledTaskTrackerService.recordRun(
+                    com.revibeflip.service.ScheduledTaskTrackerService.TASK_RATE_LIMIT_CLEANUP,
+                    "SUCCESS",
+                    deleted + " entrée(s) de limite de débit expirée(s) supprimée(s).",
+                    System.currentTimeMillis() - start
+            );
+        }
+    }
+
+    @Transactional
+    public int clearKeys(java.util.Collection<String> rawKeys) {
+        if (rawKeys == null || rawKeys.isEmpty()) {
+            return 0;
+        }
+        java.util.List<String> normalized = rawKeys.stream()
+                .filter(k -> k != null && !k.isBlank())
+                .map(this::normalizeKey)
+                .distinct()
+                .toList();
+        if (normalized.isEmpty()) {
+            return 0;
+        }
+        return repository.deleteByBucketKeyIn(normalized);
+    }
+
+    @Transactional
+    public int clearEntriesMatchingSuffix(String suffix) {
+        if (suffix == null || suffix.isBlank()) {
+            return 0;
+        }
+        return repository.deleteByBucketKeyLike("%:" + suffix.trim());
+    }
+
+    @Transactional
+    public void clearById(Long id) {
+        repository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<RateLimitEntry> listAllEntries() {
+        return repository.findAllByOrderByUpdatedAtDesc();
     }
 
     private String normalizeKey(String rawKey) {

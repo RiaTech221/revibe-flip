@@ -110,6 +110,9 @@ public class JwtUtil {
         claims.put("userId", userId);
         claims.put("role", role);
         claims.put("fullName", fullName);
+        if (userDetails instanceof com.revibeflip.entity.User appUser) {
+            claims.put("tv", appUser.getTokenVersion() != null ? appUser.getTokenVersion() : 0);
+        }
         return createToken(claims, userDetails.getUsername());
     }
 
@@ -124,7 +127,21 @@ public class JwtUtil {
     }
 
     public Boolean validateToken(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+        final Claims claims = extractAllClaims(token);
+        final String username = claims.getSubject();
+        if (username == null || !username.equals(userDetails.getUsername()) || claims.getExpiration().before(new Date())) {
+            return false;
+        }
+        if (userDetails instanceof com.revibeflip.entity.User appUser) {
+            Integer tokenVersionClaim = claims.get("tv", Integer.class);
+            int currentVersion = appUser.getTokenVersion() != null ? appUser.getTokenVersion() : 0;
+            if (tokenVersionClaim != null && tokenVersionClaim.intValue() != currentVersion) {
+                return false;
+            }
+            if (tokenVersionClaim == null && currentVersion > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 }

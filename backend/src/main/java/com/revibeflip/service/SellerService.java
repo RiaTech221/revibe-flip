@@ -54,6 +54,9 @@ public class SellerService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AppTextTemplateService appTextTemplateService;
+
     private static class SellerDashboardCacheEntry {
         final SellerDashboardDto data;
         final long expiresAt;
@@ -949,11 +952,15 @@ public class SellerService {
         }
 
         // Notification à l'acheteur
-        createNotification(order.getBuyer(),
+        createTemplatedNotification(
+                order.getBuyer(),
+                "notif.order.accepted",
+                Map.of("orderNumber", order.getOrderNumber()),
                 "Commande acceptée !",
-                "Le vendeur a accepté votre commande " + order.getOrderNumber() + ". Préparation en cours.",
+                "Le vendeur a accepté votre commande {orderNumber}. Préparation en cours.",
                 NotificationType.ORDER_CREATED,
-                "/orders/" + order.getId());
+                "/orders/" + order.getId()
+        );
 
         return OrderDto.fromEntity(order);
     }
@@ -993,11 +1000,16 @@ public class SellerService {
         }
 
         // Notification à l'acheteur
-        createNotification(order.getBuyer(),
+        String reasonSuffix = reason != null && !reason.isBlank() ? " : " + reason : "";
+        createTemplatedNotification(
+                order.getBuyer(),
+                "notif.order.declined",
+                Map.of("orderNumber", order.getOrderNumber(), "reasonSuffix", reasonSuffix),
                 "Commande refusée",
-                "Le vendeur a annulé la commande " + order.getOrderNumber() + (reason != null ? " : " + reason : "") + ". Vos fonds vous seront remboursés.",
+                "Le vendeur a annulé la commande {orderNumber}{reasonSuffix}. Vos fonds vous seront remboursés.",
                 NotificationType.ORDER_CREATED,
-                "/orders/" + order.getId());
+                "/orders/" + order.getId()
+        );
 
         return OrderDto.fromEntity(orderRepository.save(order));
     }
@@ -1018,11 +1030,15 @@ public class SellerService {
         order.setDeliveryStatus(DeliveryStatus.PICKED_UP);
         order.setStatus(OrderStatus.SHIPPED);
 
-        createNotification(order.getBuyer(),
+        createTemplatedNotification(
+                order.getBuyer(),
+                "notif.delivery.picked_up",
+                Map.of("orderNumber", order.getOrderNumber()),
                 "Colis pris en charge !",
-                "Votre article pour la commande " + order.getOrderNumber() + " a été remis au transporteur.",
+                "Votre article pour la commande {orderNumber} a été remis au transporteur.",
                 NotificationType.DELIVERY_STATUS_CHANGED,
-                "/orders/" + order.getId());
+                "/orders/" + order.getId()
+        );
 
         return OrderDto.fromEntity(orderRepository.save(order));
     }
@@ -1225,11 +1241,16 @@ public class SellerService {
             messagingTemplate.convertAndSend("/topic/users/" + recipient.getId() + "/messages", dto);
 
             // Création d'une notification push
-            createNotification(recipient,
-                    "Nouveau message de " + sender.getFullName(),
-                    content.length() > 100 ? content.substring(0, 100) + "..." : content,
+            String preview = content.length() > 100 ? content.substring(0, 100) + "..." : content;
+            createTemplatedNotification(
+                    recipient,
+                    "notif.chat.message",
+                    Map.of("senderName", sender.getFullName(), "message", preview),
+                    "Message de {senderName}",
+                    "{message}",
                     NotificationType.NEW_MESSAGE,
-                    "/messages?conversation=" + conversationId);
+                    "/messages?conversation=" + conversationId
+            );
         } catch (Exception e) {
             log.warn("Impossible d'envoyer le message via WebSocket: {}", e.getMessage());
         }
@@ -1266,6 +1287,29 @@ public class SellerService {
     @Transactional
     public void markAllNotificationsAsRead(User user) {
         notificationRepository.markAllAsReadForUser(user.getId());
+    }
+
+    private void createTemplatedNotification(
+            User target,
+            String templateKey,
+            Map<String, ?> vars,
+            String fallbackTitle,
+            String fallbackMessage,
+            NotificationType type,
+            String link
+    ) {
+        String title = fallbackTitle;
+        String message = fallbackMessage;
+        if (appTextTemplateService != null) {
+            String renderedTitle = appTextTemplateService.renderTitle(templateKey, vars);
+            String renderedBody = appTextTemplateService.renderBody(templateKey, vars);
+            if (!renderedTitle.isBlank()) title = renderedTitle;
+            if (!renderedBody.isBlank()) message = renderedBody;
+        } else {
+            title = AppTextTemplateService.interpolate(fallbackTitle, vars);
+            message = AppTextTemplateService.interpolate(fallbackMessage, vars);
+        }
+        createNotification(target, title, message, type, link);
     }
 
     private void createNotification(User target, String title, String message, NotificationType type, String link) {

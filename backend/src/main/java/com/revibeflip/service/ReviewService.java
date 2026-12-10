@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -71,10 +72,16 @@ public class ReviewService {
         seller.setTrustScore(trust);
         userRepository.save(seller);
 
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 seller,
-                "Nouvel avis reçu (" + request.getRating() + "/5 étoiles) !",
-                reviewer.getFullName() + " vous a évalué : " + (request.getComment() != null ? request.getComment() : ""),
+                "notif.review.received",
+                Map.of(
+                        "rating", String.valueOf(request.getRating()),
+                        "reviewerName", reviewer.getFullName(),
+                        "comment", request.getComment() != null ? request.getComment() : ""
+                ),
+                "Nouvel avis reçu ({rating}/5 étoiles) !",
+                "{reviewerName} vous a évalué : {comment}",
                 NotificationType.NEW_REVIEW,
                 "/users/" + seller.getId()
         );

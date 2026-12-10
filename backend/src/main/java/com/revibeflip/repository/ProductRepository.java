@@ -70,6 +70,16 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     java.util.List<Product> findByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 
+    @Query("SELECT p FROM Product p WHERE p.status = com.revibeflip.entity.enums.ProductStatus.DRAFT " +
+           "AND p.updatedAt < :cutoff " +
+           "AND NOT EXISTS (SELECT 1 FROM Order o WHERE o.product = p) " +
+           "AND NOT EXISTS (SELECT 1 FROM OrderItem oi WHERE oi.product = p) " +
+           "AND NOT EXISTS (SELECT 1 FROM CartItem ci WHERE ci.product = p) " +
+           "AND NOT EXISTS (SELECT 1 FROM Conversation c WHERE c.product = p) " +
+           "AND NOT EXISTS (SELECT 1 FROM ChatOffer co WHERE co.product = p) " +
+           "AND NOT EXISTS (SELECT 1 FROM Report r WHERE r.reportedProduct = p)")
+    List<Product> findAbandonedDraftsOlderThan(@Param("cutoff") java.time.LocalDateTime cutoff);
+
     long countByCategoryId(Long categoryId);
 
     @Query("SELECT p FROM Product p WHERE LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :query, '%'))")

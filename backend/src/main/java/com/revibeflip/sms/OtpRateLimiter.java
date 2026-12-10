@@ -113,6 +113,31 @@ public class OtpRateLimiter {
         }
     }
 
+    public void clearForIdentifiers(java.util.Collection<String> identifiers) {
+        if (identifiers == null || identifiers.isEmpty()) {
+            return;
+        }
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (String id : identifiers) {
+            if (id == null || id.isBlank()) continue;
+            String trimmed = id.trim();
+            String lower = trimmed.toLowerCase();
+            keys.add("otp:send:phone:" + trimmed);
+            keys.add("otp:verify:phone:" + trimmed);
+            keys.add("auth:login:id:" + lower);
+            keys.add("otp:send:ip:" + trimmed);
+            keys.add("otp:verify:ip:" + trimmed);
+            keys.add("auth:login:ip:" + trimmed);
+        }
+        if (persistentRateLimitService != null) {
+            persistentRateLimitService.clearKeys(keys);
+        }
+        for (String key : keys) {
+            fallbackBuckets.remove(key);
+            fallbackLastSend.remove(key);
+        }
+    }
+
     private void checkQuotaOnly(String key, int maxRequests, long windowSeconds, String quotaMessage) {
         if (persistentRateLimitService != null) {
             PersistentRateLimitService.RateLimitDecision decision =

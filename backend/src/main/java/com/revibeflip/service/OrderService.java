@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
@@ -180,10 +181,16 @@ public class OrderService {
         }
 
         // Notify seller of new pending order
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 product.getSeller(),
+                "notif.order.created",
+                Map.of(
+                        "buyerName", buyer.getFullName(),
+                        "productTitle", product.getTitle(),
+                        "orderNumber", savedOrder.getOrderNumber()
+                ),
                 "Nouvelle intention d'achat !",
-                buyer.getFullName() + " a initié une commande pour votre article : " + product.getTitle(),
+                "{buyerName} a initié une commande pour votre article : {productTitle}",
                 NotificationType.ORDER_CREATED,
                 "/orders/" + savedOrder.getId()
         );

@@ -10,7 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { contentApi } from '../services/api';
-import { FaqItem } from '../types';
+import { FaqItem, HelpTextsMap } from '../types';
 import {
   HelpCircle,
   Search,
@@ -25,23 +25,27 @@ import {
 
 export const FaqPage: React.FC = () => {
   const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
+  const [helpTexts, setHelpTexts] = useState<HelpTextsMap>({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('TOUTES');
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    contentApi.getFaq()
-      .then((res) => {
-        if (res.data?.data) {
-          setFaqItems(res.data.data);
-          // Ouvrir les 2 premières questions par défaut
-          if (res.data.data.length > 0) {
+    Promise.allSettled([contentApi.getFaq(), contentApi.getHelpTexts()])
+      .then(([faqResult, textsResult]) => {
+        if (faqResult.status === 'fulfilled' && faqResult.value.data?.data) {
+          const items = faqResult.value.data.data;
+          setFaqItems(items);
+          if (items.length > 0) {
             setExpandedIds({
-              [res.data.data[0].id]: true,
-              ...(res.data.data[1] ? { [res.data.data[1].id]: true } : {})
+              [items[0].id]: true,
+              ...(items[1] ? { [items[1].id]: true } : {}),
             });
           }
+        }
+        if (textsResult.status === 'fulfilled' && textsResult.value.data?.data) {
+          setHelpTexts(textsResult.value.data.data);
         }
       })
       .catch((err) => console.error('Erreur chargement FAQ:', err))
@@ -67,6 +71,19 @@ export const FaqPage: React.FC = () => {
     return matchesCategory && matchesSearch;
   });
 
+  const heroTitle = helpTexts['help.faq.hero']?.title || 'Foire Aux Questions (FAQ)';
+  const heroBody =
+    helpTexts['help.faq.hero']?.body ||
+    'Retrouvez ici les réponses aux questions les plus fréquentes sur le fonctionnement des commandes, du paiement sécurisé, de la livraison et des litiges sur ReVibe FliP.';
+  const emptyTitle = helpTexts['help.faq.empty']?.title || 'Aucune réponse trouvée';
+  const emptyBody =
+    helpTexts['help.faq.empty']?.body ||
+    'Essayez un autre terme de recherche ou contactez directement notre support.';
+  const ctaTitle = helpTexts['help.faq.cta']?.title || "Vous n'avez pas trouvé votre réponse ?";
+  const ctaBody =
+    helpTexts['help.faq.cta']?.body ||
+    'Notre équipe de support basée à Dakar vous répond sous 24h.';
+
   return (
     <div className="min-h-screen bg-slate-50/70 py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="max-w-4xl mx-auto space-y-10">
@@ -78,10 +95,10 @@ export const FaqPage: React.FC = () => {
             <span>Centre d'Aide</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
-            Foire Aux Questions (FAQ)
+            {heroTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-            Retrouvez ici les réponses aux questions les plus fréquentes sur le fonctionnement des commandes, du paiement sécurisé, de la livraison et des litiges sur ReVibe FliP.
+          <p className="text-xs sm:text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+            {heroBody}
           </p>
 
           {/* BARRE DE RECHERCHE */}
@@ -125,8 +142,8 @@ export const FaqPage: React.FC = () => {
         ) : filteredItems.length === 0 ? (
           <div className="bg-white rounded-3xl p-10 border border-gray-150 text-center space-y-3">
             <HelpCircle className="w-10 h-10 text-gray-300 mx-auto" />
-            <h3 className="text-sm font-black text-gray-800">Aucune réponse trouvée</h3>
-            <p className="text-xs text-gray-500">Essayez un autre terme de recherche ou contactez directement notre support.</p>
+            <h3 className="text-sm font-black text-gray-800">{emptyTitle}</h3>
+            <p className="text-xs text-gray-500 whitespace-pre-line">{emptyBody}</p>
             <Link
               to="/contact"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-purple-700 text-white text-xs font-bold hover:bg-purple-800"
@@ -177,8 +194,8 @@ export const FaqPage: React.FC = () => {
         {/* BLOC BESOIN D'AIDE */}
         <div className="bg-gradient-to-r from-purple-900 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md">
           <div className="space-y-1 text-center sm:text-left">
-            <h3 className="text-base font-black">Vous n'avez pas trouvé votre réponse ?</h3>
-            <p className="text-xs text-purple-200">Notre équipe de support basée à Dakar vous répond sous 24h.</p>
+            <h3 className="text-base font-black">{ctaTitle}</h3>
+            <p className="text-xs text-purple-200 whitespace-pre-line">{ctaBody}</p>
           </div>
           <Link
             to="/contact"
