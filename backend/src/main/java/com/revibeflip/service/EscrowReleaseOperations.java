@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -115,18 +116,28 @@ public class EscrowReleaseOperations {
         payment.setPayoutRecipientPhone(recipientPhone);
         paymentRepository.save(payment);
 
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 order.getSeller(),
+                "notif.escrow.released",
+                Map.of(
+                        "sellerPayout", String.valueOf(order.getSellerPayout()),
+                        "orderNumber", order.getOrderNumber()
+                ),
                 "Paiement libéré !",
-                "L'acheteur a confirmé la bonne réception de l'article. Le versement de " + order.getSellerPayout() + " FCFA a été déclenché.",
+                "L'acheteur a confirmé la bonne réception de l'article. Le versement de {sellerPayout} FCFA a été déclenché.",
                 NotificationType.ORDER_DELIVERED,
                 "/orders/" + order.getId()
         );
 
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 order.getBuyer(),
+                "notif.review.prompt",
+                Map.of(
+                        "sellerName", order.getSeller().getFullName(),
+                        "orderNumber", order.getOrderNumber()
+                ),
                 "Donnez votre avis !",
-                "Comment s'est passée votre transaction avec " + order.getSeller().getFullName() + " ? Laissez une note pour aider la communauté.",
+                "Comment s'est passée votre transaction avec {sellerName} ? Laissez une note pour aider la communauté.",
                 NotificationType.NEW_REVIEW,
                 "/orders/" + order.getId()
         );

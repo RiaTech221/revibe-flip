@@ -758,3 +758,90 @@ export interface SendTestSmsResult {
   maskedPhone: string;
   message: string;
 }
+
+export type TextTemplateCategory = 'OTP_SMS' | 'NOTIFICATION' | 'HELP_PAGE';
+
+export interface AppTextTemplate {
+  id: number;
+  templateKey: string;
+  category: TextTemplateCategory;
+  label: string;
+  description?: string;
+  title?: string | null;
+  body: string;
+  availableVariables: string[];
+  currentVersion: number;
+  updatedByName?: string;
+  updatedAt?: string;
+}
+
+export interface AppTextTemplateVersion {
+  id: number;
+  versionNumber: number;
+  title?: string | null;
+  body: string;
+  changeSummary?: string;
+  createdByName?: string;
+  createdAt: string;
+}
+
+export interface FaqItemVersion {
+  id: number;
+  versionNumber: number;
+  question: string;
+  answer: string;
+  category: string;
+  sortOrder: number;
+  isPublished: boolean;
+  changeSummary?: string;
+  createdByName?: string;
+  createdAt: string;
+}
+
+export interface HelpTextEntry {
+  title?: string | null;
+  body: string;
+}
+
+export type HelpTextsMap = Record<string, HelpTextEntry>;
+
+export interface MaintenanceBackup {
+  id: number;
+  backupCode: string;
+  triggerType: string;
+  status: string;
+  fileName: string;
+  sizeBytes: number;
+  recordSummary?: string;
+  errorMessage?: string;
+  createdByName?: string;
+  createdAt: string;
+  lastRestoredAt?: string;
+  lastRestoredByName?: string;
+}
+
+export interface RestoreBackupResult {
+  backupId: number;
+  backupCode: string;
+  restoredAt: string;
+  restoredCategories: number;
+  restoredPages: number;
+  restoredFaqs: number;
+  restoredTemplates: number;
+  settingsRestored: boolean;
+  message: string;
+}
+
+export interface ScheduledTaskStatus {
+  taskKey: string;
+  label: string;
+  description?: string;
+  cronExpression: string;
+  scheduleLabel: string;
+  canRunManually: boolean;
+  lastStatus: string;
+  lastRunAt?: string;
+  lastDurationMs?: number;
+  lastResultMessage?: string;
+  runCount: number;
+}

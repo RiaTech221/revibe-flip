@@ -27,6 +27,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,6 +54,9 @@ public class AuthService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AppTextTemplateService appTextTemplateService;
 
     @Value("${revibeflip.sms.api-key:}")
     private String smsApiKey;
@@ -116,7 +120,14 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
-        smsProvider.sendSms(cleanPhone, "Votre code de vérification ReVibe FliP est : " + rawOtp + ". Valable 10 minutes.");
+        smsProvider.sendSms(
+                cleanPhone,
+                renderOtpSms(
+                        "otp.sms.register",
+                        rawOtp,
+                        "Votre code de vérification ReVibe FliP est : {code}. Valable {ttlMinutes} minutes."
+                )
+        );
 
         return AuthResponse.builder()
                 .token(null)
@@ -173,8 +184,10 @@ public class AuthService {
         clearVerificationOtp(user);
         User verifiedUser = userRepository.save(user);
 
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 verifiedUser,
+                "notif.otp.welcome",
+                Map.of("userName", verifiedUser.getFullName() != null ? verifiedUser.getFullName() : ""),
                 "Bienvenue sur ReVibe FliP !",
                 "Votre compte a été validé avec succès. Découvrez nos articles ou publiez votre première annonce.",
                 NotificationType.OTP,
@@ -245,7 +258,14 @@ public class AuthService {
             user.setOtpLastSentAt(LocalDateTime.now());
             userRepository.save(user);
 
-            smsProvider.sendSms(cleanPhone, "Votre nouveau code de vérification ReVibe FliP est : " + rawOtp + ". Valable 10 minutes.");
+            smsProvider.sendSms(
+                    cleanPhone,
+                    renderOtpSms(
+                            "otp.sms.resend",
+                            rawOtp,
+                            "Votre nouveau code de vérification ReVibe FliP est : {code}. Valable {ttlMinutes} minutes."
+                    )
+            );
         });
     }
 
@@ -268,7 +288,14 @@ public class AuthService {
             user.setResetOtpLastSentAt(LocalDateTime.now());
             userRepository.save(user);
 
-            smsProvider.sendSms(cleanPhone, "Code de réinitialisation ReVibe FliP : " + rawOtp + ". Valable 10 minutes.");
+            smsProvider.sendSms(
+                    cleanPhone,
+                    renderOtpSms(
+                            "otp.sms.password_reset",
+                            rawOtp,
+                            "Code de réinitialisation ReVibe FliP : {code}. Valable {ttlMinutes} minutes."
+                    )
+            );
         });
     }
 
@@ -435,7 +462,14 @@ public class AuthService {
             user.setOtpLastSentAt(LocalDateTime.now());
             userRepository.save(user);
 
-            smsProvider.sendSms(user.getPhone(), "Votre code de vérification ReVibe FliP est : " + rawOtp + ". Valable 10 minutes.");
+            smsProvider.sendSms(
+                    user.getPhone(),
+                    renderOtpSms(
+                            "otp.sms.login_verify",
+                            rawOtp,
+                            "Votre code de vérification ReVibe FliP est : {code}. Valable {ttlMinutes} minutes."
+                    )
+            );
 
             return AuthResponse.builder()
                     .token(null)
@@ -473,6 +507,17 @@ public class AuthService {
         if (user != null) {
             refreshTokenService.revokeAllForUser(user);
         }
+    }
+
+    private String renderOtpSms(String templateKey, String rawOtp, String fallbackTemplate) {
+        Map<String, Object> vars = Map.of("code", rawOtp, "ttlMinutes", OTP_TTL_MINUTES);
+        if (appTextTemplateService != null) {
+            String rendered = appTextTemplateService.renderBody(templateKey, vars);
+            if (!rendered.isBlank()) {
+                return rendered;
+            }
+        }
+        return AppTextTemplateService.interpolate(fallbackTemplate, vars);
     }
 
     private String generateOtp() {

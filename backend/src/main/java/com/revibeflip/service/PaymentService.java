@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -354,21 +355,29 @@ public class PaymentService {
             deliveryRepository.save(d);
         });
 
-        notificationService.createNotification(
+        String productTitle = order.getProduct() != null ? order.getProduct().getTitle() : "votre commande";
+        Map<String, String> paymentVars = Map.of(
+                "amount", String.valueOf(order.getTotalAmount()),
+                "productTitle", productTitle,
+                "orderNumber", order.getOrderNumber()
+        );
+
+        notificationService.createTemplatedNotification(
                 order.getSeller(),
+                "notif.payment.confirmed_seller",
+                paymentVars,
                 "Nouvelle vente confirmée !",
-                String.format("L'acheteur a réglé %s FCFA pour '%s'. Le paiement est conservé par ReVibe FliP jusqu'à confirmation de réception.",
-                        order.getTotalAmount(),
-                        order.getProduct() != null ? order.getProduct().getTitle() : "votre commande"),
+                "L'acheteur a réglé {amount} FCFA pour '{productTitle}'. Le paiement est conservé par ReVibe FliP jusqu'à confirmation de réception.",
                 NotificationType.PAYMENT_CONFIRMED,
                 "/seller"
         );
 
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 order.getBuyer(),
+                "notif.payment.confirmed_buyer",
+                paymentVars,
                 "Paiement confirmé !",
-                String.format("Votre paiement de %s FCFA pour la commande %s a été validé. Le vendeur prépare votre colis.",
-                        order.getTotalAmount(), order.getOrderNumber()),
+                "Votre paiement de {amount} FCFA pour la commande {orderNumber} a été validé. Le vendeur prépare votre colis.",
                 NotificationType.PAYMENT_CONFIRMED,
                 "/orders/" + order.getId()
         );

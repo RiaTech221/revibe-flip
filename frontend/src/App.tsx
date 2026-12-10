@@ -7,7 +7,7 @@
  *  * - Affichage persistant de la Navbar, du tiroir panier et du Footer
  */
 
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { AlertTriangle, LogOut } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';

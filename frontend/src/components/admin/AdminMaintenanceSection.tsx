@@ -15,6 +15,8 @@ import {
   Clock,
   ShieldCheck,
   Filter,
+  FileEdit,
+  CalendarClock,
 } from 'lucide-react';
 import {
   MaintenanceOverview,
@@ -28,6 +30,8 @@ import { adminApi } from '../../services/adminService';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { AdminOtpSmsCard } from './AdminOtpSmsCard';
 import { AdminMaintainerAlertsCard } from './AdminMaintainerAlertsCard';
+import { AdminTextTemplatesCard } from './AdminTextTemplatesCard';
+import { AdminBackupsAndTasksCard } from './AdminBackupsAndTasksCard';
 
 interface AdminMaintenanceSectionProps {
   currentUser: User | null;
@@ -58,6 +62,8 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
   const [logFromDate, setLogFromDate] = useState('');
   const [logToDate, setLogToDate] = useState('');
   const [logsLoading, setLogsLoading] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [tasksOpen, setTasksOpen] = useState(false);
 
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -250,6 +256,36 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTemplatesOpen(true);
+                requestAnimationFrame(() => {
+                  document
+                    .getElementById('maintenance-templates-section')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+              }}
+              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileEdit className="w-3.5 h-3.5" />
+              <span>Modèles de textes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTasksOpen(true);
+                requestAnimationFrame(() => {
+                  document
+                    .getElementById('maintenance-tasks-section')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+              }}
+              className="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              <span>Tâches planifiées</span>
+            </button>
             {onOpenSettings && (
               <button
                 type="button"
@@ -358,6 +394,20 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
 
       {/* 2B. ALERTES AUTOMATIQUES MAINTENEUR (EMAIL / SMS) */}
       <AdminMaintainerAlertsCard onUpdated={onActionCompleted} />
+
+      {/* 2C. MODÈLES DE TEXTES & MESSAGES (OTP SMS, NOTIFICATIONS, PAGES D'AIDE) */}
+      <AdminTextTemplatesCard
+        isOpen={templatesOpen}
+        onToggleOpen={() => setTemplatesOpen((prev) => !prev)}
+        onUpdated={onActionCompleted}
+      />
+
+      {/* 2D. SAUVEGARDES, RESTAURATION & TÂCHES PLANIFIÉES */}
+      <AdminBackupsAndTasksCard
+        tasksOpen={tasksOpen}
+        onToggleTasksOpen={() => setTasksOpen((prev) => !prev)}
+        onUpdated={onActionCompleted}
+      />
 
       {/* 3. LIBÉRATIONS DE FONDS BLOQUÉES */}
       <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">

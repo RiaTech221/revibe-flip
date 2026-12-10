@@ -206,10 +206,16 @@ public class ChatService {
             messageRepository.save(message);
 
             // Notifier le vendeur
-            notificationService.createNotification(
+            notificationService.createTemplatedNotification(
                     product.getSeller(),
-                    "Nouveau message de " + buyer.getFullName(),
-                    product.getTitle() + " — " + messageContent,
+                    "notif.chat.first_message",
+                    Map.of(
+                            "senderName", buyer.getFullName(),
+                            "productTitle", product.getTitle(),
+                            "message", messageContent
+                    ),
+                    "Nouveau message de {senderName}",
+                    "{productTitle} — {message}",
                     NotificationType.NEW_MESSAGE,
                     "/messages/" + savedConversation.getId()
             );
@@ -280,10 +286,15 @@ public class ChatService {
 
         // Notifier le destinataire
         User recipient = isBuyer ? conversation.getSeller() : conversation.getBuyer();
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 recipient,
-                "Message de " + sender.getFullName(),
-                textContent,
+                "notif.chat.message",
+                Map.of(
+                        "senderName", sender.getFullName(),
+                        "message", textContent
+                ),
+                "Message de {senderName}",
+                "{message}",
                 NotificationType.NEW_MESSAGE,
                 "/messages/" + conversation.getId()
         );

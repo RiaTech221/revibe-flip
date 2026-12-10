@@ -1,13 +1,23 @@
 package com.revibeflip.controller;
 
 import com.revibeflip.dto.ApiResponse;
+import com.revibeflip.dto.BackupAndTaskDtos.*;
+import com.revibeflip.dto.FaqItemDto;
+import com.revibeflip.dto.FaqItemRequest;
 import com.revibeflip.dto.MaintainerAlertDtos.*;
 import com.revibeflip.dto.MaintenanceDtos.*;
 import com.revibeflip.dto.OtpSmsDtos.*;
+import com.revibeflip.dto.TextTemplateDtos.*;
 import com.revibeflip.entity.User;
+import com.revibeflip.entity.enums.TextTemplateCategory;
+import com.revibeflip.service.AppTextTemplateService;
+import com.revibeflip.service.BackupService;
+import com.revibeflip.service.FaqService;
 import com.revibeflip.service.MaintainerAlertService;
+import com.revibeflip.service.MaintenanceCleanupService;
 import com.revibeflip.service.MaintenanceService;
 import com.revibeflip.service.OtpSmsConfigService;
+import com.revibeflip.service.ScheduledTaskTrackerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,6 +48,11 @@ public class AdminMaintenanceController {
     private final MaintenanceService maintenanceService;
     private final OtpSmsConfigService otpSmsConfigService;
     private final MaintainerAlertService maintainerAlertService;
+    private final AppTextTemplateService appTextTemplateService;
+    private final FaqService faqService;
+    private final BackupService backupService;
+    private final ScheduledTaskTrackerService scheduledTaskTrackerService;
+    private final MaintenanceCleanupService maintenanceCleanupService;
 
     @GetMapping("/overview")
     @Operation(summary = "Vue d'ensemble maintenance : incidents, blocages, sessions actives et erreurs capturées")
@@ -185,5 +200,153 @@ public class AdminMaintenanceController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> runHealthCheck() {
         boolean dbOk = maintainerAlertService.evaluateDatabaseHealth();
         return ResponseEntity.ok(ApiResponse.ok(Map.of("databaseOk", dbOk)));
+    }
+
+    // --- MODÈLES DE TEXTES & MESSAGES (OTP SMS, NOTIFICATIONS, PAGES D'AIDE) ---
+
+    @GetMapping("/templates")
+    @Operation(summary = "Lister les modèles de textes éditables (SMS OTP, notifications, pages d'aide)")
+    public ResponseEntity<ApiResponse<List<AppTextTemplateDto>>> getTextTemplates(
+            @RequestParam(required = false) TextTemplateCategory category
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(appTextTemplateService.getAllTemplates(category)));
+    }
+
+    @PutMapping("/templates/{templateKey}")
+    @Operation(summary = "Modifier un modèle de texte (effet immédiat et création d'une nouvelle version)")
+    public ResponseEntity<ApiResponse<AppTextTemplateDto>> updateTextTemplate(
+            @PathVariable String templateKey,
+            @Valid @RequestBody UpdateAppTextTemplateRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        AppTextTemplateDto updated = appTextTemplateService.updateTemplate(templateKey, request, admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                updated,
+                "Modèle mis à jour (version " + updated.getCurrentVersion() + ") et appliqué immédiatement."
+        ));
+    }
+
+    @GetMapping("/templates/{templateKey}/versions")
+    @Operation(summary = "Consulter l'historique des versions d'un modèle de texte")
+    public ResponseEntity<ApiResponse<List<AppTextTemplateVersionDto>>> getTextTemplateVersions(
+            @PathVariable String templateKey
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(appTextTemplateService.getTemplateVersions(templateKey)));
+    }
+
+    @PostMapping("/templates/{templateKey}/versions/{versionNumber}/restore")
+    @Operation(summary = "Revenir à une version précédente d'un modèle de texte (effet immédiat)")
+    public ResponseEntity<ApiResponse<AppTextTemplateDto>> restoreTextTemplateVersion(
+            @PathVariable String templateKey,
+            @PathVariable Integer versionNumber,
+            @AuthenticationPrincipal User admin
+    ) {
+        AppTextTemplateDto restored = appTextTemplateService.restoreTemplateVersion(templateKey, versionNumber, admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                restored,
+                "Version " + versionNumber + " restaurée avec succès (active immédiatement)."
+        ));
+    }
+
+    @GetMapping("/faq")
+    @Operation(summary = "Lister toutes les questions FAQ depuis l'espace Maintenance")
+    public ResponseEntity<ApiResponse<List<FaqItemDto>>> getMaintenanceFaq() {
+        return ResponseEntity.ok(ApiResponse.ok(faqService.adminGetAllFaqItems()));
+    }
+
+    @PostMapping("/faq")
+    @Operation(summary = "Créer une question FAQ depuis l'espace Maintenance")
+    public ResponseEntity<ApiResponse<FaqItemDto>> createMaintenanceFaq(
+            @Valid @RequestBody FaqItemRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                faqService.adminCreateFaqItem(request, admin),
+                "Question FAQ ajoutée avec succès."
+        ));
+    }
+
+    @PutMapping("/faq/{id}")
+    @Operation(summary = "Modifier une question FAQ depuis l'espace Maintenance (crée une nouvelle version)")
+    public ResponseEntity<ApiResponse<FaqItemDto>> updateMaintenanceFaq(
+            @PathVariable Long id,
+            @Valid @RequestBody FaqItemRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                faqService.adminUpdateFaqItem(id, request, admin),
+                "Question FAQ mise à jour et publiée immédiatement."
+        ));
+    }
+
+    @GetMapping("/faq/{id}/versions")
+    @Operation(summary = "Consulter l'historique des versions d'une question FAQ")
+    public ResponseEntity<ApiResponse<List<FaqItemVersionDto>>> getMaintenanceFaqVersions(
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(faqService.adminGetFaqVersions(id)));
+    }
+
+    @PostMapping("/faq/{id}/versions/{versionNumber}/restore")
+    @Operation(summary = "Restaurer une version précédente d'une question FAQ")
+    public ResponseEntity<ApiResponse<FaqItemDto>> restoreMaintenanceFaqVersion(
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber,
+            @AuthenticationPrincipal User admin
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                faqService.adminRestoreFaqVersion(id, versionNumber, admin),
+                "Version " + versionNumber + " de la FAQ restaurée avec succès."
+        ));
+    }
+
+    // --- SAUVEGARDES, RESTAURATION (DOUBLE CONFIRMATION) & TÂCHES PLANIFIÉES ---
+
+    @GetMapping("/backups")
+    @Operation(summary = "Lister toutes les sauvegardes disponibles avec date et résumé")
+    public ResponseEntity<ApiResponse<List<MaintenanceBackupDto>>> listBackups() {
+        return ResponseEntity.ok(ApiResponse.ok(backupService.listBackups()));
+    }
+
+    @PostMapping("/backups")
+    @Operation(summary = "Lancer immédiatement une sauvegarde manuelle (Sauvegarder maintenant)")
+    public ResponseEntity<ApiResponse<MaintenanceBackupDto>> createBackupNow(
+            @AuthenticationPrincipal User admin
+    ) {
+        MaintenanceBackupDto created = backupService.createBackup("MANUAL", admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                created,
+                "Sauvegarde " + created.getBackupCode() + " créée avec succès."
+        ));
+    }
+
+    @PostMapping("/backups/{backupId}/restore")
+    @Operation(summary = "Restaurer une sauvegarde (double confirmation obligatoire)")
+    public ResponseEntity<ApiResponse<RestoreBackupResultDto>> restoreBackup(
+            @PathVariable Long backupId,
+            @Valid @RequestBody RestoreBackupRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        RestoreBackupResultDto result = backupService.restoreBackup(backupId, request, admin);
+        return ResponseEntity.ok(ApiResponse.ok(result, result.getMessage()));
+    }
+
+    @GetMapping("/scheduled-tasks")
+    @Operation(summary = "Consulter le planning et le dernier résultat de chaque tâche automatique")
+    public ResponseEntity<ApiResponse<List<ScheduledTaskStatusDto>>> listScheduledTasks() {
+        return ResponseEntity.ok(ApiResponse.ok(scheduledTaskTrackerService.getAllTasks()));
+    }
+
+    @PostMapping("/scheduled-tasks/{taskKey}/run")
+    @Operation(summary = "Exécuter immédiatement une tâche planifiée (nettoyage OTP, brouillons, sauvegarde, etc.)")
+    public ResponseEntity<ApiResponse<ScheduledTaskStatusDto>> runScheduledTaskNow(
+            @PathVariable String taskKey,
+            @AuthenticationPrincipal User admin
+    ) {
+        ScheduledTaskStatusDto result = maintenanceCleanupService.runTaskManually(taskKey, admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                result,
+                "Tâche « " + result.getLabel() + " » exécutée (" + result.getLastStatus() + ")."
+        ));
     }
 }

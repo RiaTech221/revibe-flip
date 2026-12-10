@@ -165,12 +165,24 @@ public class PersistentRateLimitService {
         repository.save(entry);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.revibeflip.service.ScheduledTaskTrackerService scheduledTaskTrackerService;
+
     @Scheduled(fixedDelay = 3_600_000L)
     @Transactional
     public void purgeExpiredEntries() {
+        long start = System.currentTimeMillis();
         int deleted = repository.deleteOlderThan(LocalDateTime.now().minusHours(24));
         if (deleted > 0) {
             log.debug("Nettoyage rate_limit_entries : {} entrée(s) expirée(s) supprimée(s).", deleted);
+        }
+        if (scheduledTaskTrackerService != null) {
+            scheduledTaskTrackerService.recordRun(
+                    com.revibeflip.service.ScheduledTaskTrackerService.TASK_RATE_LIMIT_CLEANUP,
+                    "SUCCESS",
+                    deleted + " entrée(s) de limite de débit expirée(s) supprimée(s).",
+                    System.currentTimeMillis() - start
+            );
         }
     }
 

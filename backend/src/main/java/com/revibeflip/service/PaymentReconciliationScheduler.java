@@ -35,12 +35,16 @@ public class PaymentReconciliationScheduler {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private MaintainerAlertService maintainerAlertService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ScheduledTaskTrackerService scheduledTaskTrackerService;
+
     /**
      * Interroge PayTech toutes les 5 minutes pour les paiements INITIATED depuis plus de 5 minutes.
      */
     @Scheduled(fixedDelay = 300_000)
     @Transactional
     public void pollStalePendingPayments() {
+        long start = System.currentTimeMillis();
         LocalDateTime threshold = LocalDateTime.now().minusMinutes(5);
         List<Payment> pendingPayments = paymentRepository.findByStatusAndCreatedAtBefore(PaymentStatus.INITIATED, threshold);
         for (Payment payment : pendingPayments) {
@@ -97,6 +101,14 @@ public class PaymentReconciliationScheduler {
                 }
             }
         }
+        if (scheduledTaskTrackerService != null) {
+            scheduledTaskTrackerService.recordRun(
+                    ScheduledTaskTrackerService.TASK_PAYMENT_POLLING,
+                    "SUCCESS",
+                    pendingPayments.size() + " paiement(s) en attente vérifié(s).",
+                    System.currentTimeMillis() - start
+            );
+        }
     }
 
     /**
@@ -105,6 +117,7 @@ public class PaymentReconciliationScheduler {
     @Scheduled(cron = "0 0 2 * * *")
     @Transactional(readOnly = true)
     public void dailyLedgerReconciliation() {
+        long start = System.currentTimeMillis();
         List<Payment> successfulPayments = paymentRepository.findAllByOrderByCreatedAtDesc().stream()
                 .filter(p -> p.getStatus() == PaymentStatus.SUCCESS || p.getStatus() == PaymentStatus.REFUNDED)
                 .toList();
@@ -126,8 +139,24 @@ public class PaymentReconciliationScheduler {
                         null
                 );
             }
+            if (scheduledTaskTrackerService != null) {
+                scheduledTaskTrackerService.recordRun(
+                        ScheduledTaskTrackerService.TASK_LEDGER_RECONCILIATION,
+                        "FAILED",
+                        "Écart détecté : paiements=" + paymentsTotal + " FCFA, grand livre=" + ledgerReceived + " FCFA.",
+                        System.currentTimeMillis() - start
+                );
+            }
         } else {
             log.info("Réconciliation quotidienne OK : {} XOF alignés entre paiements et grand livre.", paymentsTotal);
+            if (scheduledTaskTrackerService != null) {
+                scheduledTaskTrackerService.recordRun(
+                        ScheduledTaskTrackerService.TASK_LEDGER_RECONCILIATION,
+                        "SUCCESS",
+                        "Grand livre aligné (" + paymentsTotal + " FCFA sur " + successfulPayments.size() + " paiement(s)).",
+                        System.currentTimeMillis() - start
+                );
+            }
         }
     }
 }
