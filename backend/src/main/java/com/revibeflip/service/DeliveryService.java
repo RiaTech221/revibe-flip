@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * Service métier de gestion logistique, suivi de livraison et assignation des transporteurs/coursiers.
@@ -130,20 +131,29 @@ public class DeliveryService {
 
         Delivery saved = deliveryRepository.save(delivery);
 
+        Map<String, String> deliveryVars = Map.of(
+                "orderNumber", order.getOrderNumber(),
+                "statusLabel", request.getStatus().getLabel()
+        );
+
         // Notify Buyer
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 order.getBuyer(),
-                "Suivi colis : " + request.getStatus().getLabel(),
-                "Votre commande " + order.getOrderNumber() + " a changé de statut : " + request.getStatus().getLabel(),
+                "notif.delivery.status_buyer",
+                deliveryVars,
+                "Suivi colis : {statusLabel}",
+                "Votre commande {orderNumber} a changé de statut : {statusLabel}",
                 NotificationType.DELIVERY_STATUS_CHANGED,
                 "/orders/" + order.getId()
         );
 
         // Notify Seller
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 order.getSeller(),
-                "Mise à jour livraison : " + request.getStatus().getLabel(),
-                "La commande " + order.getOrderNumber() + " est désormais : " + request.getStatus().getLabel(),
+                "notif.delivery.status_seller",
+                deliveryVars,
+                "Mise à jour livraison : {statusLabel}",
+                "La commande {orderNumber} est désormais : {statusLabel}",
                 NotificationType.DELIVERY_STATUS_CHANGED,
                 "/orders/" + order.getId()
         );

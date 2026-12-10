@@ -37,9 +37,11 @@ import { AdminReportsSection } from '../components/admin/AdminReportsSection';
 import { AdminSettingsSection } from '../components/admin/AdminSettingsSection';
 import { AdminAuditSection } from '../components/admin/AdminAuditSection';
 import { AdminContentManager } from '../components/admin/AdminContentManager';
+import { AdminMaintenanceSection } from '../components/admin/AdminMaintenanceSection';
 import { AdminModals } from '../components/admin/AdminModals';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { AdminEasyDashboard } from '../components/admin/easy/AdminEasyDashboard';
+import { MemberFormData } from '../components/admin/easy/EasyUserFormModal';
 
 const ADMIN_DEV_UNLOCK_KEY = 'revibe_admin_dev_unlocked';
 
@@ -172,6 +174,8 @@ export const AdminPage: React.FC = () => {
   const [auditPage, setAuditPage] = useState(0);
   const [auditTotalPages, setAuditTotalPages] = useState(1);
   const [auditTotalElements, setAuditTotalElements] = useState(0);
+  const [auditSpaceFilter, setAuditSpaceFilter] = useState<'ALL' | 'ADMIN' | 'MAINTAINER'>('ALL');
+  const [auditSearch, setAuditSearch] = useState('');
 
   // Modal Consultation Discussion en lecture seule
   const [auditConversationModal, setAuditConversationModal] = useState<{
@@ -252,9 +256,10 @@ export const AdminPage: React.FC = () => {
 
   const fetchUsers = async () => {
     try {
+      const isEasyMode = isAdmin && !isMaintainerMode;
       const res = await adminApi.getUsers({
-        page: userPage,
-        size: 15,
+        page: isEasyMode ? 0 : userPage,
+        size: isEasyMode ? 100 : 15,
         role: userFilter === 'ALL' ? undefined : userFilter,
         query: userSearch || undefined,
       });
@@ -345,7 +350,12 @@ export const AdminPage: React.FC = () => {
     try {
       const [settingsRes, auditRes] = await Promise.all([
         adminApi.getSettings(),
-        adminApi.getAuditLogs({ page: auditPage, size: 15 }),
+        adminApi.getAuditLogs({
+          page: auditPage,
+          size: 15,
+          space: auditSpaceFilter !== 'ALL' ? auditSpaceFilter : undefined,
+          query: auditSearch.trim() || undefined,
+        }),
       ]);
       if (settingsRes.data?.data) {
         const s = settingsRes.data.data;
@@ -403,7 +413,7 @@ export const AdminPage: React.FC = () => {
 
   useEffect(() => {
     if ((activeTab === 'audit' || activeTab === 'settings') && isAdmin) fetchSettingsAndAudit();
-  }, [auditPage, activeTab]);
+  }, [auditPage, activeTab, auditSpaceFilter, auditSearch]);
 
   const handleRefreshAll = async () => {
     setRefreshing(true);
@@ -463,6 +473,60 @@ export const AdminPage: React.FC = () => {
     } catch (e) {
       console.error('Error fetching user detail', e);
     }
+  };
+
+  const handleCreateUser = async (data: MemberFormData) => {
+    await adminApi.createUser({
+      firstName: data.firstName,
+      lastName: data.lastName,
+      phone: data.phone,
+      email: data.email || undefined,
+      password: data.password,
+      role: data.role,
+      city: data.city || undefined,
+      address: data.address || undefined,
+    });
+    setAdminFeedback({ type: 'success', message: 'Membre ajouté avec succès.' });
+    await Promise.all([fetchUsers(), fetchDashboard()]);
+    if (isAdmin) fetchSettingsAndAudit();
+  };
+
+  const handleUpdateUser = async (userId: number, data: MemberFormData) => {
+    await adminApi.updateUser(userId, {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      phone: data.phone,
+      email: data.email || undefined,
+      password: data.password || undefined,
+      role: data.role,
+      city: data.city || undefined,
+      address: data.address || undefined,
+    });
+    setAdminFeedback({ type: 'success', message: 'Membre modifié avec succès.' });
+    await fetchUsers();
+    if (isAdmin) fetchSettingsAndAudit();
+  };
+
+  const handleDeleteUser = (targetUser: User) => {
+    setConfirmDialog({
+      title: 'Supprimer ce membre ?',
+      message: `Voulez-vous supprimer définitivement ${targetUser.fullName || targetUser.phone} ? Cette action est irréversible.`,
+      confirmLabel: 'Supprimer',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminApi.deleteUser(targetUser.id);
+          setAdminFeedback({ type: 'success', message: 'Membre supprimé avec succès.' });
+          await Promise.all([fetchUsers(), fetchDashboard()]);
+          if (isAdmin) fetchSettingsAndAudit();
+        } catch (e: any) {
+          setAdminFeedback({
+            type: 'error',
+            message: e?.response?.data?.message || 'Impossible de supprimer ce membre.',
+          });
+        }
+      },
+    });
   };
 
   const handleProductStatus = async (productId: number, status: string) => {
@@ -730,10 +794,20 @@ export const AdminPage: React.FC = () => {
       {platformStatus.maintenanceMode && (
         <div
           role="alert"
-          className="sticky top-0 z-40 w-full bg-amber-500 text-slate-950 px-4 py-2.5 text-center text-xs sm:text-sm font-black shadow-sm flex items-center justify-center gap-2"
+          className="sticky top-0 z-40 w-full bg-amber-500 text-slate-950 px-4 py-2.5 text-center text-xs sm:text-sm font-black shadow-sm flex flex-wrap items-center justify-center gap-3"
         >
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>Mode maintenance de la plateforme actif : seuls les administrateurs ont accès</span>
+          <span className="inline-flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Mode maintenance de la plateforme actif : seuls les administrateurs ont accès</span>
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="px-3 py-1 rounded-lg bg-white/90 hover:bg-white text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Se déconnecter</span>
+          </button>
         </div>
       )}
 
@@ -765,6 +839,7 @@ export const AdminPage: React.FC = () => {
           products={products}
           onSetProductStatus={handleProductStatus}
           onDeleteProduct={handleDeleteProduct}
+          onViewProductDetail={(product) => setSelectedProductDetail(product)}
           orders={orders}
           onOpenDeliveryModal={handleOpenDeliveryModal}
           payments={payments}
@@ -772,6 +847,10 @@ export const AdminPage: React.FC = () => {
           onOpenReportModal={handleOpenReportModal}
           users={users}
           onToggleSuspendUser={handleToggleSuspendUser}
+          onViewUserDetail={handleViewUserDetail}
+          onCreateUser={handleCreateUser}
+          onUpdateUser={handleUpdateUser}
+          onDeleteUser={handleDeleteUser}
           currentUser={user}
           isAdmin={isAdmin}
           formatPrice={formatPrice}
@@ -919,6 +998,10 @@ export const AdminPage: React.FC = () => {
                   auditPage={auditPage}
                   auditTotalPages={auditTotalPages}
                   auditTotalElements={auditTotalElements}
+                  auditSpaceFilter={auditSpaceFilter}
+                  setAuditSpaceFilter={setAuditSpaceFilter}
+                  auditSearch={auditSearch}
+                  setAuditSearch={setAuditSearch}
                   setAuditPage={setAuditPage}
                   formatDate={formatDate}
                   renderPagination={renderPagination}
@@ -951,6 +1034,22 @@ export const AdminPage: React.FC = () => {
               )}
 
               {activeTab === 'content' && isAdmin && <AdminContentManager />}
+
+              {activeTab === 'maintenance' && isAdmin && (
+                <AdminMaintenanceSection
+                  currentUser={user}
+                  formatPrice={formatPrice}
+                  formatDate={formatDate}
+                  onActionCompleted={() => {
+                    fetchDashboard(period, customFrom, customTo);
+                    fetchUsers();
+                    fetchPayments();
+                    fetchOrders();
+                    fetchSettingsAndAudit();
+                  }}
+                  onOpenSettings={() => setActiveTab('settings')}
+                />
+              )}
             </main>
           </div>
         </div>

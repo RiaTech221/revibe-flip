@@ -46,4 +46,28 @@ class AuthServiceLoginTest {
         assertThrows(BadCredentialsException.class,
                 () -> authService.login(new LoginRequest("admin", "MauvaisMotDePasse!")));
     }
+
+    @Test
+    @DisplayName("Dev : connexion réussie pour tous les utilisateurs de test (collaborateurs et utilisateurs)")
+    void testDevSeededUsersCanLoginByPhoneAndEmail() {
+        String[][] accounts = {
+                {"+221772223344", "ousmane.collab@revibeflip.com", "Collab123!", Role.ROLE_COLLABORATOR.name()},
+                {"+221775556677", "aissatou.mod@revibeflip.com", "Collab123!", Role.ROLE_COLLABORATOR.name()},
+                {"+221771112233", "aminata@revibeflip.com", "Passer123!", Role.ROLE_USER.name()},
+                {"+221774445566", "moussa@revibeflip.com", "Passer123!", Role.ROLE_USER.name()},
+                {"+221778889900", "fatou@revibeflip.com", "Passer123!", Role.ROLE_USER.name()},
+                {"+221776667788", "cheikh@revibeflip.com", "Passer123!", Role.ROLE_USER.name()},
+                {"+2250700112233", "koffi@revibeflip.com", "Passer123!", Role.ROLE_USER.name()}
+        };
+
+        for (String[] account : accounts) {
+            AuthResponse byPhone = authService.login(new LoginRequest(account[0], account[2]));
+            assertNotNull(byPhone.getToken(), "Token manquant pour " + account[0]);
+            assertEquals(account[3], byPhone.getUser().getRole());
+
+            AuthResponse byEmail = authService.login(new LoginRequest(account[1], account[2]));
+            assertNotNull(byEmail.getToken(), "Token manquant pour " + account[1]);
+            assertEquals(account[3], byEmail.getUser().getRole());
+        }
+    }
 }

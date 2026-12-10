@@ -159,10 +159,16 @@ public class ChatOfferService {
         broadcastOfferUpdate(conversation.getId(), dto);
 
         // Notification à l'acheteur
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 conversation.getBuyer(),
+                "notif.offer.new",
+                Map.of(
+                        "sellerName", seller.getFullName(),
+                        "productTitle", product.getTitle(),
+                        "amount", String.valueOf(request.getAgreedPrice())
+                ),
                 "Nouvelle offre reçue !",
-                seller.getFullName() + " vous propose l'article \"" + product.getTitle() + "\" à " + request.getAgreedPrice() + " FCFA.",
+                "{sellerName} vous propose l'article \"{productTitle}\" à {amount} FCFA.",
                 NotificationType.NEW_OFFER,
                 "/messages/" + conversation.getId()
         );
@@ -300,10 +306,16 @@ public class ChatOfferService {
         broadcastOfferUpdate(offer.getConversation().getId(), dto);
 
         // Notification au vendeur
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 offer.getSeller(),
+                "notif.offer.accepted",
+                Map.of(
+                        "buyerName", buyer.getFullName(),
+                        "amount", String.valueOf(offer.getAgreedPrice()),
+                        "productTitle", product.getTitle()
+                ),
                 "Offre acceptée !",
-                buyer.getFullName() + " a accepté votre offre de " + offer.getAgreedPrice() + " FCFA pour \"" + product.getTitle() + "\". En attente du paiement séquestre.",
+                "{buyerName} a accepté votre offre de {amount} FCFA pour \"{productTitle}\". En attente du paiement séquestre.",
                 NotificationType.OFFER_ACCEPTED,
                 "/messages/" + offer.getConversation().getId()
         );
@@ -340,10 +352,16 @@ public class ChatOfferService {
         ChatOfferDto dto = ChatOfferDto.fromEntity(saved);
         broadcastOfferUpdate(offer.getConversation().getId(), dto);
 
-        notificationService.createNotification(
+        notificationService.createTemplatedNotification(
                 offer.getSeller(),
+                "notif.offer.declined",
+                Map.of(
+                        "buyerName", buyer.getFullName(),
+                        "amount", String.valueOf(offer.getAgreedPrice()),
+                        "productTitle", offer.getProduct().getTitle()
+                ),
                 "Offre refusée",
-                buyer.getFullName() + " a refusé votre offre de " + offer.getAgreedPrice() + " FCFA pour \"" + offer.getProduct().getTitle() + "\". Vous pouvez poursuivre la discussion.",
+                "{buyerName} a refusé votre offre de {amount} FCFA pour \"{productTitle}\". Vous pouvez poursuivre la discussion.",
                 NotificationType.OFFER_DECLINED,
                 "/messages/" + offer.getConversation().getId()
         );
@@ -424,10 +442,14 @@ public class ChatOfferService {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ScheduledTaskTrackerService scheduledTaskTrackerService;
+
     // Cron exécuté toutes les minutes pour expirer les offres et réservations
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void processExpirations() {
+        long start = System.currentTimeMillis();
         LocalDateTime now = LocalDateTime.now();
 
         // 1. Expirer les offres envoyées dont le délai est dépassé
@@ -444,10 +466,15 @@ public class ChatOfferService {
         LocalDateTime inTwoHours = now.plusHours(2);
         List<ChatOffer> expiringSoon = chatOfferRepository.findOffersExpiringSoon(now, inTwoHours);
         for (ChatOffer o : expiringSoon) {
-            notificationService.createNotification(
+            notificationService.createTemplatedNotification(
                     o.getBuyer(),
+                    "notif.offer.expiring",
+                    Map.of(
+                            "amount", String.valueOf(o.getAgreedPrice()),
+                            "productTitle", o.getProduct().getTitle()
+                    ),
                     "Offre bientôt expirée !",
-                    "L'offre de " + o.getAgreedPrice() + " FCFA pour \"" + o.getProduct().getTitle() + "\" expire dans moins de 2 heures.",
+                    "L'offre de {amount} FCFA pour \"{productTitle}\" expire dans moins de 2 heures.",
                     NotificationType.OFFER_EXPIRING,
                     "/messages/" + o.getConversation().getId()
             );
@@ -477,21 +504,37 @@ public class ChatOfferService {
             }
 
             // Notifier les deux parties
-            notificationService.createNotification(
+            notificationService.createTemplatedNotification(
                     order.getBuyer(),
+                    "notif.order.expired_buyer",
+                    Map.of("orderNumber", order.getOrderNumber()),
                     "Réservation expirée",
-                    "Le délai de paiement pour la commande " + order.getOrderNumber() + " est dépassé. L'article est remis en vente.",
+                    "Le délai de paiement pour la commande {orderNumber} est dépassé. L'article est remis en vente.",
                     NotificationType.ORDER_EXPIRED,
                     "/profile?tab=purchases"
             );
-            notificationService.createNotification(
+            notificationService.createTemplatedNotification(
                     order.getSeller(),
+                    "notif.order.expired_seller",
+                    Map.of(
+                            "orderNumber", order.getOrderNumber(),
+                            "productTitle", order.getProduct() != null ? order.getProduct().getTitle() : ""
+                    ),
                     "Réservation expirée",
-                    "L'acheteur n'a pas finalisé le paiement pour la commande " + order.getOrderNumber() + ". Votre article \"" + (order.getProduct() != null ? order.getProduct().getTitle() : "") + "\" est automatiquement remis en vente.",
+                    "L'acheteur n'a pas finalisé le paiement pour la commande {orderNumber}. Votre article \"{productTitle}\" est automatiquement remis en vente.",
                     NotificationType.ORDER_EXPIRED,
                     "/seller"
             );
             log.info("Commande #{} ({}) expirée : article libéré et remis en vente.", order.getId(), order.getOrderNumber());
+        }
+
+        if (scheduledTaskTrackerService != null) {
+            scheduledTaskTrackerService.recordRun(
+                    ScheduledTaskTrackerService.TASK_OFFER_RESERVATION_EXPIRY,
+                    "SUCCESS",
+                    expiredOffers.size() + " offre(s) et " + expiredOrders.size() + " réservation(s) expirées traitées.",
+                    System.currentTimeMillis() - start
+            );
         }
     }
 }

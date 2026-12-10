@@ -42,6 +42,12 @@ import java.util.UUID;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.revibeflip.service.SystemErrorTracker systemErrorTracker;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.revibeflip.service.MaintainerAlertService maintainerAlertService;
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
         log.warn("Tentative d'authentification invalide : identifiants erronés");
@@ -182,6 +188,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         String trackingId = UUID.randomUUID().toString();
         log.error("Violation d'intégrité des données SQL [trackingId={}]: ", trackingId, ex);
+        if (systemErrorTracker != null) {
+            systemErrorTracker.recordError("WARN", "DATABASE_CONFLICT", "SQL", ex.getMostSpecificCause().getMessage(), trackingId);
+        }
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error("Une incohérence ou un conflit de données est survenu.", trackingId));
     }
@@ -190,6 +199,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDataAccessException(DataAccessException ex) {
         String trackingId = UUID.randomUUID().toString();
         log.error("Erreur d'accès à la base de données SQL [trackingId={}]: ", trackingId, ex);
+        if (systemErrorTracker != null) {
+            systemErrorTracker.recordError("CRITICAL", "DATABASE_ERROR", "SQL", ex.getMostSpecificCause().getMessage(), trackingId);
+        }
+        if (maintainerAlertService != null) {
+            maintainerAlertService.recordServiceDown("DATABASE", "Erreur d'accès à la base de données SQL.", trackingId);
+        }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error("Une erreur interne est survenue.", trackingId));
     }
@@ -198,6 +213,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleGenericException(Exception ex) {
         String trackingId = UUID.randomUUID().toString();
         log.error("Erreur interne serveur inattendue [trackingId={}]: ", trackingId, ex);
+        if (systemErrorTracker != null) {
+            systemErrorTracker.recordError("ERROR", "INTERNAL_ERROR", ex.getClass().getSimpleName(), ex.getMessage(), trackingId);
+        }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error("Une erreur interne est survenue.", trackingId));
     }

@@ -311,10 +311,19 @@ public class CartService {
         cartRepository.save(cart);
 
         // Notification vendeur
-        notificationService.createNotification(
+        String itemLabel = products.size() > 1 ? "articles" : "article";
+        notificationService.createTemplatedNotification(
                 seller,
-                "Nouvelle commande groupée (" + products.size() + " article" + (products.size() > 1 ? "s" : "") + ") !",
-                buyer.getFullName() + " a commandé " + products.size() + " article(s) dans votre boutique pour " + itemPriceSum + " FCFA.",
+                "notif.order.cart_created",
+                Map.of(
+                        "buyerName", buyer.getFullName(),
+                        "itemCount", String.valueOf(products.size()),
+                        "itemLabel", itemLabel,
+                        "amount", String.valueOf(itemPriceSum),
+                        "orderNumber", savedOrder.getOrderNumber()
+                ),
+                "Nouvelle commande groupée ({itemCount} {itemLabel}) !",
+                "{buyerName} a commandé {itemCount} article(s) dans votre boutique pour {amount} FCFA.",
                 NotificationType.ORDER_CREATED,
                 "/orders/" + savedOrder.getId()
         );

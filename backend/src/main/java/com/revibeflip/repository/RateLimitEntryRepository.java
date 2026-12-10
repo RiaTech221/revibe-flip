@@ -21,6 +21,18 @@ public interface RateLimitEntryRepository extends JpaRepository<RateLimitEntry, 
 
     Optional<RateLimitEntry> findByBucketKey(String bucketKey);
 
+    java.util.List<RateLimitEntry> findAllByOrderByUpdatedAtDesc();
+
+    java.util.List<RateLimitEntry> findByBlockedUntilAfterOrderByUpdatedAtDesc(LocalDateTime now);
+
+    @Modifying
+    @Query("DELETE FROM RateLimitEntry r WHERE r.bucketKey IN :keys")
+    int deleteByBucketKeyIn(@Param("keys") java.util.Collection<String> keys);
+
+    @Modifying
+    @Query("DELETE FROM RateLimitEntry r WHERE r.bucketKey LIKE :pattern")
+    int deleteByBucketKeyLike(@Param("pattern") String pattern);
+
     @Modifying
     @Query("DELETE FROM RateLimitEntry r WHERE r.updatedAt < :cutoff")
     int deleteOlderThan(@Param("cutoff") LocalDateTime cutoff);

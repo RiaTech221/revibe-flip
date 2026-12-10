@@ -46,6 +46,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     java.util.List<User> findByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 
+    @Query("SELECT u FROM User u WHERE u.otpCode IS NOT NULL AND u.otpExpiresAt IS NOT NULL AND u.otpExpiresAt < :cutoff")
+    List<User> findUsersWithExpiredVerificationOtp(@Param("cutoff") java.time.LocalDateTime cutoff);
+
+    @Query("SELECT u FROM User u WHERE u.resetOtpCode IS NOT NULL AND u.resetOtpExpiresAt IS NOT NULL AND u.resetOtpExpiresAt < :cutoff")
+    List<User> findUsersWithExpiredResetOtp(@Param("cutoff") java.time.LocalDateTime cutoff);
+
     @Query("SELECT u FROM User u WHERE " +
            "(:query IS NULL OR :query = '' OR " +
            "LOWER(u.firstName) LIKE LOWER(CONCAT('%', :query, '%')) " +

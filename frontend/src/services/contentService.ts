@@ -17,6 +17,7 @@ import {
   ContactMessage,
   Review,
   Notification,
+  HelpTextsMap,
 } from '../types';
 
 /**
@@ -27,6 +28,8 @@ export const contentApi = {
     api.get<{ success: boolean; data: FooterConfig }>('/content/footer'),
   getAnnouncement: () =>
     api.get<{ success: boolean; data: AnnouncementBanner }>('/content/announcement'),
+  getHelpTexts: () =>
+    api.get<{ success: boolean; data: HelpTextsMap }>('/content/help-texts'),
   getAllPages: () =>
     api.get<{ success: boolean; data: CmsPage[] }>('/pages'),
   getPage: (slug: string) =>

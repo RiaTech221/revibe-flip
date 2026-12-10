@@ -15,7 +15,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Script de seed pour le profil 'dev' (ReVibe FliP).
@@ -64,11 +66,44 @@ public class DevDataSeeder implements CommandLineRunner {
             orderRepository.deleteByOrderNumberStartingWith("RF-DEV-");
         }
 
-        // 1. TOUJOURS assurer les utilisateurs de test (Admin, Aminata, Moussa, Fatou)
+        // 1. TOUJOURS assurer les utilisateurs de test (Admin, Collaborateurs, Vendeurs, Acheteurs)
         User admin = ensureUser("+221770000000", "Super", "Admin", "Admin1234!", Role.ROLE_ADMIN, "Almadies, Dakar");
+        ensureUser(
+                "+221772223344",
+                "Ousmane",
+                "Kane",
+                "Collab123!",
+                Role.ROLE_COLLABORATOR,
+                "ousmane.collab@revibeflip.com",
+                "SN",
+                "Dakar",
+                "Sacré-Cœur 3, Dakar",
+                Set.of(
+                        AdminPermission.DASHBOARD,
+                        AdminPermission.USERS,
+                        AdminPermission.PRODUCTS,
+                        AdminPermission.CATEGORIES,
+                        AdminPermission.ORDERS_PAYMENTS,
+                        AdminPermission.REPORTS
+                )
+        );
+        ensureUser(
+                "+221775556677",
+                "Aissatou",
+                "Ndiaye",
+                "Collab123!",
+                Role.ROLE_COLLABORATOR,
+                "aissatou.mod@revibeflip.com",
+                "SN",
+                "Dakar",
+                "Liberté 6, Dakar",
+                Set.of(AdminPermission.PRODUCTS, AdminPermission.REPORTS)
+        );
         User aminata = ensureUser("+221771112233", "Aminata", "Diallo", "Passer123!", Role.ROLE_USER, "Mermoz, Dakar");
         User moussa = ensureUser("+221774445566", "Moussa", "Ndiaye", "Passer123!", Role.ROLE_USER, "Plateau, Dakar");
         User fatou = ensureUser("+221778889900", "Fatou", "Sow", "Passer123!", Role.ROLE_USER, "Point E, Dakar");
+        ensureUser("+221776667788", "Cheikh", "Mbaye", "Passer123!", Role.ROLE_USER, "cheikh@revibeflip.com", "SN", "Thiès", "Grand Standing, Thiès", Set.of());
+        ensureUser("+2250700112233", "Koffi", "Kouassi", "Passer123!", Role.ROLE_USER, "koffi@revibeflip.com", "CI", "Abidjan", "Cocody, Abidjan", Set.of());
 
         // Vérification d'idempotence des commandes : ne pas dupliquer si déjà inséré
         if (orderRepository.countByOrderNumberStartingWith("RF-DEV-") >= 15) {
@@ -490,26 +525,53 @@ public class DevDataSeeder implements CommandLineRunner {
     }
 
     private User ensureUser(String phone, String firstName, String lastName, String rawPassword, Role role, String address) {
-        Country senegal = countryRepository.findByCode("SN").orElse(null);
         String defaultEmail = role == Role.ROLE_ADMIN ? "admin@revibeflip.com" : firstName.toLowerCase() + "@revibeflip.com";
+        return ensureUser(phone, firstName, lastName, rawPassword, role, defaultEmail, "SN", "Dakar", address, Set.of());
+    }
+
+    private User ensureUser(
+            String phone,
+            String firstName,
+            String lastName,
+            String rawPassword,
+            Role role,
+            String email,
+            String countryCode,
+            String city,
+            String address,
+            Set<AdminPermission> permissions
+    ) {
+        Country country = countryRepository.findByCode(countryCode)
+                .orElseGet(() -> countryRepository.findByCode("SN").orElse(null));
         User u = userRepository.findByPhone(phone).orElseGet(() -> User.builder()
                 .phone(phone)
                 .firstName(firstName)
                 .lastName(lastName)
-                .email(defaultEmail)
+                .email(email)
                 .role(role)
-                .country(senegal)
-                .city("Dakar")
+                .country(country)
+                .city(city)
                 .address(address)
                 .build());
         u.setPassword(passwordEncoder.encode(rawPassword));
         u.setIsVerified(true);
         u.setIsSuspended(false);
+        u.setMustChangePassword(false);
+        u.setStatus(AccountStatus.ACTIVE);
         u.setRole(role);
+        if (country != null && u.getCountry() == null) {
+            u.setCountry(country);
+        }
+        if (city != null && (u.getCity() == null || u.getCity().isBlank())) {
+            u.setCity(city);
+        }
         if (role == Role.ROLE_ADMIN) {
             u.setEmail("admin@revibeflip.com");
         } else if (u.getEmail() == null || u.getEmail().isBlank()) {
-            u.setEmail(defaultEmail);
+            u.setEmail(email);
+        }
+        if (role == Role.ROLE_COLLABORATOR) {
+            u.setAdminPermissions(permissions != null ? new HashSet<>(permissions) : new HashSet<>());
         }
         return userRepository.save(u);
     }

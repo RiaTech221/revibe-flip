@@ -22,4 +22,11 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
 
     @Modifying
     void deleteByExpiresAtBefore(LocalDateTime cutoff);
+
+    long countByUserIdAndRevokedFalseAndExpiresAtAfter(Long userId, LocalDateTime now);
+
+    long countByRevokedFalseAndExpiresAtAfter(LocalDateTime now);
+
+    @Query("SELECT rt.user.id, COUNT(rt) FROM RefreshToken rt WHERE rt.revoked = false AND rt.expiresAt > :now GROUP BY rt.user.id")
+    java.util.List<Object[]> countActiveSessionsGroupedByUser(@Param("now") LocalDateTime now);
 }

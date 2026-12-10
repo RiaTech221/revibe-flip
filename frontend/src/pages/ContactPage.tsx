@@ -9,7 +9,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { contentApi } from '../services/api';
-import { FooterConfig } from '../types';
+import { FooterConfig, HelpTextsMap } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { TurnstileWidget, isTurnstileEnabled } from '../components/security/TurnstileWidget';
 import {
@@ -28,6 +28,7 @@ import {
 export const ContactPage: React.FC = () => {
   const { user } = useAuth();
   const [config, setConfig] = useState<FooterConfig | null>(null);
+  const [helpTexts, setHelpTexts] = useState<HelpTextsMap>({});
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -42,9 +43,14 @@ export const ContactPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    contentApi.getFooter()
-      .then((res) => {
-        if (res.data?.data) setConfig(res.data.data);
+    Promise.allSettled([contentApi.getFooter(), contentApi.getHelpTexts()])
+      .then(([footerResult, textsResult]) => {
+        if (footerResult.status === 'fulfilled' && footerResult.value.data?.data) {
+          setConfig(footerResult.value.data.data);
+        }
+        if (textsResult.status === 'fulfilled' && textsResult.value.data?.data) {
+          setHelpTexts(textsResult.value.data.data);
+        }
       })
       .catch(console.warn);
   }, []);
@@ -101,6 +107,19 @@ export const ContactPage: React.FC = () => {
   const supportAddress = config?.supportAddress || 'Dakar Plateau, Sénégal';
   const supportHours = config?.supportHours || 'Lundi - Samedi : 08h00 - 20h00';
 
+  const heroTitle = helpTexts['help.contact.hero']?.title || 'Contactez notre équipe';
+  const heroBody =
+    helpTexts['help.contact.hero']?.body ||
+    "Une question sur une commande, un problème avec un vendeur ou une suggestion d'amélioration ? Notre équipe locale basée à Dakar est à votre écoute pour vous accompagner.";
+  const securityTitle = helpTexts['help.contact.security']?.title || 'Sécurité ReVibe FliP';
+  const securityBody =
+    helpTexts['help.contact.security']?.body ||
+    'Notre équipe ne vous demandera jamais votre code secret de paiement Wave ou Orange Money.';
+  const successTitle = helpTexts['help.contact.success']?.title || 'Message envoyé avec succès !';
+  const successBody =
+    helpTexts['help.contact.success']?.body ||
+    "Merci d'avoir contacté ReVibe FliP. Notre équipe a bien reçu votre demande et vous répondra sous 24h ouvrées.";
+
   return (
     <div className="min-h-screen bg-slate-50/70 py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="max-w-5xl mx-auto space-y-10">
@@ -112,11 +131,10 @@ export const ContactPage: React.FC = () => {
             <span>Support & Assistance</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
-            Contactez notre équipe
+            {heroTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-            Une question sur une commande, un problème avec un vendeur ou une suggestion d'amélioration ? 
-            Notre équipe locale basée à Dakar est à votre écoute pour vous accompagner.
+          <p className="text-xs sm:text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+            {heroBody}
           </p>
         </div>
 
@@ -179,10 +197,10 @@ export const ContactPage: React.FC = () => {
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] space-y-1">
                 <span className="font-black flex items-center gap-1.5 text-amber-950">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                  Sécurité ReVibe FliP
+                  {securityTitle}
                 </span>
-                <p className="leading-tight">
-                  Notre équipe ne vous demandera jamais votre code secret de paiement Wave ou Orange Money.
+                <p className="leading-tight whitespace-pre-line">
+                  {securityBody}
                 </p>
               </div>
             </div>
@@ -198,9 +216,9 @@ export const ContactPage: React.FC = () => {
               {success ? (
                 <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3 animate-fadeIn">
                   <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <h3 className="text-sm font-black text-emerald-950">Message envoyé avec succès !</h3>
-                  <p className="text-xs text-emerald-800 leading-relaxed max-w-md mx-auto">
-                    Merci d'avoir contacté ReVibe FliP. Notre équipe a bien reçu votre demande et vous répondra sous 24h ouvrées.
+                  <h3 className="text-sm font-black text-emerald-950">{successTitle}</h3>
+                  <p className="text-xs text-emerald-800 leading-relaxed max-w-md mx-auto whitespace-pre-line">
+                    {successBody}
                   </p>
                   <button
                     onClick={() => setSuccess(false)}
