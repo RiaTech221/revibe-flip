@@ -39,7 +39,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@TestPropertySource(properties = "revibeflip.backup.dir=target/test-backups")
+@TestPropertySource(properties = {
+        "revibeflip.backup.dir=target/test-backups",
+        "spring.datasource.url=jdbc:h2:mem:revibeflip_backups_test_db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=USER"
+})
 class MaintenanceBackupsAndTasksIntegrationTest {
 
     @Autowired private MockMvc mockMvc;

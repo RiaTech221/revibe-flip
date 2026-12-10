@@ -11,6 +11,7 @@ import com.revibeflip.entity.enums.AdminPermission;
 import com.revibeflip.entity.enums.Role;
 import com.revibeflip.entity.enums.SmsProviderType;
 import com.revibeflip.repository.AdminActionLogRepository;
+import com.revibeflip.repository.RateLimitEntryRepository;
 import com.revibeflip.repository.SmsProviderConfigRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.security.JwtUtil;
@@ -18,6 +19,7 @@ import com.revibeflip.service.OtpSmsConfigService;
 import com.revibeflip.sms.ConfigurableHttpSmsProvider;
 import com.revibeflip.sms.SmsHttpTransport;
 import com.revibeflip.support.TestPhoneGenerator;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,7 @@ class MaintenanceOtpSmsIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private SmsProviderConfigRepository configRepository;
     @Autowired private AdminActionLogRepository adminActionLogRepository;
+    @Autowired private RateLimitEntryRepository rateLimitEntryRepository;
     @Autowired private OtpSmsConfigService otpSmsConfigService;
     @Autowired private ConfigurableHttpSmsProvider configurableHttpSmsProvider;
     @Autowired private SmsHttpTransport smsHttpTransport;
@@ -69,6 +72,7 @@ class MaintenanceOtpSmsIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        rateLimitEntryRepository.deleteAll();
         configRepository.deleteAll();
         otpSmsConfigService.evictCache();
 
@@ -105,6 +109,11 @@ class MaintenanceOtpSmsIntegrationTest {
                 .isVerified(true)
                 .build());
         userToken = jwtUtil.generateToken(user, user.getId(), user.getRole().name(), user.getFullName());
+    }
+
+    @AfterEach
+    void tearDown() {
+        rateLimitEntryRepository.deleteAll();
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.revibeflip.sms.OtpRateLimiter;
 import com.revibeflip.sms.SmsProvider;
 import com.revibeflip.support.TestPhoneGenerator;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,7 @@ class MaintenanceRecoveryIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        rateLimitEntryRepository.deleteAll();
         adminUser = userRepository.save(User.builder()
                 .phone(TestPhoneGenerator.nextPhone("+22177"))
                 .firstName("Super")
@@ -95,6 +97,11 @@ class MaintenanceRecoveryIntegrationTest {
                 .isSuspended(false)
                 .build());
         collabToken = jwtUtil.generateToken(collab, collab.getId(), collab.getRole().name(), collab.getFullName());
+    }
+
+    @AfterEach
+    void tearDown() {
+        rateLimitEntryRepository.deleteAll();
     }
 
     @Test

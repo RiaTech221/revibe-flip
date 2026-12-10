@@ -13,14 +13,19 @@ import com.revibeflip.entity.enums.NotificationType;
 import com.revibeflip.entity.enums.Role;
 import com.revibeflip.payment.PaymentGateway;
 import com.revibeflip.repository.AdminActionLogRepository;
+import com.revibeflip.repository.AppTextTemplateRepository;
+import com.revibeflip.repository.AppTextTemplateVersionRepository;
 import com.revibeflip.repository.FaqItemRepository;
+import com.revibeflip.repository.FaqItemVersionRepository;
 import com.revibeflip.repository.NotificationRepository;
+import com.revibeflip.repository.RateLimitEntryRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.security.JwtUtil;
 import com.revibeflip.service.AppTextTemplateService;
 import com.revibeflip.service.NotificationService;
 import com.revibeflip.sms.SmsProvider;
 import com.revibeflip.support.TestPhoneGenerator;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,7 +66,11 @@ class MaintenanceTextTemplatesIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private NotificationRepository notificationRepository;
     @Autowired private FaqItemRepository faqItemRepository;
+    @Autowired private FaqItemVersionRepository faqItemVersionRepository;
+    @Autowired private AppTextTemplateRepository appTextTemplateRepository;
+    @Autowired private AppTextTemplateVersionRepository appTextTemplateVersionRepository;
     @Autowired private AdminActionLogRepository adminActionLogRepository;
+    @Autowired private RateLimitEntryRepository rateLimitEntryRepository;
     @Autowired private AppTextTemplateService appTextTemplateService;
     @Autowired private NotificationService notificationService;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -77,6 +86,10 @@ class MaintenanceTextTemplatesIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        rateLimitEntryRepository.deleteAll();
+        appTextTemplateVersionRepository.deleteAll();
+        appTextTemplateRepository.deleteAll();
+        faqItemVersionRepository.deleteAll();
         appTextTemplateService.evictCache();
 
         User admin = userRepository.save(User.builder()
@@ -112,6 +125,11 @@ class MaintenanceTextTemplatesIntegrationTest {
                 .isVerified(true)
                 .build());
         userToken = jwtUtil.generateToken(regularUser, regularUser.getId(), regularUser.getRole().name(), regularUser.getFullName());
+    }
+
+    @AfterEach
+    void tearDown() {
+        rateLimitEntryRepository.deleteAll();
     }
 
     @Test
