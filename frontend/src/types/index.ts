@@ -845,3 +845,41 @@ export interface ScheduledTaskStatus {
   lastResultMessage?: string;
   runCount: number;
 }
+
+export type ServiceHealthStatus = 'GREEN' | 'ORANGE' | 'RED';
+
+export type PlatformServiceKey =
+  | 'API'
+  | 'DATABASE'
+  | 'SMS'
+  | 'PAYTECH'
+  | 'CLOUDINARY'
+  | 'WEBSOCKET';
+
+export interface ServiceHealthItem {
+  serviceKey: PlatformServiceKey;
+  label: string;
+  description: string;
+  status: ServiceHealthStatus;
+  statusLabel: string;
+  configured: boolean;
+  latencyMs?: number | null;
+  summary: string;
+  detail: string;
+  lastCheckedAt: string;
+  lastTestedAt?: string | null;
+  testSupported: boolean;
+}
+
+export interface PlatformHealthDashboard {
+  overallStatus: ServiceHealthStatus;
+  overallLabel: string;
+  deployedVersion: string;
+  lastDeployedAt: string;
+  serverStartedAt: string;
+  uptimeSeconds: number;
+  environment: string;
+  commitSha?: string | null;
+  checkedAt: string;
+  services: ServiceHealthItem[];
+}

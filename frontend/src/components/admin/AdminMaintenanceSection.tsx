@@ -32,6 +32,7 @@ import { AdminOtpSmsCard } from './AdminOtpSmsCard';
 import { AdminMaintainerAlertsCard } from './AdminMaintainerAlertsCard';
 import { AdminTextTemplatesCard } from './AdminTextTemplatesCard';
 import { AdminBackupsAndTasksCard } from './AdminBackupsAndTasksCard';
+import { AdminPlatformHealthCard } from './AdminPlatformHealthCard';
 
 interface AdminMaintenanceSectionProps {
   currentUser: User | null;
@@ -388,6 +389,12 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
           </div>
         </div>
       </div>
+
+      {/* 1B. TABLEAU DE BORD DE SANTÉ DE LA PLATEFORME (US-45) */}
+      <AdminPlatformHealthCard
+        formatDate={formatDate}
+        onTested={onActionCompleted}
+      />
 
       {/* 2. CONFIGURATION FOURNISSEUR OTP SMS (INTECH / TWILIO) */}
       <AdminOtpSmsCard onConfigUpdated={onActionCompleted} />
