@@ -186,6 +186,22 @@ export const adminApi = {
   deleteCollaborator: (id: number) => api.delete<{ success: boolean; data: null }>(`/admin/collaborators/${id}`),
 
   // Maintenance & Récupération d'incidents (Espace Mainteneur)
+  getPlatformHealthDashboard: () =>
+    api.get<{ success: boolean; data: import('../types').PlatformHealthDashboard }>(
+      '/admin/maintenance/health'
+    ),
+  getServiceHealth: (serviceKey: import('../types').PlatformServiceKey) =>
+    api.get<{ success: boolean; data: import('../types').ServiceHealthItem }>(
+      `/admin/maintenance/health/services/${encodeURIComponent(serviceKey)}`
+    ),
+  testServiceHealth: (serviceKey: import('../types').PlatformServiceKey) =>
+    api.post<{ success: boolean; data: import('../types').ServiceHealthItem; message?: string }>(
+      `/admin/maintenance/health/services/${encodeURIComponent(serviceKey)}/test`
+    ),
+  testAllServicesHealth: () =>
+    api.post<{ success: boolean; data: import('../types').PlatformHealthDashboard; message?: string }>(
+      '/admin/maintenance/health/test-all'
+    ),
   getMaintenanceOverview: (query?: string) =>
     api.get<{ success: boolean; data: MaintenanceOverview }>('/admin/maintenance/overview', {
       params: query ? { query } : undefined,

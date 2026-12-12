@@ -7,6 +7,7 @@ import com.revibeflip.dto.FaqItemRequest;
 import com.revibeflip.dto.MaintainerAlertDtos.*;
 import com.revibeflip.dto.MaintenanceDtos.*;
 import com.revibeflip.dto.OtpSmsDtos.*;
+import com.revibeflip.dto.PlatformHealthDtos.*;
 import com.revibeflip.dto.TextTemplateDtos.*;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.TextTemplateCategory;
@@ -17,6 +18,7 @@ import com.revibeflip.service.MaintainerAlertService;
 import com.revibeflip.service.MaintenanceCleanupService;
 import com.revibeflip.service.MaintenanceService;
 import com.revibeflip.service.OtpSmsConfigService;
+import com.revibeflip.service.PlatformHealthService;
 import com.revibeflip.service.ScheduledTaskTrackerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -53,6 +55,46 @@ public class AdminMaintenanceController {
     private final BackupService backupService;
     private final ScheduledTaskTrackerService scheduledTaskTrackerService;
     private final MaintenanceCleanupService maintenanceCleanupService;
+    private final PlatformHealthService platformHealthService;
+
+    @GetMapping("/health")
+    @Operation(summary = "Tableau de bord de santé de la plateforme (API, BDD, SMS, PayTech, Cloudinary, WebSocket) et version déployée")
+    public ResponseEntity<ApiResponse<PlatformHealthDashboardDto>> getPlatformHealthDashboard() {
+        return ResponseEntity.ok(ApiResponse.ok(platformHealthService.getHealthDashboard()));
+    }
+
+    @GetMapping("/health/services/{serviceKey}")
+    @Operation(summary = "Consulter la santé d'un service spécifique (API, DATABASE, SMS, PAYTECH, CLOUDINARY, WEBSOCKET)")
+    public ResponseEntity<ApiResponse<ServiceHealthDto>> getServiceHealth(
+            @PathVariable String serviceKey
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(platformHealthService.getServiceHealth(serviceKey)));
+    }
+
+    @PostMapping("/health/services/{serviceKey}/test")
+    @Operation(summary = "Lancer un test actif de santé pour un service spécifique")
+    public ResponseEntity<ApiResponse<ServiceHealthDto>> testServiceHealth(
+            @PathVariable String serviceKey,
+            @AuthenticationPrincipal User admin
+    ) {
+        ServiceHealthDto result = platformHealthService.testService(serviceKey, admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                result,
+                "Test " + result.getLabel() + " : " + result.getStatusLabel() + " — " + result.getSummary()
+        ));
+    }
+
+    @PostMapping("/health/test-all")
+    @Operation(summary = "Tester activement l'ensemble des services de la plateforme")
+    public ResponseEntity<ApiResponse<PlatformHealthDashboardDto>> testAllServicesHealth(
+            @AuthenticationPrincipal User admin
+    ) {
+        PlatformHealthDashboardDto result = platformHealthService.testAllServices(admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                result,
+                "Test global exécuté : " + result.getOverallLabel()
+        ));
+    }
 
     @GetMapping("/overview")
     @Operation(summary = "Vue d'ensemble maintenance : incidents, blocages, sessions actives et erreurs capturées")
