@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Truck, MapPin, Phone, User as UserIcon, CreditCard, Package } from 'lucide-react';
 import { Order } from '../../../types';
+import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
 interface EasyOrderDetailModalProps {
   order: Order | null;
@@ -17,12 +18,15 @@ export const EasyOrderDetailModal: React.FC<EasyOrderDetailModalProps> = ({
   formatPrice,
   formatDate,
 }) => {
+  useModalDismiss(Boolean(order), onClose);
   if (!order) return null;
 
   const delivStatus = order.delivery?.status || order.deliveryStatus || 'PENDING';
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
       onClick={onClose}
     >

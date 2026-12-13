@@ -40,7 +40,7 @@ test('Turnstile activé : jeton requis et envoyé dans X-Turnstile-Token', () =>
 
 test('buildTurnstileWebViewHtml et getTurnstileBaseUrl préparent le widget Cloudflare', () => {
   assert.equal(getTurnstileBaseUrl(undefined), TURNSTILE_DEFAULT_BASE_URL);
-  assert.equal(getTurnstileBaseUrl('https://app.revibeflip.sn///'), 'https://app.revibeflip.sn');
+  assert.equal(getTurnstileBaseUrl('https://revibeflip.tech///'), 'https://revibeflip.tech');
   assert.equal(getTurnstileBaseUrl('invalid-url'), TURNSTILE_DEFAULT_BASE_URL);
 
   const html = buildTurnstileWebViewHtml('0x4AAAAAA_test');

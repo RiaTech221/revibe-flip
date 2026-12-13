@@ -29,7 +29,8 @@ export function formatImageUrl(url?: string | null, _options?: ImageTransformOpt
     return trimmed;
   }
 
-  const apiBase = (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || '/api';
+  const env = (import.meta as { env?: Record<string, string> }).env;
+  const apiBase = env?.VITE_API_URL || env?.VITE_API_BASE_URL || '/api';
   if (trimmed.startsWith('/api/')) {
     if (apiBase.startsWith('http')) {
       const origin = apiBase.replace(/\/api\/?$/, '');

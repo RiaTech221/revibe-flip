@@ -11,6 +11,7 @@ import {
   Modal,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
@@ -36,11 +37,24 @@ export const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
   loading = false,
 }) => {
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => {
+        if (!loading) onClose();
+      }}
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalOverlay}
       >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => {
+            if (!loading) onClose();
+          }}
+        />
         <View style={styles.modalContent}>
           <View style={styles.headerRow}>
             <View style={styles.iconCircle}>

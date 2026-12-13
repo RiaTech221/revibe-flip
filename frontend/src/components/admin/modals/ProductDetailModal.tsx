@@ -7,6 +7,7 @@
 import React from 'react';
 import { X, ShoppingBag, Eye, MapPin, Tag } from 'lucide-react';
 import { Product } from '../../../types';
+import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
 interface ProductDetailModalProps {
   productDetail: Product | null;
@@ -23,6 +24,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onProductStatus,
   formatPrice,
 }) => {
+  useModalDismiss(Boolean(productDetail), onClose);
   if (!productDetail) return null;
 
   const imageUrl =
@@ -33,6 +35,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
       onClick={onClose}
     >

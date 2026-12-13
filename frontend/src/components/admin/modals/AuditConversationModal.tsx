@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { X, History, ShieldCheck } from 'lucide-react';
+import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
 interface AuditConversationModalProps {
   modal: {
@@ -20,11 +21,20 @@ export const AuditConversationModal: React.FC<AuditConversationModalProps> = ({
   modal,
   onClose,
 }) => {
+  useModalDismiss(modal.isOpen, onClose);
   if (!modal.isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 border border-gray-150 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+      className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 border border-gray-150 shadow-2xl space-y-4 max-h-[85vh] flex flex-col"
+      >
         <div className="flex items-center justify-between border-b border-gray-150 pb-3 shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center font-black">

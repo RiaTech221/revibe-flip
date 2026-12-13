@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, Edit3 } from 'lucide-react';
 import { User } from '../../../types';
+import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
 export interface MemberFormData {
   firstName: string;
@@ -30,6 +31,9 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  useModalDismiss(isOpen, () => {
+    if (!loading) onClose();
+  });
   const [form, setForm] = useState<MemberFormData>({
     firstName: '',
     lastName: '',
