@@ -174,10 +174,10 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
     <div className="min-h-screen bg-[#f8fafc] text-gray-800 pb-16">
       {/* 1. BARRE SUPÉRIEURE ÉPURÉE */}
       <header className="bg-white border-b border-gray-150 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <Link to="/" title="Retour à la page d'accueil" className="shrink-0">
-              <Logo size="md" />
+              <Logo size="sm" />
             </Link>
             <div className="hidden sm:flex items-center gap-2">
               <h1 className="text-sm font-black text-gray-900 leading-none">
@@ -194,10 +194,10 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="h-10 px-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors shrink-0"
+              className="h-8.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors shrink-0"
               title="Retourner à la page d'accueil du site"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -205,8 +205,8 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <Home className="w-3.5 h-3.5 sm:hidden" />
             </Link>
 
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs">
-              <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-700 font-black flex items-center justify-center text-[11px]">
+            <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-gray-50 border border-gray-200 text-xs">
+              <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-700 font-black flex items-center justify-center text-[10px]">
                 {currentUser?.firstName?.charAt(0) || 'A'}
               </span>
               <span className="font-bold text-gray-800 truncate max-w-[140px]">
@@ -218,27 +218,27 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
-              className="p-2.5 rounded-2xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors cursor-pointer"
               title="Actualiser les données"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-purple-600' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-purple-600' : ''}`} />
             </button>
 
             <button
               type="button"
               onClick={onLogout}
-              className="p-2.5 rounded-2xl bg-gray-50 hover:bg-rose-50 border border-gray-200 hover:border-rose-200 text-gray-600 hover:text-rose-600 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-gray-50 hover:bg-rose-50 border border-gray-200 hover:border-rose-200 text-gray-600 hover:text-rose-600 transition-colors cursor-pointer"
               title="Se déconnecter"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
         {/* 2. NAVIGATION PAR ONGLETS SIMPLES + ONGLET MAINTENANCIER */}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-100">
-          <div className="flex items-center justify-between gap-2 overflow-x-auto py-2.5 no-scrollbar">
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto py-1.5 no-scrollbar">
+            <div className="flex items-center gap-1.5 shrink-0">
               {tabs.map((t) => {
                 const isActive = activeTab === t.id;
                 return (
@@ -246,9 +246,9 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`px-4 py-2 rounded-2xl text-xs font-black transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                       isActive
-                        ? 'bg-purple-700 text-white shadow-md shadow-purple-600/20'
+                        ? 'bg-purple-700 text-white shadow-sm shadow-purple-600/20'
                         : 'bg-white hover:bg-gray-100 text-gray-600 border border-gray-200'
                     }`}
                   >
@@ -256,7 +256,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
                     <span>{t.label}</span>
                     {t.badge !== undefined && (
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${
                           t.badgeColor || 'bg-white text-purple-700'
                         }`}
                       >
@@ -272,7 +272,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <button
                 type="button"
                 onClick={openMaintenancePrompt}
-                className="px-4 py-2 rounded-2xl text-xs font-black transition-all flex items-center gap-2 shrink-0 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white border border-slate-800 shadow-sm"
+                className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white border border-slate-800 shadow-xs"
                 title="Réservé au maintenancier / développeur (code requis)"
               >
                 <Wrench className="w-3.5 h-3.5 text-amber-400" />
@@ -285,7 +285,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       </header>
 
       {/* 3. ZONE DE CONTENU PRINCIPALE */}
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5">
         {activeTab === 'overview' && (
           <EasyOverviewSection
             dashboard={dashboard}

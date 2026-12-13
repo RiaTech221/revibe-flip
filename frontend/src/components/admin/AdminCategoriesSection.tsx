@@ -20,11 +20,11 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({
   onDeleteCategory,
 }) => {
   return (
-    <div className="space-y-5 text-xs">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">Rayons & Catégories</h1>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-700">
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-black text-gray-900 tracking-tight">Rayons &amp; Catégories</h1>
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-700">
             {categories.length}
           </span>
         </div>
@@ -32,14 +32,14 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({
         <button
           type="button"
           onClick={() => onOpenModal()}
-          className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-purple-700/20 cursor-pointer"
+          className="px-3.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm shadow-purple-700/20 cursor-pointer"
         >
-          <PlusCircle className="w-4 h-4" />
+          <PlusCircle className="w-3.5 h-3.5" />
           <span>Ajouter une catégorie</span>
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl border border-gray-150 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-gray-50 border-b border-gray-150 text-[10px] font-black text-gray-400 uppercase tracking-wider">

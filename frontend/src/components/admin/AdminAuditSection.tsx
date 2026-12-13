@@ -50,17 +50,14 @@ export const AdminAuditSection: React.FC<AdminAuditSectionProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-sm space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="space-y-4 animate-fadeIn">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-150 shadow-sm space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-gray-100">
           <div>
-            <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
-              <History className="w-5 h-5 text-purple-700" />
+            <h2 className="text-lg font-black text-gray-900 flex items-center gap-2">
+              <History className="w-4 h-4 text-purple-700" />
               <span>Journal d&apos;Audit (Espace Admin &amp; Mainteneur)</span>
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Traçabilité unifiée des actions d&apos;administration, incidents mainteneur, alertes et configurations critiques.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

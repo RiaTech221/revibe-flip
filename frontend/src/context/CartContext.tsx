@@ -10,6 +10,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Product } from '../types';
 import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
 import { cartApi } from '../services/api';
 
 /**
@@ -68,6 +69,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
 
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
@@ -203,19 +205,27 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addToCart = async (product: Product, _forceReplace = false): Promise<boolean> => {
     // 1. Vérification : l'acheteur ne peut pas ajouter ses propres articles
     if (user && product.seller?.id && Number(user.id) === Number(product.seller.id)) {
-      alert("Vous ne pouvez pas ajouter vos propres articles à votre panier.");
+      showToast(
+        'Vous ne pouvez pas ajouter vos propres articles à votre panier.',
+        'warning',
+        'Action impossible'
+      );
       return false;
     }
 
     // 2. Vérification statut ACTIVE
     if (product.status && product.status !== 'ACTIVE') {
-      alert("Cet article n'est plus disponible à l'achat.");
+      showToast("Cet article n'est plus disponible à l'achat.", 'warning', 'Article indisponible');
       return false;
     }
 
     // 3. Vérification acheteur suspendu
     if (user?.isSuspended) {
-      alert("Votre compte est actuellement suspendu. Vous ne pouvez pas utiliser le panier.");
+      showToast(
+        'Votre compte est actuellement suspendu. Vous ne pouvez pas utiliser le panier.',
+        'danger',
+        'Compte suspendu'
+      );
       return false;
     }
 

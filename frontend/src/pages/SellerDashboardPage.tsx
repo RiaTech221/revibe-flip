@@ -10,6 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   sellerApi,
   categoryApi,
@@ -41,6 +42,7 @@ import { AlertTriangle, CheckCircle, X } from 'lucide-react';
 
 export const SellerDashboardPage: React.FC = () => {
   const { user, isAuthenticated, updateUser, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [confirmDeleteProdId, setConfirmDeleteProdId] = useState<number | null>(null);
@@ -83,6 +85,10 @@ export const SellerDashboardPage: React.FC = () => {
 
   // Modals
   const [showProductModal, setShowProductModal] = useState(false);
+  const [refuseOrderId, setRefuseOrderId] = useState<number | null>(null);
+  const [refuseOrderReason, setRefuseOrderReason] = useState('');
+  const [refuseOrderError, setRefuseOrderError] = useState<string | null>(null);
+  const [refusingOrder, setRefusingOrder] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [submittingProduct, setSubmittingProduct] = useState(false);
   const [productModalError, setProductModalError] = useState<string | null>(null);
@@ -431,7 +437,7 @@ export const SellerDashboardPage: React.FC = () => {
       await sellerApi.deleteProduct(confirmDeleteProdId);
       loadAllData();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de la suppression.");
+      showToast(err.response?.data?.message || 'Erreur lors de la suppression.', 'danger');
     } finally {
       setDeletingProduct(false);
       setConfirmDeleteProdId(null);
@@ -441,20 +447,39 @@ export const SellerDashboardPage: React.FC = () => {
   const handleAcceptOrder = async (orderId: number) => {
     try {
       await sellerApi.acceptOrder(orderId);
+      showToast('Commande acceptée avec succès.', 'success');
       loadAllData();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de l'acceptation.");
+      showToast(err.response?.data?.message || "Erreur lors de l'acceptation.", 'danger');
     }
   };
 
-  const handleRefuseOrder = async (orderId: number) => {
-    const reason = prompt("Raison du refus de la commande :");
-    if (!reason) return;
+  const handleRefuseOrder = (orderId: number) => {
+    setRefuseOrderId(orderId);
+    setRefuseOrderReason('');
+    setRefuseOrderError(null);
+  };
+
+  const confirmRefuseOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (refuseOrderId === null) return;
+    const trimmed = refuseOrderReason.trim();
+    if (!trimmed) {
+      setRefuseOrderError('Veuillez indiquer la raison du refus.');
+      return;
+    }
+    setRefusingOrder(true);
+    setRefuseOrderError(null);
     try {
-      await sellerApi.refuseOrder(orderId, reason);
+      await sellerApi.refuseOrder(refuseOrderId, trimmed);
+      setRefuseOrderId(null);
+      setRefuseOrderReason('');
+      showToast('Commande refusée.', 'info');
       loadAllData();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors du refus.");
+      showToast(err.response?.data?.message || 'Erreur lors du refus.', 'danger');
+    } finally {
+      setRefusingOrder(false);
     }
   };
 
@@ -610,7 +635,7 @@ export const SellerDashboardPage: React.FC = () => {
 
       {/* 2. Contenu principal par onglet */}
       <div className="lg:pl-72 min-w-0">
-        <main className="p-4 sm:p-6 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
+        <main className="px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-4 w-full max-w-[1440px] mx-auto space-y-4">
         {loadError && (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200">
             <div className="flex items-center gap-2.5">
@@ -677,7 +702,10 @@ export const SellerDashboardPage: React.FC = () => {
                 await chatOfferApi.cancelOffer(offerId);
                 await loadAllData();
               } catch (err: any) {
-                alert(err?.response?.data?.message || "Impossible d'annuler l'offre.");
+                showToast(
+                  err?.response?.data?.message || "Impossible d'annuler l'offre.",
+                  'danger'
+                );
               }
             }}
             onOpenConversation={(conversationId) => navigate(`/messages?id=${conversationId}`)}
@@ -802,6 +830,67 @@ export const SellerDashboardPage: React.FC = () => {
         }}
         onConfirm={confirmDeleteProduct}
       />
+
+      {/* Modale Refus Commande au design ReVibe FliP (remplace prompt() natif) */}
+      <Modal
+        isOpen={refuseOrderId !== null}
+        onClose={() => {
+          if (!refusingOrder) setRefuseOrderId(null);
+        }}
+        title="Refuser cette commande"
+        subtitle="L'acheteur sera informé du motif de votre refus et remboursé si un paiement a été effectué."
+        icon={
+          <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+        }
+        closeOnBackdropClick={!refusingOrder}
+        maxWidthClassName="max-w-md"
+      >
+        <form onSubmit={confirmRefuseOrder} className="space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="refuse-order-reason" className="block text-xs font-bold text-gray-700">
+              Raison du refus de la commande
+            </label>
+            <textarea
+              id="refuse-order-reason"
+              rows={3}
+              value={refuseOrderReason}
+              onChange={(e) => {
+                setRefuseOrderReason(e.target.value);
+                if (refuseOrderError) setRefuseOrderError(null);
+              }}
+              placeholder="Ex. Article déjà vendu ailleurs, indisponibilité temporaire..."
+              className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50/60 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-purple-700 focus:ring-2 focus:ring-purple-700/10 resize-none"
+              disabled={refusingOrder}
+              autoFocus
+            />
+            {refuseOrderError && (
+              <p role="alert" className="text-xs font-semibold text-rose-600">
+                {refuseOrderError}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setRefuseOrderId(null)}
+              disabled={refusingOrder}
+              className="px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={refusingOrder}
+              className="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {refusingOrder ? 'Envoi en cours…' : 'Confirmer le refus'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Modale Signalement Avis au design ReVibe FliP (unifiée sur Modal.tsx — US-44) */}
       <Modal

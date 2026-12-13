@@ -73,6 +73,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     adminOnly?: boolean;
   }> = [
     {
+      id: 'maintenance',
+      label: 'Maintenance & Incidents',
+      shortLabel: 'Maintenance',
+      icon: <Wrench className="w-4 h-4 shrink-0" />,
+      adminOnly: true,
+    },
+    {
       id: 'kpi',
       label: 'Tableau de bord',
       shortLabel: 'Accueil',
@@ -137,13 +144,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       adminOnly: true,
     },
     {
-      id: 'maintenance',
-      label: 'Maintenance & Incidents',
-      shortLabel: 'Maintenance',
-      icon: <Wrench className="w-4 h-4 shrink-0" />,
-      adminOnly: true,
-    },
-    {
       id: 'audit',
       label: "Journal d'Audit",
       shortLabel: 'Audit',
@@ -161,7 +161,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   const isAdmin = currentUser?.role === 'ROLE_ADMIN';
   const navItems = allNavItems.filter((item) => {
-    if (isAdmin) return true;
+    if (isAdmin) return item.id !== 'kpi';
     if (item.adminOnly) return false;
     if (!item.permission) return false;
     return currentUser?.adminPermissions?.includes(item.permission);

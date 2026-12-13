@@ -144,14 +144,14 @@ export const AdminMessageRetentionCard: React.FC = () => {
   const hasDurationChanged = config !== null && draftDays !== config.retentionDays;
 
   return (
-    <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-150 shadow-sm space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0">
+    <div className="bg-white rounded-2xl p-4 border border-gray-150 shadow-sm space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0">
             <Trash2 className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-base font-black text-gray-900">
+            <h3 className="text-sm sm:text-base font-black text-gray-900 leading-tight">
               Messagerie — Suppression automatique
             </h3>
             <p className="text-[11px] text-gray-500">
@@ -159,113 +159,110 @@ export const AdminMessageRetentionCard: React.FC = () => {
             </p>
           </div>
         </div>
-        {config && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={draftEnabled}
-            disabled={saving}
-            onClick={() => requestUpdate(!config.enabled, draftDays)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
-              config.enabled
-                ? 'bg-purple-700 hover:bg-purple-800 text-white shadow-xs'
-                : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
-            }`}
-          >
-            {saving
-              ? 'Mise à jour...'
-              : config.enabled
-                ? `Activée (${config.retentionDays} j)`
-                : 'Désactivée'}
-          </button>
-        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {config && (
+            <>
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="font-bold text-gray-600 hidden sm:inline">
+                  Durée (min {config.minDays} j) :
+                </span>
+                {[60, 90].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setDraftDays(preset)}
+                    className={`px-2.5 py-1 rounded-lg font-black text-xs border transition-colors cursor-pointer ${
+                      draftDays === preset
+                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                        : 'bg-white text-gray-700 border-gray-200 hover:bg-purple-50'
+                    }`}
+                  >
+                    {preset} j
+                  </button>
+                ))}
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={config.minDays}
+                    max={config.maxDays}
+                    value={draftDays}
+                    disabled={saving}
+                    onChange={(e) => setDraftDays(parseInt(e.target.value, 10) || 0)}
+                    aria-label="Nombre de jours personnalisé"
+                    className="w-16 px-2 py-1 rounded-lg bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+                  />
+                  <span className="text-gray-500 font-semibold">j</span>
+                </div>
+                {hasDurationChanged && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => requestUpdate(config.enabled, draftDays)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {saving ? '...' : 'Appliquer'}
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draftEnabled}
+                disabled={saving}
+                onClick={() => requestUpdate(!config.enabled, draftDays)}
+                className={`px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
+                  config.enabled
+                    ? 'bg-purple-700 hover:bg-purple-800 text-white shadow-xs'
+                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
+                }`}
+              >
+                {saving
+                  ? 'Mise à jour...'
+                  : config.enabled
+                    ? `Activée (${config.retentionDays} j)`
+                    : 'Désactivée'}
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {savedFeedback && (
-        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span>{savedFeedback}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
+        <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {!config ? (
-        <div className="h-20 rounded-2xl bg-gray-100 animate-pulse" />
+        <div className="h-10 rounded-xl bg-gray-100 animate-pulse" />
       ) : (
-        <div className="space-y-3 text-xs">
-          {/* Choix de la durée */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-200">
-            <span className="font-bold text-gray-700">
-              Durée (min {config.minDays} j)
+        <div className="px-3 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950">
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span className="font-semibold">
+              {previewLoading
+                ? 'Calcul...'
+                : preview
+                  ? `Aperçu (${preview.retentionDays} j) : ${preview.eligibleMessageCount} message(s) à supprimer • ${preview.protectedConversationCount} conversation(s) protégée(s)`
+                  : `Minimum ${config.minDays} jours requis.`}
+              </span>
+            </div>
+          {config.lastPurgeAt && (
+            <span className="text-gray-600">
+              Dernière purge : {new Date(config.lastPurgeAt).toLocaleDateString('fr-FR')} ({config.lastPurgeDeletedCount ?? 0})
             </span>
-            <div className="flex flex-wrap items-center gap-2">
-              {[60, 90].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setDraftDays(preset)}
-                  className={`px-3 py-1.5 rounded-xl font-black text-xs border transition-colors cursor-pointer ${
-                    draftDays === preset
-                      ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-purple-50'
-                  }`}
-                >
-                  {preset} j
-                </button>
-              ))}
-
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={config.minDays}
-                  max={config.maxDays}
-                  value={draftDays}
-                  disabled={saving}
-                  onChange={(e) => setDraftDays(parseInt(e.target.value, 10) || 0)}
-                  aria-label="Nombre de jours personnalisé"
-                  className="w-20 px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-                />
-                <span className="text-gray-500 font-semibold">j</span>
-              </div>
-
-              {hasDurationChanged && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => requestUpdate(config.enabled, draftDays)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
-                >
-                  {saving ? '...' : 'Appliquer'}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Aperçu bref avant validation */}
-          <div className="px-3.5 py-2.5 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950">
-            <div className="flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span className="font-semibold">
-                {previewLoading
-                  ? 'Calcul...'
-                  : preview
-                    ? `Aperçu (${preview.retentionDays} j) : ${preview.eligibleMessageCount} message(s) à supprimer • ${preview.protectedConversationCount} conversation(s) protégée(s)`
-                    : `Minimum ${config.minDays} jours requis.`}
-              </span>
-            </div>
-            {config.lastPurgeAt && (
-              <span className="text-gray-600">
-                Dernière purge : {new Date(config.lastPurgeAt).toLocaleDateString('fr-FR')} ({config.lastPurgeDeletedCount ?? 0})
-              </span>
-            )}
-          </div>
+          )}
         </div>
       )}
 

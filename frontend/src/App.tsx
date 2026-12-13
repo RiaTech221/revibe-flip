@@ -13,6 +13,7 @@ import { AlertTriangle, LogOut } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { PlatformStatusProvider, usePlatformStatus } from './context/PlatformStatusContext';
+import { ToastProvider } from './context/ToastContext';
 import { shouldShowMaintenance } from './utils/platformStatus';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { Navbar } from './components/Navbar';
@@ -254,16 +255,18 @@ const AppLayout: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <PlatformStatusProvider>
-        <CartProvider>
-          <Router>
-            <ScrollToTop />
-            <AppLayout />
-          </Router>
-        </CartProvider>
-      </PlatformStatusProvider>
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <PlatformStatusProvider>
+          <CartProvider>
+            <Router>
+              <ScrollToTop />
+              <AppLayout />
+            </Router>
+          </CartProvider>
+        </PlatformStatusProvider>
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 

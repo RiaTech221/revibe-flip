@@ -3,5 +3,6 @@
  * Structure modulaire organisée en sous-packages de styles.
  */
 @import './tailwind.css';
+@import './tokens.css';
 @import './animations.css';
 @import './scrollbar.css';
