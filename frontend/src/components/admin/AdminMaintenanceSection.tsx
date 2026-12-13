@@ -240,23 +240,18 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
   );
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-3.5 animate-fadeIn">
       {/* 1. EN-TÊTE & SANTÉ SYSTÈME */}
-      <div className="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
-              <Wrench className="w-5 h-5" />
+      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
+              <Wrench className="w-4 h-4" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-gray-900">Maintenance &amp; Incidents</h1>
-              <p className="text-xs text-gray-500">
-                Résolution des situations bloquées, déblocages et diagnostic sans toucher à la base de données.
-              </p>
-            </div>
+            <h1 className="text-lg font-black text-gray-900">Maintenance &amp; Incidents</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -267,7 +262,7 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 });
               }}
-              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FileEdit className="w-3.5 h-3.5" />
               <span>Modèles de textes</span>
@@ -282,7 +277,7 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 });
               }}
-              className="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <CalendarClock className="w-3.5 h-3.5" />
               <span>Tâches planifiées</span>
@@ -291,7 +286,7 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
+                className="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
               >
                 Interrupteurs &amp; Paramètres
               </button>
@@ -299,16 +294,16 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
             <button
               type="button"
               onClick={askReconcilePayments}
-              className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Vérifier paiements PayTech</span>
+              <span>Paiements PayTech</span>
             </button>
             <button
               type="button"
               onClick={() => fetchOverview()}
               disabled={loading}
-              className="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Actualiser</span>
@@ -318,7 +313,7 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
 
         {feedback && (
           <div
-            className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-between gap-2 ${
+            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${
               feedback.type === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -335,55 +330,55 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
           </div>
         )}
 
-        {/* Cartes Santé */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-          <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
-            <div className="flex items-center gap-1.5 text-gray-500 font-bold">
-              <Database className="w-3.5 h-3.5" />
+        {/* Cartes Santé compactes */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/70">
+            <div className="flex items-center gap-1 text-[11px] text-gray-500 font-bold">
+              <Database className="w-3 h-3" />
               <span>Base de données</span>
             </div>
-            <div className={`text-sm font-black mt-1 ${health?.databaseOk ? 'text-emerald-700' : 'text-rose-700'}`}>
+            <div className={`text-xs sm:text-sm font-black mt-0.5 ${health?.databaseOk ? 'text-emerald-700' : 'text-rose-700'}`}>
               {health ? (health.databaseOk ? 'Opérationnelle' : 'Erreur') : '...'}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
-            <div className="flex items-center gap-1.5 text-gray-500 font-bold">
-              <ShieldAlert className="w-3.5 h-3.5" />
+          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/70">
+            <div className="flex items-center gap-1 text-[11px] text-gray-500 font-bold">
+              <ShieldAlert className="w-3 h-3" />
               <span>Mode Maintenance</span>
             </div>
-            <div className={`text-sm font-black mt-1 ${health?.maintenanceMode ? 'text-amber-700' : 'text-gray-900'}`}>
+            <div className={`text-xs sm:text-sm font-black mt-0.5 ${health?.maintenanceMode ? 'text-amber-700' : 'text-gray-900'}`}>
               {health ? (health.maintenanceMode ? 'Activé' : 'Désactivé') : '...'}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
-            <div className="text-gray-500 font-bold">Fonds bloqués</div>
-            <div className={`text-lg font-black mt-0.5 ${(health?.blockedPayoutCount || 0) > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/70">
+            <div className="text-[11px] text-gray-500 font-bold">Fonds bloqués</div>
+            <div className={`text-base font-black leading-tight mt-0.5 ${(health?.blockedPayoutCount || 0) > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
               {health?.blockedPayoutCount ?? 0}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
-            <div className="text-gray-500 font-bold">Comptes bloqués</div>
-            <div className={`text-lg font-black mt-0.5 ${(health?.blockedUsersCount || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/70">
+            <div className="text-[11px] text-gray-500 font-bold">Comptes bloqués</div>
+            <div className={`text-base font-black leading-tight mt-0.5 ${(health?.blockedUsersCount || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
               {health?.blockedUsersCount ?? 0}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
-            <div className="flex items-center gap-1.5 text-gray-500 font-bold">
-              <Activity className="w-3.5 h-3.5" />
+          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/70">
+            <div className="flex items-center gap-1 text-[11px] text-gray-500 font-bold">
+              <Activity className="w-3 h-3" />
               <span>Sessions actives</span>
             </div>
-            <div className="text-lg font-black text-purple-700 mt-0.5">
+            <div className="text-base font-black leading-tight text-purple-700 mt-0.5">
               {health?.activeSessionsTotal ?? 0}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
-            <div className="text-gray-500 font-bold">Erreurs capturées</div>
-            <div className={`text-lg font-black mt-0.5 ${(health?.recentErrorsCount || 0) > 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200/70">
+            <div className="text-[11px] text-gray-500 font-bold">Erreurs capturées</div>
+            <div className={`text-base font-black leading-tight mt-0.5 ${(health?.recentErrorsCount || 0) > 0 ? 'text-rose-600' : 'text-gray-900'}`}>
               {health?.recentErrorsCount ?? 0}
             </div>
           </div>

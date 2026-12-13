@@ -231,39 +231,34 @@ export const AdminPlatformHealthCard: React.FC<AdminPlatformHealthCardProps> = (
   return (
     <div
       id="maintenance-platform-health"
-      className="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-xs space-y-5"
+      className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs space-y-3"
     >
       {/* En-tête + version déployée + actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4" />
-            </div>
-            <h2 className="text-base sm:text-lg font-black text-gray-900">
-              Santé de la plateforme
-            </h2>
-            {dashboard && (
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${overallStyle.badge}`}
-              >
-                <span className={`w-2 h-2 rounded-full ${overallStyle.dot}`} />
-                <OverallIcon className="w-3.5 h-3.5" />
-                <span>{dashboard.overallLabel || overallStyle.label}</span>
-              </span>
-            )}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+            <Activity className="w-4 h-4" />
           </div>
-          <p className="text-xs text-gray-500">
-            État en direct de l&apos;API, de la base de données, du service SMS, de PayTech, de Cloudinary et du temps réel (WebSocket).
-          </p>
+          <h2 className="text-sm sm:text-base font-black text-gray-900">
+            Santé de la plateforme
+          </h2>
+          {dashboard && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${overallStyle.badge}`}
+            >
+              <span className={`w-2 h-2 rounded-full ${overallStyle.dot}`} />
+              <OverallIcon className="w-3.5 h-3.5" />
+              <span>{dashboard.overallLabel || overallStyle.label}</span>
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={handleTestAll}
             disabled={loading || testingKey !== null}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Play className={`w-3.5 h-3.5 ${testingKey === 'ALL' ? 'animate-pulse' : ''}`} />
             <span>{testingKey === 'ALL' ? 'Test en cours...' : 'Tester tout'}</span>
@@ -272,7 +267,7 @@ export const AdminPlatformHealthCard: React.FC<AdminPlatformHealthCardProps> = (
             type="button"
             onClick={loadHealth}
             disabled={loading || testingKey !== null}
-            className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualiser</span>
@@ -281,45 +276,45 @@ export const AdminPlatformHealthCard: React.FC<AdminPlatformHealthCardProps> = (
       </div>
 
       {/* Version déployée & date du dernier déploiement */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <div className="flex items-center gap-1.5 text-slate-500 font-bold">
-            <Tag className="w-3.5 h-3.5" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 font-bold">
+            <Tag className="w-3 h-3" />
             <span>Version déployée</span>
           </div>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="text-sm font-black text-slate-900 font-mono">
+          <div className="mt-0.5 flex items-center gap-1.5">
+            <span className="text-xs sm:text-sm font-black text-slate-900 font-mono">
               {dashboard?.deployedVersion || '...'}
             </span>
             {dashboard?.commitSha && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 font-mono text-[10px] font-bold">
-                <GitBranch className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[10px] font-bold">
+                <GitBranch className="w-2.5 h-2.5" />
                 {dashboard.commitSha}
               </span>
             )}
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <div className="flex items-center gap-1.5 text-slate-500 font-bold">
-            <Clock className="w-3.5 h-3.5" />
+        <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 font-bold">
+            <Clock className="w-3 h-3" />
             <span>Dernier déploiement</span>
           </div>
-          <div className="text-sm font-black text-slate-900 mt-1">
+          <div className="text-xs sm:text-sm font-black text-slate-900 mt-0.5">
             {dashboard?.lastDeployedAt ? formatDate(dashboard.lastDeployedAt) : '...'}
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <div className="text-slate-500 font-bold">Environnement</div>
-          <div className="text-sm font-black text-purple-700 mt-1 uppercase">
+        <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="text-[11px] text-slate-500 font-bold">Environnement</div>
+          <div className="text-xs sm:text-sm font-black text-purple-700 mt-0.5 uppercase">
             {dashboard?.environment || '...'}
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <div className="text-slate-500 font-bold">Disponibilité serveur</div>
-          <div className="text-sm font-black text-slate-900 mt-1">
+        <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="text-[11px] text-slate-500 font-bold">Disponibilité serveur</div>
+          <div className="text-xs sm:text-sm font-black text-slate-900 mt-0.5">
             {dashboard ? formatUptime(dashboard.uptimeSeconds) : '...'}
           </div>
         </div>
