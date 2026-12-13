@@ -516,14 +516,31 @@ export const ProfilePage: React.FC = () => {
 
           {/* Boutons Actions Rapides */}
           <div className="flex items-center gap-2">
-            {isSeller && (
+            {user?.role === 'ROLE_ADMIN' ? (
               <Link
-                to="/seller"
+                to="/admin"
+                onClick={() => {
+                  try {
+                    sessionStorage.removeItem('revibe_admin_dev_unlocked');
+                  } catch {
+                    // Ignore storage errors
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl shadow-sm shadow-purple-700/20 transition-all active:scale-98"
               >
-                <Store className="w-3.5 h-3.5 text-purple-200" />
-                <span>Espace Vendeur</span>
+                <ShieldCheck className="w-3.5 h-3.5 text-purple-200" />
+                <span>Espace Administrateur</span>
               </Link>
+            ) : (
+              isSeller && (
+                <Link
+                  to="/seller"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl shadow-sm shadow-purple-700/20 transition-all active:scale-98"
+                >
+                  <Store className="w-3.5 h-3.5 text-purple-200" />
+                  <span>Espace Vendeur</span>
+                </Link>
+              )
             )}
 
             <button
@@ -1032,19 +1049,33 @@ export const ProfilePage: React.FC = () => {
         {currentTab === 'settings' && (
           <form
             onSubmit={handleUpdateProfile}
-            className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-xs space-y-6 max-w-2xl"
+            className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-150 shadow-xs space-y-4"
           >
-            <div>
-              <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider">
-                Coordonnées Personnelles & Livraison
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Ces informations pré-remplissent vos prochaines commandes pour les livreurs.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+              <div>
+                <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider">
+                  Coordonnées Personnelles &amp; Livraison
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Ces informations pré-remplissent vos prochaines commandes pour les livreurs.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                disabled={profileSaving || uploadingPhoto}
+                className="px-5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-sm shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {uploadingPhoto
+                  ? 'Téléversement...'
+                  : profileSaving
+                  ? 'Enregistrement...'
+                  : 'Enregistrer mes coordonnées'}
+              </button>
             </div>
 
             {profileSuccess && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2 animate-fadeIn">
+              <div className="px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-bold flex items-center gap-2 animate-fadeIn">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{profileSuccess}</span>
               </div>
@@ -1053,99 +1084,89 @@ export const ProfilePage: React.FC = () => {
             {profileError && (
               <div
                 role="alert"
-                className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs font-bold flex items-center gap-2"
+                className="px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-bold flex items-center gap-2"
               >
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>{profileError}</span>
               </div>
             )}
 
-            <ProfileAvatarUpload
-              currentImageUrl={editProfilePic}
-              previewUrl={photoPreviewUrl}
-              selectedFile={selectedPhotoFile}
-              fullName={`${editFirstName} ${editLastName}`.trim() || user?.fullName}
-              error={photoError}
-              uploading={uploadingPhoto}
-              disabled={profileSaving}
-              isMarkedForRemoval={photoMarkedForRemoval}
-              onFileSelect={handleSelectPhotoFile}
-              onClearSelectedFile={handleClearSelectedPhoto}
-              onRemoveCurrentPhoto={handleRemoveCurrentPhoto}
-              onValidationError={(msg) => setPhotoError(msg)}
-              inputRef={photoInputRef}
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Prénom *</label>
-                <input
-                  type="text"
-                  value={editFirstName}
-                  onChange={(e) => setEditFirstName(e.target.value)}
-                  required
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-4">
+                <ProfileAvatarUpload
+                  currentImageUrl={editProfilePic}
+                  previewUrl={photoPreviewUrl}
+                  selectedFile={selectedPhotoFile}
+                  fullName={`${editFirstName} ${editLastName}`.trim() || user?.fullName}
+                  error={photoError}
+                  uploading={uploadingPhoto}
+                  disabled={profileSaving}
+                  isMarkedForRemoval={photoMarkedForRemoval}
+                  onFileSelect={handleSelectPhotoFile}
+                  onClearSelectedFile={handleClearSelectedPhoto}
+                  onRemoveCurrentPhoto={handleRemoveCurrentPhoto}
+                  onValidationError={(msg) => setPhotoError(msg)}
+                  inputRef={photoInputRef}
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Nom *</label>
-                <input
-                  type="text"
-                  value={editLastName}
-                  onChange={(e) => setEditLastName(e.target.value)}
-                  required
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
-                />
-              </div>
+              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">Prénom *</label>
+                  <input
+                    type="text"
+                    value={editFirstName}
+                    onChange={(e) => setEditFirstName(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Email (facultatif)</label>
-                <input
-                  type="email"
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
-                />
-              </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">Nom *</label>
+                  <input
+                    type="text"
+                    value={editLastName}
+                    onChange={(e) => setEditLastName(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Ville de résidence *</label>
-                <input
-                  type="text"
-                  value={editCity}
-                  onChange={(e) => setEditCity(e.target.value)}
-                  required
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
-                />
-              </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">Email (facultatif)</label>
+                  <input
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
+                  />
+                </div>
 
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  Adresse par défaut (Quartier, Rue, N° villa...)
-                </label>
-                <input
-                  type="text"
-                  value={editAddress}
-                  onChange={(e) => setEditAddress(e.target.value)}
-                  placeholder="Ex: Sacré-Cœur 3, Villa 123"
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
-                />
-              </div>
-            </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">Ville de résidence *</label>
+                  <input
+                    type="text"
+                    value={editCity}
+                    onChange={(e) => setEditCity(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
+                  />
+                </div>
 
-            <div className="pt-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={profileSaving || uploadingPhoto}
-                className="px-6 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer"
-              >
-                {uploadingPhoto
-                  ? 'Téléversement de la photo...'
-                  : profileSaving
-                  ? 'Enregistrement...'
-                  : 'Enregistrer mes coordonnées'}
-              </button>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                    Adresse par défaut (Quartier, Rue, N° villa...)
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddress}
+                    onChange={(e) => setEditAddress(e.target.value)}
+                    placeholder="Ex: Sacré-Cœur 3, Villa 123"
+                    className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-purple-700"
+                  />
+                </div>
+              </div>
             </div>
           </form>
         )}

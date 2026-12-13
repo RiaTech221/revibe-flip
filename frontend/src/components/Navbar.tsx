@@ -335,14 +335,38 @@ export const Navbar: React.FC = () => {
                       </div>
 
                       <div className="py-1.5 px-2 space-y-0.5">
-                        <Link
-                          to="/seller?tab=overview"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 font-bold"
-                        >
-                          <Store className="w-4 h-4 text-purple-700" />
-                          <span>Espace Vendeur (Tableau de bord)</span>
-                        </Link>
+                        {isStaff && (
+                          <Link
+                            to="/admin"
+                            onClick={() => {
+                              try {
+                                sessionStorage.removeItem('revibe_admin_dev_unlocked');
+                              } catch {
+                                // Ignore storage errors
+                              }
+                              setIsUserMenuOpen(false);
+                            }}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 font-bold"
+                          >
+                            <ShieldAlert className="w-4 h-4 text-purple-700" />
+                            <span>
+                              {user?.role === 'ROLE_ADMIN'
+                                ? 'Espace Administrateur'
+                                : 'Console Administration'}
+                            </span>
+                          </Link>
+                        )}
+
+                        {user?.role !== 'ROLE_ADMIN' && (
+                          <Link
+                            to="/seller?tab=overview"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 font-bold"
+                          >
+                            <Store className="w-4 h-4 text-purple-700" />
+                            <span>Espace Vendeur (Tableau de bord)</span>
+                          </Link>
+                        )}
 
                         <Link
                           to="/profile"
@@ -350,7 +374,7 @@ export const Navbar: React.FC = () => {
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-purple-700 font-medium"
                         >
                           <UserIcon className="w-4 h-4 text-slate-400" />
-                          <span>Votre compte & Profil</span>
+                          <span>Votre compte &amp; Profil</span>
                         </Link>
 
                         <Link
@@ -362,23 +386,14 @@ export const Navbar: React.FC = () => {
                           <span>Vos commandes</span>
                         </Link>
 
-                        <Link
-                          to="/profile?tab=sales"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-purple-700 font-medium"
-                        >
-                          <Store className="w-4 h-4 text-slate-400" />
-                          <span>Vos ventes & Dressing</span>
-                        </Link>
-
-                        {isStaff && (
+                        {user?.role !== 'ROLE_ADMIN' && (
                           <Link
-                            to="/admin"
+                            to="/profile?tab=sales"
                             onClick={() => setIsUserMenuOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-purple-700 font-medium"
                           >
-                            <ShieldAlert className="w-4 h-4 text-purple-600" />
-                            <span>Console Administration</span>
+                            <Store className="w-4 h-4 text-slate-400" />
+                            <span>Vos ventes &amp; Dressing</span>
                           </Link>
                         )}
                       </div>
