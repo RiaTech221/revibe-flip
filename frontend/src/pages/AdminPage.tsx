@@ -66,6 +66,7 @@ export const AdminPage: React.FC = () => {
       // Ignore storage access errors
     }
     setIsMaintainerMode(true);
+    setSearchParams({ tab: 'maintenance' });
   };
 
   const handleSwitchToSimplified = () => {
@@ -77,10 +78,20 @@ export const AdminPage: React.FC = () => {
     setIsMaintainerMode(false);
   };
 
-  const activeTab = ((searchParams.get('tab') as AdminTabType) || 'kpi') as AdminTabType;
+  const defaultTab: AdminTabType = isAdmin ? 'maintenance' : 'kpi';
+  const rawTab = (searchParams.get('tab') as AdminTabType) || defaultTab;
+  const activeTab: AdminTabType =
+    isAdmin && isMaintainerMode && rawTab === 'kpi' ? 'maintenance' : rawTab;
   const setActiveTab = (tab: AdminTabType) => {
     setSearchParams({ tab });
   };
+
+  // Rediriger l'ancien onglet Tableau de bord (kpi) vers Maintenance & Incidents en mode Mainteneur
+  useEffect(() => {
+    if (isAdmin && isMaintainerMode && searchParams.get('tab') === 'kpi') {
+      setSearchParams({ tab: 'maintenance' }, { replace: true });
+    }
+  }, [isAdmin, isMaintainerMode, searchParams, setSearchParams]);
 
   // Redirection automatique pour les collaborateurs vers leur premier onglet autorisé
   useEffect(() => {
