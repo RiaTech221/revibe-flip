@@ -95,31 +95,20 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
   };
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      {/* 1. EN-TÊTE ORGANISÉ + BOUTON AJOUTER */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-lg sm:text-xl font-black text-gray-900">Membres</h2>
-            <InfoHoverButton
-              align="left"
-              title="Gestion des membres"
-              text="Consultez, ajoutez, modifiez, bloquez ou supprimez les membres. Cliquez sur une ligne pour voir son profil complet et son activité."
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="h-10 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer shadow-xs w-fit"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Ajouter un membre</span>
-          </button>
+    <div className="space-y-3 animate-fadeIn">
+      {/* 1. BARRE D'EN-TÊTE COMPACTE : TITRE + RECHERCHE + FILTRES + AJOUT */}
+      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
+          <h2 className="text-base sm:text-lg font-black text-gray-900">Membres</h2>
+          <InfoHoverButton
+            align="left"
+            title="Gestion des membres"
+            text="Consultez, ajoutez, modifiez, bloquez ou supprimez les membres. Cliquez sur une ligne pour voir son profil complet et son activité."
+          />
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-gray-100">
-          <div className="relative max-w-sm w-full">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end">
+          <div className="relative w-full sm:w-80 lg:w-96">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -130,11 +119,11 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-0.5 rounded-xl text-xs font-bold">
             <button
               type="button"
               onClick={() => setFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'ALL' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -143,7 +132,7 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('ACTIVE')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'ACTIVE' ? 'bg-white text-emerald-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -152,7 +141,7 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('SUSPENDED')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'SUSPENDED' ? 'bg-white text-rose-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -161,13 +150,22 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('ADMIN')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'ADMIN' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
               }`}
             >
               Admins
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="h-8.5 px-3.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs shrink-0"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Ajouter un membre</span>
+          </button>
         </div>
       </div>
 

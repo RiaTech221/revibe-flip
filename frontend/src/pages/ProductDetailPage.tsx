@@ -13,6 +13,7 @@ import { productApi, chatApi, reportApi } from '../services/api';
 import { Product, ReportReason } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { featureBlocked } from '../utils/platformStatus';
 import { EscrowShield } from '../components/EscrowShield';
@@ -43,6 +44,7 @@ export const ProductDetailPage: React.FC = () => {
   const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
   const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
   const { addToCart } = useCart();
+  const { showToast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -136,8 +138,11 @@ export const ProductDetailPage: React.FC = () => {
         setReportSuccess(false);
         setReportDetails('');
       }, 2000);
-    } catch (err) {
-      alert("Erreur lors de l'envoi du signalement.");
+    } catch (err: any) {
+      showToast(
+        err?.response?.data?.message || "Erreur lors de l'envoi du signalement.",
+        'danger'
+      );
     }
   };
 

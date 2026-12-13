@@ -12,6 +12,7 @@ import { useParams, Link } from 'react-router-dom';
 import { orderApi, paymentApi, reviewApi } from '../services/api';
 import { Order, PaymentMethod } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { ChevronLeft, AlertCircle, RefreshCw } from 'lucide-react';
 import { OrderStatusTimeline } from '../components/order/OrderStatusTimeline';
 import { OrderEscrowCard } from '../components/order/OrderEscrowCard';
@@ -29,6 +30,7 @@ import {
 export const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -143,7 +145,10 @@ export const OrderDetailPage: React.FC = () => {
       setIsReceiptConfirmOpen(false);
       setIsReviewModalOpen(true);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de la confirmation de réception.");
+      showToast(
+        err.response?.data?.message || 'Erreur lors de la confirmation de réception.',
+        'danger'
+      );
     } finally {
       setConfirmingReceipt(false);
     }
@@ -169,7 +174,10 @@ export const OrderDetailPage: React.FC = () => {
       });
       setReviewSubmitted(true);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de l'enregistrement de l'avis.");
+      showToast(
+        err.response?.data?.message || "Erreur lors de l'enregistrement de l'avis.",
+        'danger'
+      );
     } finally {
       setReviewSubmitting(false);
     }

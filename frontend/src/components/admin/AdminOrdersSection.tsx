@@ -43,21 +43,40 @@ export const AdminOrdersSection: React.FC<AdminOrdersSectionProps> = ({
   renderPagination,
 }) => {
   return (
-    <div className="space-y-6 animate-fadeIn">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-xl font-black text-gray-900">Commandes & Suivi</h3>
+    <div className="space-y-4 animate-fadeIn">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-150 shadow-sm space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-3 border-b border-gray-100">
+          <div className="flex items-center gap-2 shrink-0">
+            <h3 className="text-lg font-black text-gray-900">Commandes & Suivi</h3>
+            {orderTotalElements > 0 && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-700">
+                {orderTotalElements}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:justify-end flex-1">
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={orderSearch}
+                onChange={(e) => {
+                  setOrderSearch(e.target.value);
+                  setOrderPage(0);
+                }}
+                placeholder="Rechercher par numéro RF-2026-..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              />
+            </div>
+
             <select
               value={orderStatusFilter}
               onChange={(e) => {
                 setOrderStatusFilter(e.target.value);
                 setOrderPage(0);
               }}
-              className="px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-600"
+              className="px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-600"
             >
               <option value="ALL">Tous les statuts de commande</option>
               <option value="PENDING_PAYMENT">En attente de paiement</option>
@@ -70,25 +89,10 @@ export const AdminOrdersSection: React.FC<AdminOrdersSectionProps> = ({
           </div>
         </div>
 
-        {/* Recherche */}
-        <div className="relative max-w-md w-full">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={orderSearch}
-            onChange={(e) => {
-              setOrderSearch(e.target.value);
-              setOrderPage(0);
-            }}
-            placeholder="Rechercher par numéro RF-2026-..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
-          />
-        </div>
-
         {/* Table des commandes */}
         <div className="divide-y divide-gray-100">
           {orders.length === 0 ? (
-            <div className="text-center py-12 text-gray-400 text-xs">
+            <div className="text-center py-10 text-gray-400 text-xs">
               Aucune commande enregistrée.
             </div>
           ) : (
@@ -100,7 +104,7 @@ export const AdminOrdersSection: React.FC<AdminOrdersSectionProps> = ({
               return (
                 <div
                   key={o.id}
-                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-purple-50/20 rounded-2xl px-3 transition-colors"
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-purple-50/20 rounded-xl px-2.5 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-700 font-black text-xs flex flex-col items-center justify-center shrink-0 border border-purple-100">

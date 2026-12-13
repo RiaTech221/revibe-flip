@@ -1,0 +1,64 @@
+/**
+ * Tokens CSS du Design System ReVibe FliP (US-39)
+ * Source de vérité CSS alignée avec frontend/src/theme/tokens.ts et mobile/src/theme/tokens.ts
+ */
+:root {
+  /* Palette de marque */
+  --rv-color-primary: #7e22ce;
+  --rv-color-primary-hover: #6b21a8;
+  --rv-color-primary-dark: #581c87;
+  --rv-color-primary-light: #f3e8ff;
+  --rv-color-primary-border: #e9d5ff;
+  --rv-color-primary-accent: #9333ea;
+
+  --rv-color-secondary: #db2777;
+  --rv-color-secondary-accent: #ec4899;
+  --rv-color-discount: #e11d48;
+
+  /* Surfaces & neutres */
+  --rv-color-bg: #f8fafc;
+  --rv-color-surface: #ffffff;
+  --rv-color-surface-subtle: #f1f5f9;
+  --rv-color-text-primary: #0f172a;
+  --rv-color-text-secondary: #475569;
+  --rv-color-text-muted: #64748b;
+  --rv-color-border: #e2e8f0;
+  --rv-color-border-light: #f1f5f9;
+
+  /* États sémantiques (contrastes WCAG AA) */
+  --rv-color-success: #047857;
+  --rv-color-success-accent: #10b981;
+  --rv-color-success-light: #ecfdf5;
+  --rv-color-success-text: #065f46;
+
+  --rv-color-warning: #b45309;
+  --rv-color-warning-accent: #f59e0b;
+  --rv-color-warning-light: #fffbeb;
+  --rv-color-warning-text: #92400e;
+
+  --rv-color-danger: #dc2626;
+  --rv-color-danger-accent: #ef4444;
+  --rv-color-danger-light: #fef2f2;
+  --rv-color-danger-text: #991b1b;
+
+  --rv-color-info: #1d4ed8;
+  --rv-color-info-light: #eff6ff;
+  --rv-color-info-text: #1e40af;
+
+  /* Typographie */
+  --rv-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Rayons */
+  --rv-radius-sm: 0.5rem;
+  --rv-radius-md: 0.75rem;
+  --rv-radius-lg: 1rem;
+  --rv-radius-xl: 1.25rem;
+  --rv-radius-2xl: 1.5rem;
+  --rv-radius-full: 9999px;
+
+  /* Ombres */
+  --rv-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --rv-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --rv-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --rv-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
+}

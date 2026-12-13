@@ -58,85 +58,86 @@ export const AdminUsersSection: React.FC<AdminUsersSectionProps> = ({
   });
 
   return (
-    <div className="space-y-5 text-xs">
-      {/* En-tête principal */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">Utilisateurs & Rôles</h1>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-700">
-            {subTab === 'marketplace' ? users.length : collabCount}
-          </span>
+    <div className="space-y-3 text-xs">
+      {/* En-tête compact : Titre + Onglets + Recherche */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-black text-gray-900 tracking-tight">Utilisateurs & Rôles</h1>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-700">
+              {subTab === 'marketplace' ? users.length : collabCount}
+            </span>
+          </div>
+
+          {isAdmin && (
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-gray-100 border border-gray-200/80">
+              <button
+                type="button"
+                onClick={() => setSubTab('marketplace')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                  subTab === 'marketplace'
+                    ? 'bg-purple-700 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-purple-700'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Utilisateurs Marketplace</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubTab('collaborators')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                  subTab === 'collaborators'
+                    ? 'bg-purple-700 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-purple-700'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Collaborateurs</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Barre d'action droite : Recherche & Bouton d'ajout */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {subTab === 'marketplace' ? (
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Rechercher par nom, téléphone..."
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-700"
+                className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-700"
               />
             </div>
           ) : (
-            <div className="flex items-center gap-3">
-              <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-60">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Rechercher par nom, téléphone..."
                   value={collabSearch}
                   onChange={(e) => setCollabSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-700"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-700"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsCollabCreateOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold text-xs shadow-xs transition-colors shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold text-xs shadow-xs transition-colors shrink-0 cursor-pointer"
               >
-                <UserPlus className="w-4 h-4" />
+                <UserPlus className="w-3.5 h-3.5" />
                 <span>Ajouter un collaborateur</span>
               </button>
             </div>
           )}
         </div>
       </div>
-
-      {/* Onglets de bascule Utilisateurs / Collaborateurs (si administrateur) */}
-      {isAdmin && (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSubTab('marketplace')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-              subTab === 'marketplace'
-                ? 'bg-purple-700 text-white shadow-xs'
-                : 'bg-gray-100 text-gray-700 hover:bg-purple-50 hover:text-purple-700'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Utilisateurs Marketplace</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('collaborators')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-              subTab === 'collaborators'
-                ? 'bg-purple-700 text-white shadow-xs'
-                : 'bg-gray-100 text-gray-700 hover:bg-purple-50 hover:text-purple-700'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Collaborateurs</span>
-          </button>
-        </div>
-      )}
 
       {/* Contenu selon l'onglet actif */}
       {subTab === 'collaborators' && isAdmin ? (
@@ -148,15 +149,15 @@ export const AdminUsersSection: React.FC<AdminUsersSectionProps> = ({
           onCollaboratorsCountChange={setCollabCount}
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {/* Filtres de statut utilisateurs marketplace */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(['ALL', 'ACTIVE', 'SUSPENDED', 'ADMIN'] as const).map((filter) => (
               <button
                 key={filter}
                 type="button"
                 onClick={() => setUserFilter(filter)}
-                className={`px-4 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                   userFilter === filter
                     ? 'bg-purple-700 text-white shadow-xs'
                     : 'bg-gray-100 text-gray-700 hover:bg-purple-50 hover:text-purple-700'

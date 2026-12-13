@@ -60,14 +60,14 @@ export const SellerDashboardHeader: React.FC<SellerDashboardHeaderProps> = ({
   return (
     <div className="space-y-2">
       {/* Ligne unique : Titre à gauche, Sélecteur de période compact à droite */}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
             Tableau de bord
           </h1>
-          <p className="text-xs text-slate-500 font-medium">
+          <span className="text-xs text-slate-500 font-medium">
             Bonjour, <span className="font-semibold text-purple-700">{firstName}</span>
-          </p>
+          </span>
         </div>
 
         <div className="relative inline-flex items-center">
@@ -76,7 +76,7 @@ export const SellerDashboardHeader: React.FC<SellerDashboardHeaderProps> = ({
             value={period}
             onChange={(e) => onPeriodChange(e.target.value)}
             aria-label="Période du tableau de bord"
-            className="pl-8 pr-7 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-purple-300 focus:outline-none focus:border-purple-600 cursor-pointer shadow-2xs"
+            className="pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-purple-300 focus:outline-none focus:border-purple-600 cursor-pointer shadow-2xs"
           >
             {periods.map((p) => (
               <option key={p.id} value={p.id}>

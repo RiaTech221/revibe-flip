@@ -214,23 +214,18 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   const messageDirty = statusForm !== null && currentMessage.trim() !== savedMessage.trim();
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-3.5 animate-fadeIn">
       {/* Mode maintenance de la plateforme et interrupteurs (US-46, ROLE_ADMIN uniquement) */}
       {isAdmin && (
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-150 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-2xl p-4 border border-gray-150 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
                 <Wrench className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="text-base font-black text-gray-900">
-                  Maintenance et interrupteurs
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Cliquez sur un statut pour l’appliquer immédiatement sans redéploiement.
-                </p>
-              </div>
+              <h3 className="text-sm sm:text-base font-black text-gray-900">
+                Maintenance &amp; interrupteurs
+              </h3>
             </div>
             {statusForm && (
               <button
@@ -239,7 +234,7 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                 aria-checked={statusForm.maintenanceMode}
                 disabled={savingKey !== null}
                 onClick={handleToggleMaintenance}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
+                className={`px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
                   statusForm.maintenanceMode
                     ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs'
                     : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
@@ -255,117 +250,91 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
           </div>
 
           {statusSavedMsg && (
-            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>{statusSavedMsg}</span>
             </div>
           )}
 
           {statusError && (
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+            <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>{statusError}</span>
             </div>
           )}
 
           {!statusForm ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="h-20 rounded-2xl bg-gray-100" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="h-14 rounded-2xl bg-gray-100" />
-                <div className="h-14 rounded-2xl bg-gray-100" />
-                <div className="h-14 rounded-2xl bg-gray-100" />
-                <div className="h-14 rounded-2xl bg-gray-100" />
+            <div className="space-y-2.5 animate-pulse">
+              <div className="h-10 rounded-xl bg-gray-100" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className="h-12 rounded-xl bg-gray-100" />
+                <div className="h-12 rounded-xl bg-gray-100" />
+                <div className="h-12 rounded-xl bg-gray-100" />
+                <div className="h-12 rounded-xl bg-gray-100" />
               </div>
             </div>
           ) : (
-            <div className="space-y-4 text-xs">
-              {/* Message de maintenance */}
-              <div className="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-black text-gray-900 text-xs">
-                      Mode maintenance de la plateforme
-                    </p>
-                    <p className="text-[11px] text-gray-600">
-                      Bloque l’accès hors administrateurs avec le message ci-dessous.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={statusForm.maintenanceMode}
-                    disabled={savingKey !== null}
-                    onClick={handleToggleMaintenance}
-                    className={`px-3 py-1 rounded-full text-[11px] font-black transition-all cursor-pointer disabled:opacity-60 ${
-                      statusForm.maintenanceMode
-                        ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
-                        : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
+            <div className="space-y-2.5 text-xs">
+              {/* Message de maintenance compact sur une ligne */}
+              <div className="px-3 py-2 rounded-xl bg-amber-50/60 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center gap-2">
+                <label
+                  htmlFor="platform-maintenance-msg"
+                  className="text-[11px] font-black text-gray-800 whitespace-nowrap shrink-0"
+                >
+                  Message maintenance :
+                </label>
+                <input
+                  id="platform-maintenance-msg"
+                  type="text"
+                  maxLength={500}
+                  disabled={savingKey !== null}
+                  value={currentMessage}
+                  onChange={(e) =>
+                    setStatusForm((prev) =>
+                      prev ? { ...prev, maintenanceMessage: e.target.value } : prev
+                    )
+                  }
+                  placeholder="Ex. : Intervention en cours, retour prévu vers 22h00."
+                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <div className="flex items-center gap-2 shrink-0 justify-end">
+                  <span
+                    className={`text-[10px] font-bold ${
+                      messageLength > 500 ? 'text-rose-600' : 'text-gray-400'
                     }`}
                   >
-                    {statusForm.maintenanceMode ? 'Activé' : 'Désactivé'}
-                  </button>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="platform-maintenance-msg" className="text-[11px] font-bold text-gray-700">
-                      Message de maintenance (texte brut)
-                    </label>
-                    <span
-                      className={`text-[10px] font-bold ${
-                        messageLength > 500 ? 'text-rose-600' : 'text-gray-400'
-                      }`}
-                    >
-                      {messageLength} / 500
-                    </span>
-                  </div>
-                  <textarea
-                    id="platform-maintenance-msg"
-                    rows={2}
-                    maxLength={500}
-                    disabled={savingKey !== null}
-                    value={currentMessage}
-                    onChange={(e) =>
-                      setStatusForm((prev) =>
-                        prev ? { ...prev, maintenanceMessage: e.target.value } : prev
-                      )
-                    }
-                    placeholder="Ex. : Intervention en cours, retour prévu vers 22h00."
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
+                    {messageLength}/500
+                  </span>
                   {messageDirty && (
-                    <div className="mt-2 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={handleSaveMessage}
-                        disabled={savingKey !== null}
-                        className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        {savingKey === 'maintenanceMessage' ? 'Enregistrement...' : 'Enregistrer le message'}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveMessage}
+                      disabled={savingKey !== null}
+                      className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {savingKey === 'maintenanceMessage' ? '...' : 'Enregistrer'}
+                    </button>
                   )}
                 </div>
               </div>
 
-              {/* 4 interrupteurs de fonctionnalités (statut directement cliquable) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {/* 4 interrupteurs de fonctionnalités sur 1 ligne desktop */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {featureToggles.map((item) => {
                   const enabled = statusForm[item.key];
                   const isSaving = savingKey === item.key;
                   return (
                     <div
                       key={item.key}
-                      className={`px-3.5 py-3 rounded-2xl border flex items-center justify-between gap-3 ${
+                      className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
                         enabled
                           ? 'bg-gray-50/70 border-gray-200'
                           : 'bg-rose-50/60 border-rose-200'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="font-black text-gray-900 text-xs">{item.label}</p>
-                        <p className="text-[11px] text-gray-500 truncate">{item.description}</p>
+                        <p className="font-black text-gray-900 text-xs truncate">{item.label}</p>
+                        <p className="text-[10px] text-gray-500 truncate">{item.description}</p>
                       </div>
                       <button
                         type="button"
@@ -373,7 +342,7 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                         aria-checked={enabled}
                         disabled={savingKey !== null}
                         onClick={() => handleToggleFeature(item.key, item.label)}
-                        className={`px-3 py-1 rounded-full text-[11px] font-black transition-all shrink-0 cursor-pointer disabled:opacity-60 ${
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-black transition-all shrink-0 cursor-pointer disabled:opacity-60 ${
                           enabled
                             ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200'
                             : 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
@@ -424,21 +393,33 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
       <AdminMessageRetentionCard />
 
       {/* Formulaire des paramètres de la plateforme */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-sm space-y-6">
-        <div>
-          <h3 className="text-xl font-black text-gray-900">Paramètres de la Plateforme</h3>
+      <form
+        onSubmit={onSaveSettings}
+        className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-150 shadow-sm space-y-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+          <h3 className="text-sm sm:text-base font-black text-gray-900">
+            Paramètres de la Plateforme
+          </h3>
+          <button
+            type="submit"
+            disabled={actionLoading}
+            className="px-4 py-1.5 rounded-xl bg-purple-700 text-white font-bold text-xs hover:bg-purple-800 transition-all shadow-sm shadow-purple-700/20 disabled:opacity-50 cursor-pointer"
+          >
+            Enregistrer les Paramètres
+          </button>
         </div>
 
         {settingsSavedMessage && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600" />
+          <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <Check className="w-3.5 h-3.5 text-emerald-600" />
             <span>Paramètres enregistrés avec succès. Tous les calculs ont été actualisés.</span>
           </div>
         )}
 
-        <form onSubmit={onSaveSettings} className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">
+            <label className="font-bold text-gray-700 block mb-1">
               Commission Plateforme (%)
             </label>
             <input
@@ -448,16 +429,16 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
               max="50"
               value={commissionRate}
               onChange={(e) => setCommissionRate(parseFloat(e.target.value) || 0)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
-            <p className="text-[10px] text-gray-400 mt-1">
-              Actuellement appliqué : {platformSettings?.commissionRate || 20}% sur chaque vente
+            <p className="text-[10px] text-gray-400 mt-0.5">
+              Actuel : {platformSettings?.commissionRate || 20}% / vente
             </p>
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">
-              Frais de Validation Séquestre (%)
+            <label className="font-bold text-gray-700 block mb-1">
+              Frais Séquestre (%)
             </label>
             <input
               type="number"
@@ -466,16 +447,16 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
               max="10"
               value={validationFeeRate}
               onChange={(e) => setValidationFeeRate(parseFloat(e.target.value) || 0)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
-            <p className="text-[10px] text-gray-400 mt-1">
-              Actuellement appliqué : {platformSettings?.validationFeeRate || 1}% pour la garantie Escrow
+            <p className="text-[10px] text-gray-400 mt-0.5">
+              Actuel : {platformSettings?.validationFeeRate || 1}% (Escrow)
             </p>
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">
-              Validité de l'offre directe chat (heures)
+            <label className="font-bold text-gray-700 block mb-1">
+              Validité offre chat (h)
             </label>
             <input
               type="number"
@@ -483,16 +464,14 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
               max="168"
               value={offerValidityHours}
               onChange={(e) => setOfferValidityHours(parseInt(e.target.value) || 24)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
-            <p className="text-[10px] text-gray-400 mt-1">
-              Délai d'acceptation de l'offre (défaut : 24h)
-            </p>
+            <p className="text-[10px] text-gray-400 mt-0.5">Défaut : 24h</p>
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">
-              Durée de réservation d'article (heures)
+            <label className="font-bold text-gray-700 block mb-1">
+              Durée réservation (h)
             </label>
             <input
               type="number"
@@ -500,64 +479,52 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
               max="168"
               value={reservationDurationHours}
               onChange={(e) => setReservationDurationHours(parseInt(e.target.value) || 24)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
-            <p className="text-[10px] text-gray-400 mt-1">
-              Temps accordé pour payer après acceptation avant remise en vente (défaut : 24h)
-            </p>
+            <p className="text-[10px] text-gray-400 mt-0.5">Défaut : 24h</p>
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">Nom de la Marketplace</label>
+            <label className="font-bold text-gray-700 block mb-1">Nom de la Marketplace</label>
             <input
               type="text"
               value={platformName}
               onChange={(e) => setPlatformName(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">Devise</label>
+            <label className="font-bold text-gray-700 block mb-1">Devise</label>
             <input
               type="text"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">Email Support</label>
+            <label className="font-bold text-gray-700 block mb-1">Email Support</label>
             <input
               type="email"
               value={supportEmail}
               onChange={(e) => setSupportEmail(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">Téléphone Support (+221...)</label>
+            <label className="font-bold text-gray-700 block mb-1">Téléphone Support (+221...)</label>
             <input
               type="text"
               value={supportPhone}
               onChange={(e) => setSupportPhone(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
           </div>
-
-          <div className="md:col-span-2 pt-2">
-            <button
-              type="submit"
-              disabled={actionLoading}
-              className="px-6 py-2.5 rounded-2xl bg-purple-700 text-white font-bold text-xs hover:bg-purple-800 transition-all shadow-md shadow-purple-700/20 disabled:opacity-50 cursor-pointer"
-            >
-              Enregistrer les Paramètres
-            </button>
-          </div>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
   );
 };
