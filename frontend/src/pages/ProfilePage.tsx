@@ -448,11 +448,11 @@ export const ProfilePage: React.FC = () => {
   const sellerAverageRating = isSeller ? dashboard?.averageRating ?? 0 : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50/70 py-8 px-4 sm:px-6 lg:px-8 font-sans">
-      <div className="max-w-[1440px] mx-auto space-y-6">
-        {/* HEADER PROFIL CLIENT */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+    <div className="min-h-screen bg-slate-50/70 py-4 px-3 sm:px-5 lg:px-6 font-sans">
+      <div className="max-w-[1440px] mx-auto space-y-3.5">
+        {/* HEADER PROFIL CLIENT COMPACT */}
+        <div className="bg-white rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 border border-gray-150 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-3.5 text-center sm:text-left">
             <div className="relative group">
               <img
                 src={
@@ -463,7 +463,7 @@ export const ProfilePage: React.FC = () => {
                 }
                 alt={user?.fullName}
                 onError={() => setHeaderAvatarError(true)}
-                className="w-16 h-16 rounded-full object-cover border-2 border-purple-200 shadow-sm bg-white"
+                className="w-12 h-12 rounded-full object-cover border-2 border-purple-200 shadow-xs bg-white"
               />
               <button
                 type="button"
@@ -476,24 +476,24 @@ export const ProfilePage: React.FC = () => {
                 }}
                 title="Modifier ma photo de profil"
                 aria-label="Modifier ma photo de profil"
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-purple-700 hover:bg-purple-800 text-white flex items-center justify-center border-2 border-white shadow-xs transition-colors cursor-pointer"
+                className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-purple-700 hover:bg-purple-800 text-white flex items-center justify-center border-2 border-white shadow-xs transition-colors cursor-pointer"
               >
-                <Camera className="w-3 h-3" />
+                <Camera className="w-2.5 h-2.5" />
               </button>
             </div>
 
             <div>
               <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                <h1 className="text-xl font-black text-gray-900 tracking-tight">{user?.fullName}</h1>
+                <h1 className="text-lg font-black text-gray-900 tracking-tight">{user?.fullName}</h1>
                 <span className="text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">
                   {isSeller ? 'Vendeur & Acheteur' : 'Acheteur Vérifié'}
                 </span>
                 {isSeller && (
                   <span
-                    className="inline-flex items-center gap-1 text-[11px] font-black bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full"
+                    className="inline-flex items-center gap-1 text-[11px] font-black bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full"
                     data-testid="seller-header-rating"
                   >
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
                     <span>
                       {reviewsTotal > 0 ? `${sellerAverageRating.toFixed(1)} / 5` : 'Nouveau vendeur'}
                     </span>
@@ -503,25 +503,25 @@ export const ProfilePage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 mt-1 flex items-center justify-center sm:justify-start gap-3">
+              <p className="text-xs text-gray-500 mt-0.5 flex items-center justify-center sm:justify-start gap-3">
                 <span className="flex items-center gap-1 font-mono">
-                  <Phone className="w-3.5 h-3.5 text-purple-700" /> {user?.phone}
+                  <Phone className="w-3 h-3 text-purple-700" /> {user?.phone}
                 </span>
                 <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-gray-400" /> {user?.city || 'Dakar'}
+                  <MapPin className="w-3 h-3 text-gray-400" /> {user?.city || 'Dakar'}
                 </span>
               </p>
             </div>
           </div>
 
           {/* Boutons Actions Rapides */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {isSeller && (
               <Link
                 to="/seller"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-2xl shadow-md shadow-purple-700/20 transition-all active:scale-98"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl shadow-sm shadow-purple-700/20 transition-all active:scale-98"
               >
-                <Store className="w-4 h-4 text-purple-200" />
+                <Store className="w-3.5 h-3.5 text-purple-200" />
                 <span>Espace Vendeur</span>
               </Link>
             )}
@@ -531,19 +531,19 @@ export const ProfilePage: React.FC = () => {
                 logout();
                 navigate('/login');
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 hover:bg-rose-50 text-gray-600 hover:text-rose-700 text-xs font-bold rounded-2xl transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-100 hover:bg-rose-50 text-gray-600 hover:text-rose-700 text-xs font-bold rounded-xl transition-all cursor-pointer"
               title="Se déconnecter"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Déconnexion</span>
             </button>
           </div>
         </div>
 
-        {/* RÉSUMÉ TABLEAU DE BORD VENDEUR (STRICTEMENT RÉSERVÉ AUX VENDEURS) */}
+        {/* RÉSUMÉ TABLEAU DE BORD VENDEUR COMPACT (STRICTEMENT RÉSERVÉ AUX VENDEURS) */}
         {isSeller && (
           <div
-            className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
             data-testid="seller-dashboard-kpis"
           >
             <button
@@ -552,13 +552,13 @@ export const ProfilePage: React.FC = () => {
                 setSearchParams({ tab: 'orders' });
                 setOrdersSubTab('purchases');
               }}
-              className="bg-white rounded-2xl p-4 border border-gray-150 shadow-xs text-left hover:border-purple-200 transition-colors cursor-pointer"
+              className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-150 shadow-xs flex items-center justify-between gap-2 hover:border-purple-200 transition-colors cursor-pointer"
             >
-              <div className="flex items-center justify-between text-gray-400 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Mes Achats</span>
-                <ShoppingBag className="w-4 h-4 text-purple-600" />
+              <div className="text-left">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Mes Achats</span>
+                <p className="text-lg font-black text-gray-900 leading-tight">{purchasesTotal}</p>
               </div>
-              <p className="text-xl font-black text-gray-900">{purchasesTotal}</p>
+              <ShoppingBag className="w-4 h-4 text-purple-600 shrink-0" />
             </button>
 
             <button
@@ -567,58 +567,58 @@ export const ProfilePage: React.FC = () => {
                 setSearchParams({ tab: 'orders' });
                 setOrdersSubTab('sales');
               }}
-              className="bg-white rounded-2xl p-4 border border-gray-150 shadow-xs text-left hover:border-purple-200 transition-colors cursor-pointer"
+              className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-150 shadow-xs flex items-center justify-between gap-2 hover:border-purple-200 transition-colors cursor-pointer"
             >
-              <div className="flex items-center justify-between text-gray-400 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Mes Ventes</span>
-                <Store className="w-4 h-4 text-emerald-600" />
+              <div className="text-left">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Mes Ventes</span>
+                <p className="text-lg font-black text-gray-900 leading-tight">{salesTotal}</p>
               </div>
-              <p className="text-xl font-black text-gray-900">{salesTotal}</p>
+              <Store className="w-4 h-4 text-emerald-600 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setSearchParams({ tab: 'listings' })}
-              className="bg-white rounded-2xl p-4 border border-gray-150 shadow-xs text-left hover:border-purple-200 transition-colors cursor-pointer"
+              className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-150 shadow-xs flex items-center justify-between gap-2 hover:border-purple-200 transition-colors cursor-pointer"
             >
-              <div className="flex items-center justify-between text-gray-400 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Mes Annonces</span>
-                <Tag className="w-4 h-4 text-indigo-600" />
+              <div className="text-left">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Mes Annonces</span>
+                <p className="text-lg font-black text-gray-900 leading-tight">{listingsTotal}</p>
               </div>
-              <p className="text-xl font-black text-gray-900">{listingsTotal}</p>
+              <Tag className="w-4 h-4 text-indigo-600 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setSearchParams({ tab: 'reviews' })}
-              className="bg-white rounded-2xl p-4 border border-gray-150 shadow-xs text-left hover:border-purple-200 transition-colors cursor-pointer"
+              className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-150 shadow-xs flex items-center justify-between gap-2 hover:border-purple-200 transition-colors cursor-pointer"
             >
-              <div className="flex items-center justify-between text-gray-400 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Note & Avis</span>
-                <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+              <div className="text-left">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Note &amp; Avis</span>
+                <div className="flex items-baseline gap-1">
+                  <p className="text-lg font-black text-gray-900 leading-tight">
+                    {reviewsTotal > 0 ? `${sellerAverageRating.toFixed(1)} / 5` : '— / 5'}
+                  </p>
+                  <span className="text-[10px] font-bold text-gray-400">({reviewsTotal})</span>
+                </div>
               </div>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-xl font-black text-gray-900">
-                  {reviewsTotal > 0 ? `${sellerAverageRating.toFixed(1)} / 5` : '— / 5'}
-                </p>
-                <span className="text-[11px] font-bold text-gray-400">({reviewsTotal} avis)</span>
-              </div>
+              <Star className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
             </button>
           </div>
         )}
 
         {/* NAVIGATION ONGLETS (Commandes, Transactions, Annonces, Évaluations, Coordonnées) */}
-        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3 text-xs font-bold">
+        <div className="flex flex-wrap gap-1.5 border-b border-gray-200 pb-2 text-xs font-bold">
           <button
             type="button"
             onClick={() => setSearchParams({ tab: 'orders' })}
-            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
               currentTab === 'orders'
                 ? 'bg-purple-700 text-white shadow-xs'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
             }`}
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="w-3.5 h-3.5" />
             <span>
               Mes commandes ({isSeller ? purchasesTotal + salesTotal : purchasesTotal})
             </span>
@@ -627,26 +627,26 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSearchParams({ tab: 'transactions' })}
-            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
               currentTab === 'transactions'
                 ? 'bg-purple-700 text-white shadow-xs'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
             }`}
           >
-            <Receipt className="w-4 h-4" />
+            <Receipt className="w-3.5 h-3.5" />
             <span>Mes transactions</span>
           </button>
 
           {isSeller && (
             <button
               onClick={() => setSearchParams({ tab: 'listings' })}
-              className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
                 currentTab === 'listings'
                   ? 'bg-purple-700 text-white shadow-xs'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
-              <Tag className="w-4 h-4" />
+              <Tag className="w-3.5 h-3.5" />
               <span>Mes Annonces ({listingsTotal})</span>
             </button>
           )}
@@ -654,27 +654,27 @@ export const ProfilePage: React.FC = () => {
           {isSeller && (
             <button
               onClick={() => setSearchParams({ tab: 'reviews' })}
-              className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
                 currentTab === 'reviews'
                   ? 'bg-purple-700 text-white shadow-xs'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
-              <Star className="w-4 h-4" />
+              <Star className="w-3.5 h-3.5" />
               <span>Mes Évaluations ({reviewsTotal})</span>
             </button>
           )}
 
           <button
             onClick={() => setSearchParams({ tab: 'settings' })}
-            className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
               currentTab === 'settings'
                 ? 'bg-purple-700 text-white shadow-xs'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
             }`}
           >
-            <Settings className="w-4 h-4" />
-            <span>Mes Coordonnées & Livraison</span>
+            <Settings className="w-3.5 h-3.5" />
+            <span>Mes Coordonnées &amp; Livraison</span>
           </button>
         </div>
 

@@ -635,7 +635,7 @@ export const SellerDashboardPage: React.FC = () => {
 
       {/* 2. Contenu principal par onglet */}
       <div className="lg:pl-72 min-w-0">
-        <main className="p-4 sm:p-6 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
+        <main className="px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-4 w-full max-w-[1440px] mx-auto space-y-4">
         {loadError && (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200">
             <div className="flex items-center gap-2.5">

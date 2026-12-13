@@ -60,13 +60,12 @@ export const SellerProfileTab: React.FC<SellerProfileTabProps> = ({
   updating,
 }) => {
   return (
-    <div className="max-w-2xl space-y-6 text-xs">
+    <div className="max-w-2xl space-y-3.5 text-xs">
       <div>
-        <h1 className="text-2xl font-black text-gray-900 tracking-tight">Profil de la Boutique</h1>
-        <p className="text-xs text-gray-400 mt-0.5">Informations du vendeur certifié sur ReVibe FliP</p>
+        <h1 className="text-xl font-black text-gray-900 tracking-tight">Profil de la Boutique</h1>
       </div>
 
-      <form onSubmit={onSubmit} className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-4">
+      <form onSubmit={onSubmit} className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-150 shadow-xs space-y-3.5">
         {profileSuccess && (
           <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
