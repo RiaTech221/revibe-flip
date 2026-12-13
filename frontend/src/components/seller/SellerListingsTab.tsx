@@ -55,46 +55,46 @@ export const SellerListingsTab: React.FC<SellerListingsTabProps> = ({
   });
 
   return (
-    <div className="space-y-5 text-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">Mes Annonces</h1>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-700">
+    <div className="space-y-3 text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-black text-gray-900 tracking-tight">Mes Annonces</h1>
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-700">
             {products.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Rechercher par titre, marque..."
               value={productSearch}
               onChange={(e) => setProductSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-700"
+              className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-purple-700"
             />
           </div>
 
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-purple-700/20 shrink-0 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm shadow-purple-700/20 shrink-0 cursor-pointer"
           >
-            <PlusCircle className="w-4 h-4" />
+            <PlusCircle className="w-3.5 h-3.5" />
             <span>Publier un article</span>
           </button>
         </div>
       </div>
 
       {/* Onglets Filtres Statut */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-gray-150 pb-2">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-gray-150 pb-2">
         {statusTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setProductFilterStatus(tab.id)}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
               productFilterStatus === tab.id
                 ? 'bg-purple-700 text-white shadow-xs'
                 : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
@@ -106,7 +106,7 @@ export const SellerListingsTab: React.FC<SellerListingsTabProps> = ({
       </div>
 
       {/* Tableau des annonces */}
-      <div className="bg-white rounded-3xl border border-gray-150 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
         {filteredProducts.length === 0 ? (
           <div className="text-center py-12 text-gray-400">
             Aucune annonce trouvée pour ces critères.

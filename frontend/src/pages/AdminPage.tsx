@@ -66,6 +66,7 @@ export const AdminPage: React.FC = () => {
       // Ignore storage access errors
     }
     setIsMaintainerMode(true);
+    setSearchParams({ tab: 'maintenance' });
   };
 
   const handleSwitchToSimplified = () => {
@@ -77,10 +78,20 @@ export const AdminPage: React.FC = () => {
     setIsMaintainerMode(false);
   };
 
-  const activeTab = ((searchParams.get('tab') as AdminTabType) || 'kpi') as AdminTabType;
+  const defaultTab: AdminTabType = isAdmin ? 'maintenance' : 'kpi';
+  const rawTab = (searchParams.get('tab') as AdminTabType) || defaultTab;
+  const activeTab: AdminTabType =
+    isAdmin && isMaintainerMode && rawTab === 'kpi' ? 'maintenance' : rawTab;
   const setActiveTab = (tab: AdminTabType) => {
     setSearchParams({ tab });
   };
+
+  // Rediriger l'ancien onglet Tableau de bord (kpi) vers Maintenance & Incidents en mode Mainteneur
+  useEffect(() => {
+    if (isAdmin && isMaintainerMode && searchParams.get('tab') === 'kpi') {
+      setSearchParams({ tab: 'maintenance' }, { replace: true });
+    }
+  }, [isAdmin, isMaintainerMode, searchParams, setSearchParams]);
 
   // Redirection automatique pour les collaborateurs vers leur premier onglet autorisé
   useEffect(() => {
@@ -874,7 +885,7 @@ export const AdminPage: React.FC = () => {
 
           {/* 2. ZONE DE CONTENU PRINCIPAL */}
           <div className="lg:pl-72 min-w-0">
-            <main className="p-3 sm:p-5 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
+            <main className="px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-4 w-full max-w-[1440px] mx-auto space-y-4">
               {!isAdmin && (!user?.adminPermissions || user.adminPermissions.length === 0) && (
                 <div className="bg-white rounded-3xl p-8 border border-gray-150 shadow-xs text-center space-y-3">
                   <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto" />

@@ -13,6 +13,7 @@ import { chatApi, chatOfferApi, paymentApi, uploadApi } from '../services/api';
 import { createStompClient } from '../services/wsClient';
 import { Conversation, Message, ChatOffer, DeliveryMode, PaymentMethod } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { featureBlocked } from '../utils/platformStatus';
 import { MessageSquare, Lock, ArrowLeft, AlertCircle, RefreshCw } from 'lucide-react';
@@ -29,6 +30,7 @@ import { ConfirmModal } from '../components/common/ConfirmModal';
 
 export const MessagesPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
   const { status: platformStatus } = usePlatformStatus();
   const messagingDisabled = featureBlocked(platformStatus, 'MESSAGING');
   const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
@@ -209,7 +211,7 @@ export const MessagesPage: React.FC = () => {
       if (!customContent) setNewMessage('');
       fetchConversations(activeConversation.id, true);
     } catch {
-      alert("Impossible d'envoyer le message pour le moment. Veuillez réessayer.");
+      showToast("Impossible d'envoyer le message pour le moment. Veuillez réessayer.", 'danger');
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -230,7 +232,7 @@ export const MessagesPage: React.FC = () => {
       });
       fetchMessages(activeConversation.id);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de l'envoi de l'image.");
+      showToast(err.response?.data?.message || "Erreur lors de l'envoi de l'image.", 'danger');
     } finally {
       setUploadingImage(false);
       e.target.value = '';
@@ -289,7 +291,7 @@ export const MessagesPage: React.FC = () => {
           }
           setIsPaymentModalOpen(true);
         } catch (err: any) {
-          alert(err.response?.data?.message || "Erreur lors de l'acceptation.");
+          showToast(err.response?.data?.message || "Erreur lors de l'acceptation.", 'danger');
         }
       },
     });
@@ -309,7 +311,7 @@ export const MessagesPage: React.FC = () => {
             fetchMessages(activeConversation.id);
           }
         } catch (err: any) {
-          alert(err.response?.data?.message || "Erreur lors du refus de l'offre.");
+          showToast(err.response?.data?.message || "Erreur lors du refus de l'offre.", 'danger');
         }
       },
     });
@@ -329,7 +331,7 @@ export const MessagesPage: React.FC = () => {
             fetchMessages(activeConversation.id);
           }
         } catch (err: any) {
-          alert(err.response?.data?.message || "Erreur lors de l'annulation.");
+          showToast(err.response?.data?.message || "Erreur lors de l'annulation.", 'danger');
         }
       },
     });

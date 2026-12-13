@@ -81,11 +81,11 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
   ];
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-4 animate-fadeIn">
       {/* 1. EN-TÊTE COMPACT & ORGANISÉ */}
-      <div className="bg-white rounded-2xl px-6 py-4 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-lg sm:text-xl font-black text-gray-900">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-black text-gray-900">
             Accueil &amp; Chiffres
           </h2>
           <InfoHoverButton
@@ -97,7 +97,7 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
 
         <div className="flex items-center gap-2">
           <span
-            className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${
+            className={`text-xs font-bold px-2.5 py-1 rounded-xl border ${
               totalUrgent > 0
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                 : 'bg-emerald-50 text-emerald-700 border-emerald-200'

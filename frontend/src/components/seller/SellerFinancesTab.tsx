@@ -64,38 +64,37 @@ export const SellerFinancesTab: React.FC<SellerFinancesTabProps> = ({
   };
 
   return (
-    <div className="space-y-6 text-xs">
-      <div>
-        <h1 className="text-2xl font-black text-gray-900 tracking-tight">Finances &amp; Gains</h1>
-        <p className="text-xs text-gray-400 mt-0.5">Suivi de vos versements et de la protection séquestre</p>
+    <div className="space-y-3.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-black text-gray-900 tracking-tight">Finances &amp; Gains</h1>
       </div>
 
-      {/* Cartes financières */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-2">
-          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Solde Disponible</span>
-          <h3 className="text-2xl font-black text-purple-700">{formatPrice(dashboard?.netEarnings)}</h3>
+      {/* Cartes financières compactes */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white rounded-2xl px-4 py-3 border border-gray-150 shadow-xs space-y-0.5">
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Solde Disponible</span>
+          <h3 className="text-xl font-black text-purple-700 leading-tight">{formatPrice(dashboard?.netEarnings)}</h3>
           <p className="text-[11px] text-gray-500">Prêt pour virement Wave / Orange Money</p>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-2">
-          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Bloqué sous Séquestre</span>
-          <h3 className="text-2xl font-black text-amber-600">
+        <div className="bg-white rounded-2xl px-4 py-3 border border-gray-150 shadow-xs space-y-0.5">
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Bloqué sous Séquestre</span>
+          <h3 className="text-xl font-black text-amber-600 leading-tight">
             {formatPrice(dashboard?.pendingEscrowAmount ?? dashboard?.pendingEscrow?.value ?? 0)}
           </h3>
-          <p className="text-[11px] text-gray-500">Libéré dès confirmation de livraison par l'acheteur</p>
+          <p className="text-[11px] text-gray-500">Libéré dès confirmation de livraison</p>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 border border-gray-150 shadow-xs space-y-2">
-          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Commission ReVibe (20%)</span>
-          <h3 className="text-2xl font-black text-gray-900">{dashboard?.commissionRate || 20}%</h3>
-          <p className="text-[11px] text-gray-500">Frais de mise en relation et protection anti-fraude</p>
+        <div className="bg-white rounded-2xl px-4 py-3 border border-gray-150 shadow-xs space-y-0.5">
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Commission ReVibe</span>
+          <h3 className="text-xl font-black text-gray-900 leading-tight">{dashboard?.commissionRate || 20}%</h3>
+          <p className="text-[11px] text-gray-500">Mise en relation et protection anti-fraude</p>
         </div>
       </div>
 
       {/* Historique des transactions */}
-      <div className="bg-white rounded-3xl border border-gray-150 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-gray-150 flex items-center justify-between gap-2">
+      <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-150 flex items-center justify-between gap-2">
           <span className="font-black text-xs text-gray-900 uppercase tracking-wider">
             Mes commandes / Mes transactions &amp; Payouts
           </span>

@@ -66,7 +66,7 @@ export const SellerOverviewTab: React.FC<SellerOverviewTabProps> = ({
   const isSuspended = Boolean(dashboard?.isSuspended || currentUser?.isSuspended);
 
   return (
-    <div className="space-y-6 text-xs">
+    <div className="space-y-4 text-xs">
       {/* 1. En-tête : Bonjour [Prénom], Vendeur depuis, Sélecteur de période, Bouton Actualiser */}
       <SellerDashboardHeader
         currentUser={currentUser}

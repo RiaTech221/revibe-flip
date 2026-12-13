@@ -18,17 +18,17 @@ export const SellerReviewsTab: React.FC<SellerReviewsTabProps> = ({
   onOpenReportModal,
 }) => {
   return (
-    <div className="space-y-5 text-xs">
+    <div className="space-y-3 text-xs">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">Avis & Évaluations</h1>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-700">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-black text-gray-900 tracking-tight">Avis &amp; Évaluations</h1>
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-700">
             {reviews.length}
           </span>
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-gray-150 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
         {reviews.length === 0 ? (
           <div className="text-center py-12 text-gray-400">
             Aucun avis reçu pour le moment. Ils apparaîtront dès que vos acheteurs auront confirmé leur commande.

@@ -24,23 +24,20 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
   const pendingCount = reports.filter((r) => r.status === 'PENDING').length;
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      {/* 1. EN-TÊTE COMPACT */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-lg sm:text-xl font-black text-gray-900">
-              Litiges &amp; Réclamations
-            </h2>
-            <InfoHoverButton
-              align="left"
-              title="Traitement des réclamations"
-              text="Examinez les signalements ouverts par les acheteurs ou vendeurs sur une annonce, un membre ou une commande, puis prenez une décision."
-            />
-          </div>
-
+    <div className="space-y-3 animate-fadeIn">
+      {/* 1. BARRE D'EN-TÊTE COMPACTE : TITRE + STATUT + FILTRES */}
+      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-base sm:text-lg font-black text-gray-900">
+            Litiges &amp; Réclamations
+          </h2>
+          <InfoHoverButton
+            align="left"
+            title="Traitement des réclamations"
+            text="Examinez les signalements ouverts par les acheteurs ou vendeurs sur une annonce, un membre ou une commande, puis prenez une décision."
+          />
           <span
-            className={`text-xs font-bold px-3 py-1 rounded-xl border w-fit ${
+            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${
               pendingCount > 0
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -50,11 +47,11 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl w-fit text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-0.5 rounded-xl text-xs font-bold">
           <button
             type="button"
             onClick={() => setFilter('ALL')}
-            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
               filter === 'ALL' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
             }`}
           >
@@ -63,7 +60,7 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
           <button
             type="button"
             onClick={() => setFilter('PENDING')}
-            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
               filter === 'PENDING' ? 'bg-white text-amber-700 shadow-xs' : 'text-gray-600'
             }`}
           >
@@ -72,7 +69,7 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
           <button
             type="button"
             onClick={() => setFilter('RESOLVED')}
-            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
               filter === 'RESOLVED' ? 'bg-white text-emerald-700 shadow-xs' : 'text-gray-600'
             }`}
           >
