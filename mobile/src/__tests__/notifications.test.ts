@@ -126,7 +126,7 @@ test('US-26 : réception temps réel sur /topic/user.{userId}.notifications via 
       });
     },
     {
-      wsUrl: 'wss://api.revibeflip.sn/ws',
+      wsUrl: 'wss://api.revibeflip.tech/ws',
       getToken: () => 'jwt-token',
       heartbeatMs: 0,
       reconnectDelayMs: 60000,

@@ -12,7 +12,7 @@ export type TurnstileWebViewEvent =
   | { type: 'expired' }
   | { type: 'error'; code?: string };
 
-export const TURNSTILE_DEFAULT_BASE_URL = 'https://revibeflip.sn';
+export const TURNSTILE_DEFAULT_BASE_URL = 'https://revibeflip.tech';
 
 export function getTurnstileSiteKey(
   rawKey: string | undefined = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY

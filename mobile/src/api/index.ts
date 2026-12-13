@@ -7,11 +7,12 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
 
-const ENV_API_URL = process.env.EXPO_PUBLIC_API_URL;
+const PRODUCTION_API_URL = 'https://api.revibeflip.tech/api';
+const ENV_API_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 const DEV_FALLBACK_URL =
   Platform.OS === 'android' ? 'http://10.0.2.2:8080/api' : 'http://localhost:8080/api';
 
-export const API_BASE_URL = ENV_API_URL || (__DEV__ ? DEV_FALLBACK_URL : '');
+export const API_BASE_URL = ENV_API_URL || (__DEV__ ? DEV_FALLBACK_URL : PRODUCTION_API_URL);
 
 if (!__DEV__ && (!API_BASE_URL || !API_BASE_URL.startsWith('https://'))) {
   throw new Error('Configuration invalide : EXPO_PUBLIC_API_URL doit utiliser HTTPS en production.');

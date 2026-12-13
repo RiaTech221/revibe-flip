@@ -1,4 +1,4 @@
-name: CD - ReVibe FliP Deployment
+name: CD - ReVibe FliP Hostinger Deployment
 
 on:
   push:
@@ -6,52 +6,45 @@ on:
       - deploy
   workflow_dispatch:
     inputs:
-      target_env:
-        description: 'Environnement cible'
+      deploy_to_vps:
+        description: 'Déployer sur le VPS Hostinger après validation'
         required: true
-        default: 'production'
-        type: choice
-        options:
-          - staging
-          - production
+        default: true
+        type: boolean
+
+concurrency:
+  group: cd-deploy-production
+  cancel-in-progress: false
 
 jobs:
   # ============================================================================
-  # 1. BUILD DES ARTEFACTS DE PRODUCTION
+  # 1. VÉRIFICATIONS, TESTS ET CONSTRUCTION DES IMAGES DOCKER
   # ============================================================================
-  build-and-package:
-    name: Build & Package Production Artifacts
+  validate-and-build:
+    name: Vérification, Tests & Build Docker
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout du code
         uses: actions/checkout@v4
 
-      # Configuration Java 21 & Build JAR Spring Boot
-      - name: Configuration de Java 21
+      - name: Contrôle d'hygiène de production
+        run: bash scripts/check-forbidden-words.sh
+
+      - name: Configuration de Java 21 (Eclipse Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
 
-      - name: Installation de Maven 3.9
-        run: sudo apt-get install -y maven
-
-      - name: Build Backend Executable JAR (Spring Boot - Profil Prod)
+      - name: Tests unitaires et d'intégration Backend + Build JAR (profil prod)
         working-directory: backend
         run: |
           chmod +x mvnw
-          mvn clean package -Pprod -DskipTests
+          ./mvnw clean test -B
+          ./mvnw package -Pprod -DskipTests -B
 
-      - name: Archivage de l'artefact JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: revibeflip-backend-jar
-          path: backend/target/*.jar
-          retention-days: 7
-
-      # Configuration Node.js 20 & Build SPA Web
       - name: Configuration de Node.js 20
         uses: actions/setup-node@v4
         with:
@@ -61,31 +54,121 @@ jobs:
 
       - name: Build Frontend Web (Vite Production)
         working-directory: frontend
+        env:
+          VITE_API_URL: /api
         run: |
           npm ci
           npm run build
 
-      - name: Archivage de l'artefact Frontend SPA
+      - name: Validation de la construction des images Docker (backend & frontend)
+        run: |
+          docker build -t revibe-flip-backend:ci ./backend
+          docker build --build-arg VITE_API_URL=/api -t revibe-flip-frontend:ci ./frontend
+
+      - name: Archivage des artefacts de build
         uses: actions/upload-artifact@v4
         with:
-          name: revibeflip-frontend-dist
-          path: frontend/dist/
+          name: revibeflip-release-${{ github.sha }}
+          path: |
+            backend/target/*.jar
+            frontend/dist/
           retention-days: 7
 
   # ============================================================================
-  # 2. DÉPLOIEMENT CLOUD / SERVEURS
+  # 2. DÉPLOIEMENT AUTOMATIQUE SUR LE VPS HOSTINGER (BRANCHE deploy)
+  # GitHub Secrets requis dans Settings > Secrets and variables > Actions :
+  #   - VPS_HOST        (ex: 189.105.60.109)
+  #   - VPS_USER        (ex: deploy)
+  #   - VPS_SSH_KEY     (clé privée SSH dédiée CI/CD autorisée sur le VPS)
+  #   - VPS_SSH_PORT    (optionnel, défaut: 22)
+  #   - VPS_PROJECT_DIR (optionnel, défaut: /opt/revibe-flip)
+  # Prérequis VPS : l'utilisateur SSH de déploiement doit pouvoir exécuter
+  # docker compose sans mot de passe (règle sudoers ciblée ou compte CI dédié).
   # ============================================================================
-  deploy:
-    name: Déploiement Cloud
-    needs: build-and-package
+  deploy-vps:
+    name: Déploiement VPS Hostinger (deploy)
+    needs: validate-and-build
     runs-on: ubuntu-latest
-    steps:
-      - name: Téléchargement des artefacts de production
-        uses: actions/download-artifact@v4
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/deploy') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_to_vps == true)
 
-      - name: Déploiement vers l'infrastructure
+    steps:
+      - name: Vérification de la présence des GitHub Secrets VPS
+        id: check-secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
-          echo "✅ Artefacts de production prêts pour le déploiement Cloud (Docker / VPS / PaaS)."
-          echo "Environnement cible : ${{ github.event.inputs.target_env || 'production' }}"
-          ls -la revibeflip-backend-jar/
-          ls -la revibeflip-frontend-dist/
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ GitHub Secrets VPS_HOST / VPS_USER / VPS_SSH_KEY non configurés."
+            echo "Le build et les tests ont réussi, mais le déploiement SSH automatique est ignoré tant que les secrets ne sont pas renseignés."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Déploiement sécurisé sur le VPS (sans suppression de volumes)
+        if: steps.check-secrets.outputs.configured == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT || '22' }}
+          VPS_PROJECT_DIR: ${{ secrets.VPS_PROJECT_DIR || '/opt/revibe-flip' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$VPS_SSH_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          ssh -i ~/.ssh/deploy_key -p "$VPS_SSH_PORT" -o BatchMode=yes "${VPS_USER}@${VPS_HOST}" bash -s <<EOF
+            set -euo pipefail
+            cd "$VPS_PROJECT_DIR"
+
+            # Enregistrer le commit précédent pour permettre un rollback rapide
+            PREV_COMMIT="\$(git rev-parse HEAD)"
+            echo "\$PREV_COMMIT" > .last_deployed_commit
+            echo "Commit précédent sauvegardé pour rollback : \$PREV_COMMIT"
+
+            # Mise à jour stricte depuis origin/deploy uniquement
+            git fetch origin
+            git checkout deploy
+            git pull --ff-only origin deploy
+            NEW_COMMIT="\$(git rev-parse HEAD)"
+            echo "Nouveau commit déployé : \$NEW_COMMIT"
+
+            # Reconstruction et redémarrage sans jamais toucher à mysql_data ni faire down -v
+            if docker info >/dev/null 2>&1; then
+              DOCKER_CMD="docker"
+            else
+              DOCKER_CMD="sudo -n docker"
+            fi
+
+            \$DOCKER_CMD compose build backend frontend
+            \$DOCKER_CMD compose up -d --no-deps backend
+            \$DOCKER_CMD compose up -d --no-deps frontend
+          EOF
+
+          rm -f ~/.ssh/deploy_key
+
+      - name: Vérification de santé post-déploiement (HTTPS)
+        if: steps.check-secrets.outputs.configured == 'true'
+        run: |
+          echo "Attente du démarrage du backend Spring Boot..."
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 8 https://api.revibeflip.tech/actuator/health | grep -q '"status":"UP"'; then
+              echo "✅ Backend UP (tentative $i)"
+              break
+            fi
+            if [ "$i" -eq 24 ]; then
+              echo "❌ Backend indisponible après 120 secondes !" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+
+          HTTP_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://revibeflip.tech)"
+          echo "Frontend https://revibeflip.tech -> HTTP $HTTP_CODE"
+          test "$HTTP_CODE" = "200"

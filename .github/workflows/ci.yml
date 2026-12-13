@@ -6,11 +6,13 @@ on:
       - main
       - develop
       - release
+      - deploy
   pull_request:
     branches:
       - main
       - develop
       - release
+      - deploy
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -110,6 +112,10 @@ jobs:
       - name: Vérification TypeScript (noEmit)
         working-directory: mobile
         run: npx tsc --noEmit
+
+      - name: Tests unitaires Mobile (node:test)
+        working-directory: mobile
+        run: node --experimental-strip-types --test src/__tests__/*.test.ts
 
       - name: Audit de sécurité npm
         working-directory: mobile
