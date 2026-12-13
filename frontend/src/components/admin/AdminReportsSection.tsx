@@ -34,14 +34,14 @@ export const AdminReportsSection: React.FC<AdminReportsSectionProps> = ({
   renderPagination,
 }) => {
   return (
-    <div className="space-y-6 animate-fadeIn">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-150 shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-4 animate-fadeIn">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-150 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-gray-100">
           <div>
-            <h3 className="text-xl font-black text-gray-900">Signalements & Litiges</h3>
+            <h3 className="text-lg font-black text-gray-900">Signalements &amp; Litiges</h3>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(['ALL', 'PENDING', 'RESOLVED', 'DISMISSED'] as const).map((st) => (
               <button
                 key={st}
@@ -49,7 +49,7 @@ export const AdminReportsSection: React.FC<AdminReportsSectionProps> = ({
                   setReportFilter(st);
                   setReportPage(0);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   reportFilter === st
                     ? 'bg-purple-700 text-white shadow-2xs'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'

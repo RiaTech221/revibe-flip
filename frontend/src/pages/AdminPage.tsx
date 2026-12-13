@@ -885,7 +885,7 @@ export const AdminPage: React.FC = () => {
 
           {/* 2. ZONE DE CONTENU PRINCIPAL */}
           <div className="lg:pl-72 min-w-0">
-            <main className="p-3 sm:p-5 lg:p-8 w-full max-w-[1440px] mx-auto space-y-6">
+            <main className="px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-4 w-full max-w-[1440px] mx-auto space-y-4">
               {!isAdmin && (!user?.adminPermissions || user.adminPermissions.length === 0) && (
                 <div className="bg-white rounded-3xl p-8 border border-gray-150 shadow-xs text-center space-y-3">
                   <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto" />

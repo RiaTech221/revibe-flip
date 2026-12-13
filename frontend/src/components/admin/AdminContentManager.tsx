@@ -546,7 +546,7 @@ export const AdminContentManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-3 font-sans">
       {/* TOASTS NOTIFICATIONS */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 p-4 bg-emerald-600 text-white text-xs font-bold rounded-2xl shadow-xl flex items-center gap-2 animate-bounceIn">
@@ -562,102 +562,101 @@ export const AdminContentManager: React.FC = () => {
         </div>
       )}
 
-      {/* HEADER DE GESTION CONTENUS */}
-      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-gray-150 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold text-purple-700 uppercase tracking-wider">CMS & Éditorial</span>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight mt-0.5">
-            Gestion des Contenus, Pages & Footer
+      {/* EN-TÊTE COMPACT CMS */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-black text-gray-900 tracking-tight">
+            Gestion des Contenus, Pages &amp; Footer
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            Modifiez en temps réel les textes, pages légales, foire aux questions, liens et réseaux sociaux sans redéploiement.
-          </p>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700">
+            CMS &amp; Éditorial
+          </span>
         </div>
       </div>
 
       {/* SOUS-NAVIGATION ONGLETS CMS */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-gray-200">
+      <div className="flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-gray-200">
         <button
           onClick={() => setActiveSubTab('pages')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'pages'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <FileText className="w-4 h-4" />
+          <FileText className="w-3.5 h-3.5" />
           <span>Pages ({pages.length})</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('faq')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'faq'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <HelpCircle className="w-4 h-4" />
+          <HelpCircle className="w-3.5 h-3.5" />
           <span>FAQ ({faqItems.length})</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('footer')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'footer'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <Layout className="w-4 h-4" />
-          <span>Footer & Coordonnées</span>
+          <Layout className="w-3.5 h-3.5" />
+          <span>Footer &amp; Coordonnées</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('socials')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'socials'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <Share2 className="w-4 h-4" />
+          <Share2 className="w-3.5 h-3.5" />
           <span>Réseaux Sociaux</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('banners')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'banners'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <BellRing className="w-4 h-4" />
-          <span>Bandeau d'Annonce</span>
+          <BellRing className="w-3.5 h-3.5" />
+          <span>Bandeau d&apos;Annonce</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('media')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'media'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <ImageIcon className="w-4 h-4" />
+          <ImageIcon className="w-3.5 h-3.5" />
           <span>Médiathèque</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('contact')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeSubTab === 'contact'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
           }`}
         >
-          <Mail className="w-4 h-4" />
+          <Mail className="w-3.5 h-3.5" />
           <span>Messages reçus ({contactMessages.length})</span>
         </button>
       </div>
@@ -666,24 +665,24 @@ export const AdminContentManager: React.FC = () => {
       {/* 1. SECTION PAGES CMS */}
       {/* ======================================================== */}
       {activeSubTab === 'pages' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-1 max-w-md">
               <div className="relative w-full">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={pageSearch}
                   onChange={(e) => setPageSearch(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && fetchPages()}
                   placeholder="Rechercher par titre ou URL..."
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-white rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600"
                 />
               </div>
               <select
                 value={pageStatusFilter}
                 onChange={(e) => setPageStatusFilter(e.target.value)}
-                className="py-2 px-3 text-xs bg-white rounded-xl border border-gray-200"
+                className="py-1.5 px-2.5 text-xs bg-white rounded-xl border border-gray-200"
               >
                 <option value="ALL">Tous les statuts</option>
                 <option value="PUBLISHED">Publié</option>
@@ -693,14 +692,14 @@ export const AdminContentManager: React.FC = () => {
 
             <button
               onClick={handleOpenCreatePage}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-2xl shadow-xs transition-colors self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors self-start sm:self-center cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               <span>Créer une page</span>
             </button>
           </div>
 
-          <div className="bg-white rounded-3xl border border-gray-150 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-50 border-b border-gray-100 text-gray-500 font-extrabold uppercase tracking-wider text-[10px]">

@@ -52,43 +52,37 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
   });
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      {/* 1. EN-TÊTE ORGANISÉ & FILTRES */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-lg sm:text-xl font-black text-gray-900">
-              Colis &amp; Livraisons
-            </h2>
-            <InfoHoverButton
-              align="left"
-              title="Suivi des colis et livraisons"
-              text="Suivez l'avancement des commandes du vendeur jusqu'à l'acheteur. Cliquez sur une ligne pour voir le détail ou sur « Étape » pour mettre à jour la livraison."
-            />
-          </div>
-
-          <span className="text-xs font-bold px-3 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-xl w-fit">
-            {orders.length} commande(s)
-          </span>
+    <div className="space-y-3 animate-fadeIn">
+      {/* 1. BARRE D'EN-TÊTE COMPACTE : TITRE + RECHERCHE + FILTRES */}
+      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
+          <h2 className="text-base sm:text-lg font-black text-gray-900">
+            Colis &amp; Livraisons
+          </h2>
+          <InfoHoverButton
+            align="left"
+            title="Suivi des colis et livraisons"
+            text="Suivez l'avancement des commandes du vendeur jusqu'à l'acheteur. Cliquez sur une ligne pour voir le détail ou sur « Étape » pour mettre à jour la livraison."
+          />
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-gray-100">
-          <div className="relative max-w-sm w-full">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+          <div className="relative w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher par commande, client, vendeur, vêtement..."
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              placeholder="Rechercher par commande, client, vendeur..."
+              className="w-full h-8.5 pl-8 pr-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-0.5 rounded-xl text-xs font-bold">
             <button
               type="button"
               onClick={() => setFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'ALL' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -97,7 +91,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('PENDING')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'PENDING' ? 'bg-white text-amber-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -106,7 +100,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('IN_TRANSIT')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'IN_TRANSIT' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -115,7 +109,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('DELIVERED')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'DELIVERED' ? 'bg-white text-emerald-700 shadow-xs' : 'text-gray-600'
               }`}
             >
@@ -124,7 +118,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
             <button
               type="button"
               onClick={() => setFilter('DISPUTED')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 filter === 'DISPUTED' ? 'bg-white text-rose-700 shadow-xs' : 'text-gray-600'
               }`}
             >
