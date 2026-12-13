@@ -87,6 +87,12 @@ const AppLayout: React.FC = () => {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-purple-700 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+      >
+        Passer au contenu principal
+      </a>
       {isStorefront && (
         <>
           {status.maintenanceMode && user?.role === 'ROLE_ADMIN' && (
@@ -126,7 +132,7 @@ const AppLayout: React.FC = () => {
           <Navbar />
         </>
       )}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Authentification Split Screen Moderne */}

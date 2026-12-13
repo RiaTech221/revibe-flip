@@ -49,7 +49,7 @@ class MockWebSocket {
 
 test('buildWsUrlFromApiBase convertit http/https en ws/wss sur /ws', () => {
   assert.equal(buildWsUrlFromApiBase('http://localhost:8080/api'), 'ws://localhost:8080/ws');
-  assert.equal(buildWsUrlFromApiBase('https://api.revibeflip.sn/api/'), 'wss://api.revibeflip.sn/ws');
+  assert.equal(buildWsUrlFromApiBase('https://api.revibeflip.tech/api/'), 'wss://api.revibeflip.tech/ws');
   assert.equal(buildWsUrlFromApiBase('http://10.0.2.2:8080/api'), 'ws://10.0.2.2:8080/ws');
 });
 
@@ -81,7 +81,7 @@ test('MobileStompClient s authentifie en JWT, reçoit messages et accusés de le
       });
     },
     {
-      wsUrl: 'wss://api.revibeflip.sn/ws',
+      wsUrl: 'wss://api.revibeflip.tech/ws',
       getToken: () => 'jwt-test-token',
       heartbeatMs: 0,
       reconnectDelayMs: 60000,
@@ -94,7 +94,7 @@ test('MobileStompClient s authentifie en JWT, reçoit messages et accusés de le
 
   client.activate();
   assert.ok(mockSocket, 'MockWebSocket doit être instancié');
-  assert.equal(mockSocket!.url, 'wss://api.revibeflip.sn/ws');
+  assert.equal(mockSocket!.url, 'wss://api.revibeflip.tech/ws');
 
   // Connexion ouverte -> envoi CONNECT avec Bearer JWT
   mockSocket!.simulateOpen();

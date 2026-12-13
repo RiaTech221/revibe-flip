@@ -29,6 +29,7 @@ export const HomePage: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeShowcaseTab, setActiveShowcaseTab] = useState<string>('all');
 
@@ -142,31 +143,36 @@ export const HomePage: React.FC = () => {
     },
   ];
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [prodRes, catRes] = await Promise.allSettled([
-          productApi.search({ limit: 24 }),
-          categoryApi.getAll(),
-        ]);
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const [prodRes, catRes] = await Promise.allSettled([
+        productApi.search({ limit: 24 }),
+        categoryApi.getAll(),
+      ]);
 
-        if (prodRes.status === 'fulfilled' && prodRes.value?.data?.data?.content) {
-          setProducts(prodRes.value.data.data.content);
-        } else {
-          setProducts([]);
-        }
-
-        if (catRes.status === 'fulfilled' && catRes.value?.data?.data) {
-          setCategories(catRes.value.data.data);
-        }
-      } catch {
+      if (prodRes.status === 'fulfilled' && prodRes.value?.data?.data?.content) {
+        setProducts(prodRes.value.data.data.content);
+      } else {
         setProducts([]);
-      } finally {
-        setLoading(false);
+        if (prodRes.status === 'rejected') {
+          setLoadError("Impossible de charger les articles pour le moment. Vérifiez votre connexion et réessayez.");
+        }
       }
-    };
 
+      if (catRes.status === 'fulfilled' && catRes.value?.data?.data) {
+        setCategories(catRes.value.data.data);
+      }
+    } catch {
+      setProducts([]);
+      setLoadError("Impossible de charger la vitrine pour le moment. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchData();
   }, []);
 
@@ -313,6 +319,8 @@ export const HomePage: React.FC = () => {
         setActiveTab={setActiveShowcaseTab}
         products={displayedProducts}
         loading={loading}
+        error={loadError}
+        onRetry={fetchData}
       />
 
       <HomeLoginPrompt

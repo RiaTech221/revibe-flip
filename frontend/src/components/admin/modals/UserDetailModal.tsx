@@ -7,6 +7,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { AdminUserDetail } from '../../../types';
+import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
 interface UserDetailModalProps {
   userDetail: AdminUserDetail | null;
@@ -19,13 +20,22 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
   onClose,
   formatPrice,
 }) => {
+  useModalDismiss(Boolean(userDetail), onClose);
   if (!userDetail) return null;
 
   const { user, products, purchases, sales, totalEarned } = userDetail;
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 border border-gray-150 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+      className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 border border-gray-150 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6"
+      >
         <div className="flex items-center justify-between border-b border-gray-150 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 font-black text-lg flex items-center justify-center border border-purple-200">

@@ -15,7 +15,7 @@ import { Conversation, Message, ChatOffer, DeliveryMode, PaymentMethod } from '.
 import { useAuth } from '../context/AuthContext';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { featureBlocked } from '../utils/platformStatus';
-import { MessageSquare, Lock, ArrowLeft } from 'lucide-react';
+import { MessageSquare, Lock, ArrowLeft, AlertCircle, RefreshCw } from 'lucide-react';
 import { ConversationSidebar } from '../components/messages/ConversationSidebar';
 import { ChatHeader } from '../components/messages/ChatHeader';
 import { ChatOfferCard } from '../components/messages/ChatOfferCard';
@@ -39,6 +39,7 @@ export const MessagesPage: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState(false);
@@ -86,7 +87,10 @@ export const MessagesPage: React.FC = () => {
 
   const fetchConversations = async (targetId?: number, silent = false) => {
     try {
-      if (!silent) setLoading(true);
+      if (!silent) {
+        setLoading(true);
+        setLoadError(null);
+      }
       const res = await chatApi.getConversations();
       const list = res?.data?.data || [];
       setConversations(list);
@@ -102,6 +106,7 @@ export const MessagesPage: React.FC = () => {
       if (!silent) {
         setConversations([]);
         setActiveConversation(null);
+        setLoadError('Impossible de charger vos conversations pour le moment.');
       }
     } finally {
       if (!silent) setLoading(false);
@@ -407,6 +412,26 @@ export const MessagesPage: React.FC = () => {
           Accueil ReVibe FliP
         </Link>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-2.5 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{loadError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => fetchConversations(activeConversation?.id, false)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Réessayer</span>
+          </button>
+        </div>
+      )}
 
       <div className="bg-white rounded-3xl border border-gray-150 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-132px)] min-h-[420px]">
         {/* LISTE DES CONVERSATIONS (4 cols) */}

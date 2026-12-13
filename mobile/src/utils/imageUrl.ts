@@ -32,7 +32,7 @@ export function formatImageUrl(
     return trimmed;
   }
 
-  const apiBase = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8080/api';
+  const apiBase = process.env.EXPO_PUBLIC_API_URL?.trim() || 'https://api.revibeflip.tech/api';
   const origin = apiBase.replace(/\/api\/?$/, '');
   if (trimmed.startsWith('/api/')) {
     return `${origin}${trimmed}`;

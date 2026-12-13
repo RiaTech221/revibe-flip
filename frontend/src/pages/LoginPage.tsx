@@ -67,7 +67,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
       }
     } catch (err: any) {
       if (!err.response || err.code === 'ERR_NETWORK') {
-        setError('Impossible de joindre le serveur backend (http://localhost:8080). Assurez-vous que le backend Spring Boot est bien démarré (cd backend ; .\\mvnw.cmd spring-boot:run).');
+        setError('Impossible de joindre le serveur. Vérifiez votre connexion internet et réessayez.');
       } else {
         setError(err.response?.data?.message || 'Identifiants invalides. Veuillez réessayer.');
       }

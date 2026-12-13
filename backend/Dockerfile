@@ -21,6 +21,12 @@ FROM eclipse-temurin:21-jre-jammy AS runner
 
 WORKDIR /app
 
+# Installation de curl pour le healthcheck Docker
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Création d'un utilisateur non-root et du répertoire persistant d'uploads
 RUN groupadd -r spring && useradd -r -g spring spring \
     && mkdir -p /app/uploads && chown -R spring:spring /app/uploads

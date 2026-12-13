@@ -7,6 +7,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { ReportStatus } from '../../../types';
+import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
 interface ReportResolutionModalProps {
   report: any | null;
@@ -33,11 +34,20 @@ export const ReportResolutionModal: React.FC<ReportResolutionModalProps> = ({
   onClose,
   onSave,
 }) => {
+  useModalDismiss(Boolean(report), onClose);
   if (!report) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 border border-gray-150 shadow-2xl space-y-5">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+      className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 border border-gray-150 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between border-b border-gray-150 pb-3">
           <div>
             <h3 className="text-base font-black text-gray-900">

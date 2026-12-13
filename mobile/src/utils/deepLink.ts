@@ -28,7 +28,7 @@ export function isAllowedDeepLink(url: string | null | undefined): boolean {
       return false;
     }
     if (parsed.protocol === 'https:') {
-      return parsed.hostname === 'revibeflip.sn' || parsed.hostname === 'www.revibeflip.sn';
+      return parsed.hostname === 'revibeflip.tech' || parsed.hostname === 'www.revibeflip.tech';
     }
     return true;
   } catch {
