@@ -96,6 +96,23 @@ export const Modal: React.FC<ModalProps> = ({
     openModalStack = pushModalToStack(openModalStack, modalId);
     acquireBodyScrollLock();
 
+    let closedByPopState = false;
+    let pushedHistoryEntry = false;
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      const currentState =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {};
+      window.history.pushState({ ...currentState, __revibeModalId: modalId }, '');
+      pushedHistoryEntry = true;
+    }
+
+    const handlePopState = () => {
+      if (!isTopModal(openModalStack, modalId)) return;
+      closedByPopState = true;
+      onCloseRef.current();
+    };
+
     const dialogEl = dialogRef.current;
     if (dialogEl) {
       const focusables = dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
@@ -132,11 +149,22 @@ export const Modal: React.FC<ModalProps> = ({
     };
 
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
       openModalStack = removeModalFromStack(openModalStack, modalId);
       releaseBodyScrollLock();
+
+      if (
+        pushedHistoryEntry &&
+        !closedByPopState &&
+        typeof window !== 'undefined' &&
+        window.history?.state?.__revibeModalId === modalId
+      ) {
+        window.history.back();
+      }
 
       const previousEl = previousFocusRef.current;
       previousFocusRef.current = null;

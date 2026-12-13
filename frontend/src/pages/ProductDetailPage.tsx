@@ -31,7 +31,8 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertCircle,
-  Sparkles
+  Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 
 export const ProductDetailPage: React.FC = () => {
@@ -47,6 +48,7 @@ export const ProductDetailPage: React.FC = () => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   // Chat initiation state
   const [chatLoading, setChatLoading] = useState(false);
@@ -60,6 +62,7 @@ export const ProductDetailPage: React.FC = () => {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setError(null);
 
     const numId = Number(id);
 
@@ -72,10 +75,10 @@ export const ProductDetailPage: React.FC = () => {
         }
       })
       .catch(() => {
-        setError('Article introuvable ou indisponible.');
+        setError('Impossible de charger cet article. Vérifiez votre connexion et réessayez.');
       })
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, reloadNonce]);
 
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
@@ -180,15 +183,28 @@ export const ProductDetailPage: React.FC = () => {
 
   if (error || !product) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
+      <div role="alert" className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
         <h2 className="text-lg font-bold text-gray-900">{error || 'Article non trouvé'}</h2>
-        <Link
-          to="/catalog"
-          className="mt-4 inline-block px-5 py-2.5 bg-purple-700 text-white font-bold text-xs rounded-xl"
-        >
-          Retourner au catalogue
-        </Link>
+        <p className="text-xs text-gray-500">
+          Vous pouvez réessayer le chargement ou revenir explorer le catalogue.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs rounded-xl cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Réessayer</span>
+          </button>
+          <Link
+            to="/catalog"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-xl"
+          >
+            <span>Retourner au catalogue</span>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -236,6 +252,8 @@ export const ProductDetailPage: React.FC = () => {
             <img
               src={formatImageUrl(images[activeImageIndex])}
               alt={product.title}
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-cover"
             />
 

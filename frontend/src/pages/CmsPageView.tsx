@@ -19,7 +19,8 @@ import {
   AlertCircle,
   ChevronLeft,
   ShieldCheck,
-  ExternalLink
+  ExternalLink,
+  RefreshCw,
 } from 'lucide-react';
 
 interface CmsPageViewProps {
@@ -40,6 +41,7 @@ export const CmsPageView: React.FC<CmsPageViewProps> = ({ fixedSlug }) => {
   const [page, setPage] = useState<CmsPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     setLoading(true);
@@ -58,7 +60,7 @@ export const CmsPageView: React.FC<CmsPageViewProps> = ({ fixedSlug }) => {
         setError(err.response?.data?.message || 'Page introuvable.');
       })
       .finally(() => setLoading(false));
-  }, [actualSlug]);
+  }, [actualSlug, reloadNonce]);
 
   const isDevProfile =
     (import.meta as any).env?.DEV ||
@@ -76,21 +78,31 @@ export const CmsPageView: React.FC<CmsPageViewProps> = ({ fixedSlug }) => {
 
   if (error || !page) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4 font-sans">
+      <div role="alert" className="max-w-md mx-auto px-4 py-16 text-center space-y-4 font-sans">
         <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h2 className="text-lg font-black text-gray-900">Page introuvable</h2>
+        <h2 className="text-lg font-black text-gray-900">{error || 'Page introuvable'}</h2>
         <p className="text-xs text-gray-500">
-          Le document demandé n'existe pas ou est actuellement en cours de rédaction.
+          Le document demandé n'existe pas ou n'a pas pu être chargé pour le moment.
         </p>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition-all"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>Retour à l'accueil</span>
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 text-xs font-bold transition-all cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Réessayer</span>
+          </button>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition-all"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Retour à l'accueil</span>
+          </Link>
+        </div>
       </div>
     );
   }

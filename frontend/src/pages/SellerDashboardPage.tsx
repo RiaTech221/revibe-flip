@@ -36,6 +36,7 @@ import { SellerReviewsTab } from '../components/seller/SellerReviewsTab';
 import { SellerProfileTab } from '../components/seller/SellerProfileTab';
 import { SellerProductModal } from '../components/seller/SellerProductModal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
+import { Modal } from '../components/common/Modal';
 import { AlertTriangle, CheckCircle, X } from 'lucide-react';
 
 export const SellerDashboardPage: React.FC = () => {
@@ -802,79 +803,64 @@ export const SellerDashboardPage: React.FC = () => {
         onConfirm={confirmDeleteProduct}
       />
 
-      {/* Modale Signalement Avis au design ReVibe FliP */}
-      {reportReviewId !== null && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <form
-            onSubmit={confirmReportReview}
-            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 border border-gray-150 shadow-2xl space-y-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-gray-900 leading-snug">Signaler cet avis</h3>
-                  <p className="text-[11px] text-gray-500 mt-0.5">
-                    Notre équipe de modération examinera votre demande.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!reportingReview) setReportReviewId(null);
-                }}
-                disabled={reportingReview}
-                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 cursor-pointer disabled:opacity-50"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* Modale Signalement Avis au design ReVibe FliP (unifiée sur Modal.tsx — US-44) */}
+      <Modal
+        isOpen={reportReviewId !== null}
+        onClose={() => {
+          if (!reportingReview) setReportReviewId(null);
+        }}
+        title="Signaler cet avis"
+        subtitle="Notre équipe de modération examinera votre demande."
+        icon={
+          <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+        }
+        closeOnBackdropClick={!reportingReview}
+        maxWidthClassName="max-w-md"
+      >
+        <form onSubmit={confirmReportReview} className="space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="report-review-reason" className="block text-xs font-bold text-gray-700">
+              Raison du signalement (inapproprié, diffamatoire, hors sujet…)
+            </label>
+            <textarea
+              id="report-review-reason"
+              rows={4}
+              value={reportReviewReason}
+              onChange={(e) => {
+                setReportReviewReason(e.target.value);
+                if (reportReviewError) setReportReviewError(null);
+              }}
+              placeholder="Décrivez brièvement pourquoi cet avis vous semble abusif..."
+              className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50/60 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-purple-700 focus:ring-2 focus:ring-purple-700/10 resize-none"
+              disabled={reportingReview}
+              autoFocus
+            />
+            {reportReviewError && (
+              <p role="alert" className="text-xs font-semibold text-rose-600">{reportReviewError}</p>
+            )}
+          </div>
 
-            <div className="space-y-2">
-              <label htmlFor="report-review-reason" className="block text-xs font-bold text-gray-700">
-                Raison du signalement (inapproprié, diffamatoire, hors sujet…)
-              </label>
-              <textarea
-                id="report-review-reason"
-                rows={4}
-                value={reportReviewReason}
-                onChange={(e) => {
-                  setReportReviewReason(e.target.value);
-                  if (reportReviewError) setReportReviewError(null);
-                }}
-                placeholder="Décrivez brièvement pourquoi cet avis vous semble abusif..."
-                className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50/60 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-purple-700 focus:ring-2 focus:ring-purple-700/10 resize-none"
-                disabled={reportingReview}
-                autoFocus
-              />
-              {reportReviewError && (
-                <p className="text-xs font-semibold text-rose-600">{reportReviewError}</p>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setReportReviewId(null)}
-                disabled={reportingReview}
-                className="px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                disabled={reportingReview}
-                className="px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md shadow-purple-700/20 transition-all cursor-pointer disabled:opacity-50"
-              >
-                {reportingReview ? 'Envoi en cours…' : "Signaler l'avis"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="flex items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setReportReviewId(null)}
+              disabled={reportingReview}
+              className="px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={reportingReview}
+              className="px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md shadow-purple-700/20 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {reportingReview ? 'Envoi en cours…' : "Signaler l'avis"}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Bandeau feedback non-bloquant (remplace alert() natif) */}
       {actionFeedback && (

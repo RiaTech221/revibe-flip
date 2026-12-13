@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Lock, Phone } from 'lucide-react';
+import { Lock, Phone, Loader2 } from 'lucide-react';
 import { TurnstileWidget, isTurnstileEnabled } from '../security/TurnstileWidget';
 
 interface AuthLoginFormProps {
@@ -53,31 +53,34 @@ export const AuthLoginForm: React.FC<AuthLoginFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold animate-fadeIn">
+        <div role="alert" className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold animate-fadeIn">
           {error}
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+        <label htmlFor="auth-login-identifier" className="block text-xs font-bold text-slate-700 mb-1.5">
           Numéro de téléphone ou Email
         </label>
         <div className="relative">
-          <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
+            id="auth-login-identifier"
             type="text"
+            autoComplete="username"
             required
+            disabled={loading}
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             placeholder="+221 77 000 00 00 ou email"
-            className="w-full h-11 pl-10 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition-all font-medium"
+            className="w-full h-11 pl-10 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition-all font-medium disabled:opacity-60"
           />
         </div>
       </div>
 
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs font-bold text-slate-700">Mot de passe</label>
+          <label htmlFor="auth-login-password" className="text-xs font-bold text-slate-700">Mot de passe</label>
           {onForgotPassword && (
             <button
               type="button"
@@ -89,14 +92,17 @@ export const AuthLoginForm: React.FC<AuthLoginFormProps> = ({
           )}
         </div>
         <div className="relative">
-          <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
+            id="auth-login-password"
             type="password"
+            autoComplete="current-password"
             required
+            disabled={loading}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full h-11 pl-10 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition-all font-medium"
+            className="w-full h-11 pl-10 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition-all font-medium disabled:opacity-60"
           />
         </div>
       </div>
@@ -105,10 +111,18 @@ export const AuthLoginForm: React.FC<AuthLoginFormProps> = ({
 
       <button
         type="submit"
+        aria-busy={loading}
         disabled={loading || (isTurnstileEnabled && !turnstileToken)}
-        className="w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+        className="w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
-        {loading ? 'Connexion en cours...' : 'Se connecter'}
+        {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
+        <span>
+          {loading
+            ? 'Connexion en cours...'
+            : isTurnstileEnabled && !turnstileToken
+            ? 'Vérification de sécurité...'
+            : 'Se connecter'}
+        </span>
       </button>
 
       {onSwitchToRegister && (

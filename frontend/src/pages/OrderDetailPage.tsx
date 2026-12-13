@@ -177,20 +177,39 @@ export const OrderDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center text-xs text-gray-400">
-        Chargement des détails de la commande...
+      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3 px-4">
+        <div className="w-9 h-9 border-3 border-purple-600 border-t-transparent rounded-full motion-safe:animate-spin" />
+        <p className="text-xs font-bold text-gray-500">Chargement des détails de la commande...</p>
       </div>
     );
   }
 
   if (error || !order) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center space-y-3">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-        <h2 className="text-base font-bold text-gray-900">Commande introuvable</h2>
-        <Link to="/profile" className="text-xs font-bold text-purple-700 hover:underline">
-          Retour à mes commandes
-        </Link>
+      <div role="alert" className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
+          <AlertCircle className="w-7 h-7" />
+        </div>
+        <h2 className="text-base font-black text-gray-900">{error || 'Commande introuvable'}</h2>
+        <p className="text-xs text-gray-500">
+          Vérifiez votre connexion puis réessayez, ou retournez à la liste de vos commandes.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => fetchOrder(false)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-xs font-bold text-gray-800 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Réessayer</span>
+          </button>
+          <Link
+            to="/profile?tab=purchases"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-xs font-bold text-white"
+          >
+            <span>Retour à mes commandes</span>
+          </Link>
+        </div>
       </div>
     );
   }

@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Phone } from 'lucide-react';
+import { Phone, Loader2 } from 'lucide-react';
 import { TurnstileWidget, isTurnstileEnabled } from '../security/TurnstileWidget';
 
 interface AuthRegisterFormProps {
@@ -93,13 +93,13 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
       )}
 
       {displayError && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold animate-fadeIn">
+        <div role="alert" className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold animate-fadeIn">
           {displayError}
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+        <label htmlFor="auth-register-phone" className="block text-xs font-bold text-slate-700 mb-1.5">
           Numéro de téléphone (Sénégal)
         </label>
         <div className="flex items-stretch rounded-2xl border border-slate-200 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-purple-600 focus-within:border-transparent overflow-hidden transition-all">
@@ -110,14 +110,17 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
           <div className="relative flex-1 flex items-center">
             <Phone className="w-4 h-4 text-slate-400 ml-3 shrink-0 pointer-events-none" />
             <input
+              id="auth-register-phone"
               type="tel"
+              autoComplete="tel-national"
               inputMode="numeric"
               required
+              disabled={disabled || loading}
               value={phoneDisplay}
               onChange={handlePhoneChange}
               placeholder="7X XXX XX XX"
               maxLength={12}
-              className="w-full h-12 px-3 bg-transparent text-sm sm:text-base text-slate-900 font-bold tracking-wide focus:outline-none font-mono"
+              className="w-full h-12 px-3 bg-transparent text-sm sm:text-base text-slate-900 font-bold tracking-wide focus:outline-none font-mono disabled:opacity-60"
             />
           </div>
         </div>
@@ -130,10 +133,18 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
 
       <button
         type="submit"
+        aria-busy={loading}
         disabled={disabled || loading || (isTurnstileEnabled && !turnstileToken)}
-        className="w-full h-12 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+        className="w-full h-12 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
-        {loading ? 'Envoi du code OTP...' : 'Continuer'}
+        {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
+        <span>
+          {loading
+            ? 'Envoi du code OTP...'
+            : isTurnstileEnabled && !turnstileToken
+            ? 'Vérification de sécurité...'
+            : 'Continuer'}
+        </span>
       </button>
 
       {onSwitchToLogin && (
