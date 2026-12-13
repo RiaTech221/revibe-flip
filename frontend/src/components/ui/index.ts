@@ -18,6 +18,8 @@ export type { ModalProps } from '../common/Modal';
 
 export { ConfirmModal } from '../common/ConfirmModal';
 export { ProductCard } from '../cards/ProductCard';
+export { ToastProvider, useToast } from '../../context/ToastContext';
+export type { ToastItem, ToastVariant } from '../../context/ToastContext';
 
 export {
   designColors,
