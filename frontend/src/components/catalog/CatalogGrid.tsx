@@ -5,13 +5,15 @@
  */
 
 import React from 'react';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, AlertCircle, RefreshCw } from 'lucide-react';
 import { Product } from '../../types';
 import { ProductCard } from '../ProductCard';
 
 interface CatalogGridProps {
   products: Product[];
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onResetFilters: () => void;
   onQuickView?: (product: Product) => void;
 }
@@ -19,6 +21,8 @@ interface CatalogGridProps {
 export const CatalogGrid: React.FC<CatalogGridProps> = ({
   products,
   loading,
+  error,
+  onRetry,
   onResetFilters,
   onQuickView,
 }) => {
@@ -40,6 +44,33 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
             </div>
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="text-center py-16 px-4 space-y-3 bg-white rounded-3xl border border-rose-100"
+      >
+        <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
+          <AlertCircle className="w-8 h-8" />
+        </div>
+        <h3 className="text-base font-black text-gray-900">Erreur de chargement</h3>
+        <p className="text-xs text-gray-500 max-w-sm mx-auto">{error}</p>
+        {onRetry && (
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md shadow-purple-700/20 transition-all active:scale-95 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Réessayer</span>
+            </button>
+          </div>
+        )}
       </div>
     );
   }

@@ -27,6 +27,8 @@ export const CatalogPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [totalElements, setTotalElements] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   // Filtres principaux
   const [query, setQuery] = useState(searchParams.get('query') || '');
@@ -110,6 +112,7 @@ export const CatalogPage: React.FC = () => {
     const fetchCatalog = async () => {
       try {
         setLoading(true);
+        setLoadError(null);
         const params: any = {
           page: 0,
           limit: 40,
@@ -204,6 +207,7 @@ export const CatalogPage: React.FC = () => {
       } catch {
         setProducts([]);
         setTotalElements(0);
+        setLoadError('Impossible de charger le catalogue pour le moment. Vérifiez votre connexion et réessayez.');
       } finally {
         setLoading(false);
       }
@@ -226,7 +230,52 @@ export const CatalogPage: React.FC = () => {
     under10kOnly,
     dakarOnly,
     topConditionOnly,
+    reloadNonce,
   ]);
+
+  // Fermer le tiroir de filtres mobile avec Échap ou le bouton retour mobile
+  useEffect(() => {
+    if (!isMobileFilterOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    let closedByPopState = false;
+    let pushedHistory = false;
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      const currentState =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {};
+      window.history.pushState({ ...currentState, __revibeCatalogFilterDrawer: true }, '');
+      pushedHistory = true;
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileFilterOpen(false);
+      }
+    };
+    const handlePopState = () => {
+      closedByPopState = true;
+      setIsMobileFilterOpen(false);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
+      document.body.style.overflow = prevOverflow;
+      if (
+        pushedHistory &&
+        !closedByPopState &&
+        typeof window !== 'undefined' &&
+        window.history?.state?.__revibeCatalogFilterDrawer
+      ) {
+        window.history.back();
+      }
+    };
+  }, [isMobileFilterOpen]);
 
   const handleResetAll = () => {
     setQuery('');
@@ -384,6 +433,8 @@ export const CatalogPage: React.FC = () => {
           <CatalogGrid
             products={products}
             loading={loading}
+            error={loadError}
+            onRetry={() => setReloadNonce((n) => n + 1)}
             onResetFilters={handleResetAll}
             onQuickView={(prod) => setQuickViewProduct(prod)}
           />
@@ -398,7 +449,12 @@ export const CatalogPage: React.FC = () => {
 
       {/* 5. Tiroir Mobile pour filtres */}
       {isMobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filtres du catalogue"
+          className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs lg:hidden"
+        >
           <div className="w-5/6 max-w-sm bg-white h-full overflow-y-auto p-4">
             <CatalogFilterSidebar
               categories={categories}

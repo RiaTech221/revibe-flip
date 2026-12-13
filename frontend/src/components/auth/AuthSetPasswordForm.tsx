@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, AlertCircle, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { Lock, AlertCircle, Eye, EyeOff, CheckCircle2, Loader2 } from 'lucide-react';
 
 interface AuthSetPasswordFormProps {
   loading: boolean;
@@ -106,10 +106,12 @@ export const AuthSetPasswordForm: React.FC<AuthSetPasswordFormProps> = ({
 
       <button
         type="submit"
+        aria-busy={loading}
         disabled={loading}
-        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer"
+        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-purple-700/20 transition-all disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
-        {loading ? 'Enregistrement...' : 'Enregistrer et continuer'}
+        {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
+        <span>{loading ? 'Enregistrement...' : 'Enregistrer et continuer'}</span>
       </button>
 
       <button

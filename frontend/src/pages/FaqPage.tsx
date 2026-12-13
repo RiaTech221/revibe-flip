@@ -20,18 +20,22 @@ import {
   ShieldCheck,
   Package,
   AlertTriangle,
-  ArrowRight
+  ArrowRight,
+  RefreshCw,
 } from 'lucide-react';
 
 export const FaqPage: React.FC = () => {
   const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
   const [helpTexts, setHelpTexts] = useState<HelpTextsMap>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('TOUTES');
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
 
-  useEffect(() => {
+  const loadFaq = () => {
+    setLoading(true);
+    setLoadError(null);
     Promise.allSettled([contentApi.getFaq(), contentApi.getHelpTexts()])
       .then(([faqResult, textsResult]) => {
         if (faqResult.status === 'fulfilled' && faqResult.value.data?.data) {
@@ -43,13 +47,21 @@ export const FaqPage: React.FC = () => {
               ...(items[1] ? { [items[1].id]: true } : {}),
             });
           }
+        } else if (faqResult.status === 'rejected') {
+          setLoadError('Impossible de charger la FAQ pour le moment. Vérifiez votre connexion et réessayez.');
         }
         if (textsResult.status === 'fulfilled' && textsResult.value.data?.data) {
           setHelpTexts(textsResult.value.data.data);
         }
       })
-      .catch((err) => console.error('Erreur chargement FAQ:', err))
+      .catch(() => {
+        setLoadError('Impossible de charger la FAQ pour le moment. Vérifiez votre connexion et réessayez.');
+      })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadFaq();
   }, []);
 
   const toggleAccordion = (id: number) => {
@@ -139,17 +151,56 @@ export const FaqPage: React.FC = () => {
             <div className="w-8 h-8 border-3 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs text-gray-400 font-bold">Chargement des questions fréquentes...</p>
           </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="bg-white rounded-3xl p-10 border border-rose-100 text-center space-y-3"
+          >
+            <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
+            <h3 className="text-sm font-black text-gray-900">Erreur de chargement</h3>
+            <p className="text-xs text-gray-500">{loadError}</p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={loadFaq}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-purple-700 text-white text-xs font-bold hover:bg-purple-800 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Réessayer</span>
+              </button>
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gray-100 text-gray-800 text-xs font-bold hover:bg-gray-200"
+              >
+                <span>Contacter le support</span>
+              </Link>
+            </div>
+          </div>
         ) : filteredItems.length === 0 ? (
           <div className="bg-white rounded-3xl p-10 border border-gray-150 text-center space-y-3">
             <HelpCircle className="w-10 h-10 text-gray-300 mx-auto" />
             <h3 className="text-sm font-black text-gray-800">{emptyTitle}</h3>
             <p className="text-xs text-gray-500 whitespace-pre-line">{emptyBody}</p>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-purple-700 text-white text-xs font-bold hover:bg-purple-800"
-            >
-              <span>Poser ma question au support</span>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {(searchQuery.trim() !== '' || selectedCategory !== 'TOUTES') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('TOUTES');
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gray-100 text-gray-800 text-xs font-bold hover:bg-gray-200 cursor-pointer"
+                >
+                  <span>Réinitialiser la recherche</span>
+                </button>
+              )}
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-purple-700 text-white text-xs font-bold hover:bg-purple-800"
+              >
+                <span>Poser ma question au support</span>
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="space-y-3">

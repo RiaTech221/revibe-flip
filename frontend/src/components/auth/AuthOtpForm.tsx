@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from 'react';
-import { ShieldCheck, RefreshCw } from 'lucide-react';
+import { ShieldCheck, RefreshCw, Loader2 } from 'lucide-react';
 import { authApi } from '../../services/authService';
 import { TurnstileWidget, isTurnstileEnabled } from '../security/TurnstileWidget';
 
@@ -107,10 +107,12 @@ export const AuthOtpForm: React.FC<AuthOtpFormProps> = ({
         )}
         <button
           type="submit"
+          aria-busy={loading}
           disabled={loading || otpCode.length < 4}
-          className={`${onSkip ? '' : 'col-span-2 '}w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2`}
+          className={`${onSkip ? '' : 'col-span-2 '}w-full h-11 rounded-2xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2`}
         >
-          {loading ? 'Validation...' : 'Valider le code'}
+          {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
+          <span>{loading ? 'Validation...' : 'Valider le code'}</span>
         </button>
       </div>
 
