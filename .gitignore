@@ -127,3 +127,10 @@ uploads/**
 *.log
 logs/
 **/logs/
+
+# ------------------------------------------------------------------------------
+# 9. Sauvegardes locales & marqueurs de déploiement VPS
+# ------------------------------------------------------------------------------
+backups/
+*.sql.gz.enc
+.last_deployed_commit
