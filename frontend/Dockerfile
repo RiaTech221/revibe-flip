@@ -5,10 +5,12 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Argument de build permettant d'utiliser le reverse-proxy Nginx (/api) sur un VPS
+# Arguments de build injectés dans le bundle Vite (URL API + clé publique Turnstile uniquement)
 ARG VITE_API_URL=/api
+ARG VITE_TURNSTILE_SITE_KEY=
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_API_BASE_URL=$VITE_API_URL
+ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 
 # Copie des manifests de packages pour le cache
 COPY package.json package-lock.json ./

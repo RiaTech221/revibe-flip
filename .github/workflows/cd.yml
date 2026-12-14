@@ -56,14 +56,20 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_URL: /api
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
         run: |
           npm ci
           npm run build
 
       - name: Validation de la construction des images Docker (backend & frontend)
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
         run: |
           docker build -t revibe-flip-backend:ci ./backend
-          docker build --build-arg VITE_API_URL=/api -t revibe-flip-frontend:ci ./frontend
+          docker build \
+            --build-arg VITE_API_URL=/api \
+            --build-arg VITE_TURNSTILE_SITE_KEY="${VITE_TURNSTILE_SITE_KEY:-}" \
+            -t revibe-flip-frontend:ci ./frontend
 
       - name: Archivage des artefacts de build
         uses: actions/upload-artifact@v4
