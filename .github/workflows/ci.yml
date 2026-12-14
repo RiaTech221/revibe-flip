@@ -6,12 +6,14 @@ on:
       - main
       - develop
       - release
+      - deploy-vercel
       - deploy
   pull_request:
     branches:
       - main
       - develop
       - release
+      - deploy-vercel
       - deploy
 
 concurrency:
