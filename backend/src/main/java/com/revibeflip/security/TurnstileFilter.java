@@ -38,7 +38,8 @@ public class TurnstileFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         if (turnstileService.isEnabled()
                 && HttpMethod.POST.matches(request.getMethod())
-                && PROTECTED_POST_PATHS.contains(request.getRequestURI())) {
+                && PROTECTED_POST_PATHS.contains(request.getRequestURI())
+                && isBrowserRequest(request)) {
             String token = request.getHeader("X-Turnstile-Token");
             String clientIp = rateLimitFilter.extractClientIp(request);
             if (!turnstileService.verifyToken(token, clientIp)) {
@@ -50,5 +51,17 @@ public class TurnstileFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Les navigateurs envoient toujours un en-tête {@code Origin} sur les POST,
+     * contrairement aux clients mobiles natifs (React Native / Expo) et aux
+     * scripts. Turnstile ne peut de toute façon pas aboutir dans un WebView
+     * embarqué : la vérification est donc limitée aux requêtes navigateur.
+     * Le rate limiting reste appliqué à tous les clients.
+     */
+    private boolean isBrowserRequest(HttpServletRequest request) {
+        String origin = request.getHeader("Origin");
+        return origin != null && !origin.isBlank();
     }
 }
