@@ -2,12 +2,14 @@ package com.revibeflip.service;
 
 import com.revibeflip.dto.*;
 import com.revibeflip.entity.Country;
+import com.revibeflip.entity.OtpChallenge;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.AccountStatus;
 import com.revibeflip.entity.enums.NotificationType;
 import com.revibeflip.entity.enums.Role;
 import com.revibeflip.exception.TooManyRequestsException;
 import com.revibeflip.repository.CountryRepository;
+import com.revibeflip.repository.OtpChallengeRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.security.JwtUtil;
 import com.revibeflip.sms.OtpRateLimiter;
@@ -44,6 +46,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final CountryRepository countryRepository;
+    private final OtpChallengeRepository otpChallengeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final NotificationService notificationService;
@@ -91,35 +94,30 @@ public class AuthService {
                 ? request.getCountryCode().toUpperCase()
                 : "SN";
 
-        Country country = countryRepository.findByCode(countryCode)
-                .orElseGet(() -> countryRepository.findByCode("SN").orElse(null));
-
         String rawOtp = generateOtp();
         boolean hasPassword = request.getPassword() != null && !request.getPassword().isBlank();
 
-        User user = User.builder()
-                .firstName(request.getFirstName() != null ? request.getFirstName().trim() : null)
-                .lastName(request.getLastName() != null ? request.getLastName().trim() : null)
-                .phone(cleanPhone)
-                .email(request.getEmail() != null && !request.getEmail().isBlank() ? request.getEmail().trim().toLowerCase() : null)
-                .password(hasPassword ? passwordEncoder.encode(request.getPassword()) : null)
-                .mustChangePassword(!hasPassword)
-                .role(Role.ROLE_USER)
-                .status(AccountStatus.PENDING_OTP)
-                .country(country)
-                .isVerified(false)
-                .otpCode(passwordEncoder.encode(rawOtp))
-                .otpExpiresAt(LocalDateTime.now().plusMinutes(OTP_TTL_MINUTES))
-                .otpAttempts(0)
-                .otpLastSentAt(LocalDateTime.now())
-                .city(country != null && "SN".equalsIgnoreCase(country.getCode()) ? "Dakar" : "")
-                .trustScore(100.0)
-                .rating(5.0)
-                .reviewCount(0)
-                .isSuspended(false)
-                .build();
+        // Le compte n'est PAS créé ici : le défi OTP est persisté et le User
+        // sera créé dans verifyOtp() une fois le code validé. Un nouveau
+        // register sur un défi existant remplace le code (renvoi de SMS).
+        OtpChallenge challenge = otpChallengeRepository.findByPhone(cleanPhone)
+                .orElseGet(() -> OtpChallenge.builder()
+                        .phone(cleanPhone)
+                        .purpose(OtpChallenge.PURPOSE_REGISTER)
+                        .build());
 
-        User savedUser = userRepository.save(user);
+        challenge.setOtpCode(passwordEncoder.encode(rawOtp));
+        challenge.setOtpExpiresAt(LocalDateTime.now().plusMinutes(OTP_TTL_MINUTES));
+        challenge.setOtpAttempts(0);
+        challenge.setOtpLastSentAt(LocalDateTime.now());
+        challenge.setFirstName(request.getFirstName() != null ? request.getFirstName().trim() : null);
+        challenge.setLastName(request.getLastName() != null ? request.getLastName().trim() : null);
+        challenge.setEmail(request.getEmail() != null && !request.getEmail().isBlank()
+                ? request.getEmail().trim().toLowerCase() : null);
+        challenge.setCountryCode(countryCode);
+        challenge.setEncodedPassword(hasPassword ? passwordEncoder.encode(request.getPassword()) : null);
+        otpChallengeRepository.save(challenge);
+
         smsProvider.sendSms(
                 cleanPhone,
                 renderOtpSms(
@@ -132,7 +130,7 @@ public class AuthService {
         return AuthResponse.builder()
                 .token(null)
                 .tokenType("Bearer")
-                .user(UserDto.fromEntity(savedUser))
+                .user(null)
                 .build();
     }
 
@@ -146,6 +144,115 @@ public class AuthService {
         String cleanPhone = cleanPhoneNumber(request.getPhone());
         otpRateLimiter.checkOtpVerificationAttempt(cleanPhone, clientIp);
 
+        // Inscription : le défi OTP existe et le compte n'est pas encore créé.
+        var challenge = otpChallengeRepository.findByPhone(cleanPhone);
+        if (challenge.isPresent()) {
+            return verifyRegistrationChallenge(challenge.get(), request);
+        }
+
+        // Chemin legacy : comptes déjà en base (PENDING_OTP historiques ou
+        // utilisateurs non vérifiés passant par l'OTP de connexion).
+        return verifyLegacyUserOtp(cleanPhone, request);
+    }
+
+    /**
+     * Validation d'un défi OTP d'inscription : crée le {@link User} (ACTIVE,
+     * vérifié) à partir du payload reporté, puis consomme le défi.
+     */
+    private AuthResponse verifyRegistrationChallenge(OtpChallenge challenge, VerifyOtpRequest request) {
+        if (userRepository.existsByPhone(challenge.getPhone())) {
+            otpChallengeRepository.delete(challenge);
+            throw new IllegalStateException("Ce numéro de téléphone est déjà utilisé.");
+        }
+
+        int attempts = challenge.getOtpAttempts() != null ? challenge.getOtpAttempts() : 0;
+        if (attempts >= MAX_OTP_ATTEMPTS) {
+            clearChallengeOtp(challenge);
+            otpChallengeRepository.save(challenge);
+            throw new TooManyRequestsException("Compte temporairement bloqué après 3 échecs. Veuillez demander un nouveau code.");
+        }
+
+        if (challenge.getOtpCode() == null || challenge.getOtpExpiresAt() == null) {
+            throw new IllegalArgumentException("Aucun code OTP actif. Veuillez en demander un nouveau.");
+        }
+
+        if (challenge.getOtpExpiresAt().isBefore(LocalDateTime.now())) {
+            clearChallengeOtp(challenge);
+            otpChallengeRepository.save(challenge);
+            throw new IllegalArgumentException("Le code OTP a expiré. Veuillez en demander un nouveau.");
+        }
+
+        String candidate = request.getOtpCode() != null ? request.getOtpCode().trim() : "";
+        if (!passwordEncoder.matches(candidate, challenge.getOtpCode())) {
+            int nextAttempts = attempts + 1;
+            challenge.setOtpAttempts(nextAttempts);
+            if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+                clearChallengeOtp(challenge);
+                otpChallengeRepository.save(challenge);
+                throw new TooManyRequestsException("Nombre maximal de tentatives atteint (3 échecs). Veuillez demander un nouveau code.");
+            }
+            otpChallengeRepository.save(challenge);
+            throw new IllegalArgumentException("Code OTP invalide (" + nextAttempts + "/" + MAX_OTP_ATTEMPTS + ").");
+        }
+
+        User verifiedUser = userRepository.save(buildUserFromChallenge(challenge));
+        otpChallengeRepository.delete(challenge);
+
+        notificationService.createTemplatedNotification(
+                verifiedUser,
+                "notif.otp.welcome",
+                Map.of("userName", verifiedUser.getFullName() != null ? verifiedUser.getFullName() : ""),
+                "Bienvenue sur ReVibe FliP !",
+                "Votre compte a été validé avec succès. Découvrez nos articles ou publiez votre première annonce.",
+                NotificationType.OTP,
+                "/catalog"
+        );
+
+        String token = jwtUtil.generateToken(verifiedUser, verifiedUser.getId(), verifiedUser.getRole().name(), verifiedUser.getFullName());
+        String refreshToken = refreshTokenService.createRefreshToken(verifiedUser);
+
+        return AuthResponse.builder()
+                .token(token)
+                .refreshToken(refreshToken)
+                .tokenType("Bearer")
+                .user(UserDto.fromEntity(verifiedUser))
+                .build();
+    }
+
+    private User buildUserFromChallenge(OtpChallenge challenge) {
+        String countryCode = challenge.getCountryCode() != null && !challenge.getCountryCode().isBlank()
+                ? challenge.getCountryCode().toUpperCase()
+                : "SN";
+        Country country = countryRepository.findByCode(countryCode)
+                .orElseGet(() -> countryRepository.findByCode("SN").orElse(null));
+        boolean hasPassword = challenge.getEncodedPassword() != null && !challenge.getEncodedPassword().isBlank();
+
+        return User.builder()
+                .firstName(challenge.getFirstName())
+                .lastName(challenge.getLastName())
+                .phone(challenge.getPhone())
+                .email(challenge.getEmail())
+                .password(challenge.getEncodedPassword())
+                .mustChangePassword(!hasPassword)
+                .role(Role.ROLE_USER)
+                .status(AccountStatus.ACTIVE)
+                .country(country)
+                .isVerified(true)
+                .city(country != null && "SN".equalsIgnoreCase(country.getCode()) ? "Dakar" : "")
+                .trustScore(100.0)
+                .rating(5.0)
+                .reviewCount(0)
+                .isSuspended(false)
+                .build();
+    }
+
+    private void clearChallengeOtp(OtpChallenge challenge) {
+        challenge.setOtpCode(null);
+        challenge.setOtpExpiresAt(null);
+        challenge.setOtpAttempts(0);
+    }
+
+    private AuthResponse verifyLegacyUserOtp(String cleanPhone, VerifyOtpRequest request) {
         User user = userRepository.findByPhone(cleanPhone)
                 .orElseThrow(() -> new IllegalArgumentException("Code OTP invalide ou expiré."));
 
@@ -216,6 +323,16 @@ public class AuthService {
             throw new AccessDeniedException("Le contournement OTP est désactivé en production.");
         }
         String cleanPhone = cleanPhoneNumber(phone);
+
+        // Défi OTP en attente : le compte est créé directement depuis le
+        // payload sans passer par le code (mode test uniquement).
+        var pendingChallenge = otpChallengeRepository.findByPhone(cleanPhone);
+        if (pendingChallenge.isPresent()) {
+            User created = userRepository.save(buildUserFromChallenge(pendingChallenge.get()));
+            otpChallengeRepository.delete(pendingChallenge.get());
+            return buildAuthResponse(created);
+        }
+
         User user = userRepository.findByPhone(cleanPhone)
                 .orElseThrow(() -> new IllegalArgumentException("Compte introuvable."));
 
@@ -227,15 +344,18 @@ public class AuthService {
         user.setStatus(AccountStatus.ACTIVE);
         clearVerificationOtp(user);
         User activeUser = userRepository.save(user);
+        return buildAuthResponse(activeUser);
+    }
 
-        String token = jwtUtil.generateToken(activeUser, activeUser.getId(), activeUser.getRole().name(), activeUser.getFullName());
-        String refreshToken = refreshTokenService.createRefreshToken(activeUser);
+    private AuthResponse buildAuthResponse(User user) {
+        String token = jwtUtil.generateToken(user, user.getId(), user.getRole().name(), user.getFullName());
+        String refreshToken = refreshTokenService.createRefreshToken(user);
 
         return AuthResponse.builder()
                 .token(token)
                 .refreshToken(refreshToken)
                 .tokenType("Bearer")
-                .user(UserDto.fromEntity(activeUser))
+                .user(UserDto.fromEntity(user))
                 .build();
     }
 
@@ -246,6 +366,28 @@ public class AuthService {
     public void resendOtp(String phone, String clientIp) {
         String cleanPhone = cleanPhoneNumber(phone);
         otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+
+        // Défi OTP d'inscription en attente : régénérer le code.
+        var pendingChallenge = otpChallengeRepository.findByPhone(cleanPhone);
+        if (pendingChallenge.isPresent()) {
+            OtpChallenge challenge = pendingChallenge.get();
+            String rawOtp = generateOtp();
+            challenge.setOtpCode(passwordEncoder.encode(rawOtp));
+            challenge.setOtpExpiresAt(LocalDateTime.now().plusMinutes(OTP_TTL_MINUTES));
+            challenge.setOtpAttempts(0);
+            challenge.setOtpLastSentAt(LocalDateTime.now());
+            otpChallengeRepository.save(challenge);
+
+            smsProvider.sendSms(
+                    cleanPhone,
+                    renderOtpSms(
+                            "otp.sms.resend",
+                            rawOtp,
+                            "Votre nouveau code de vérification ReVibe FliP est : {code}. Valable {ttlMinutes} minutes."
+                    )
+            );
+            return;
+        }
 
         userRepository.findByPhone(cleanPhone).ifPresent(user -> {
             if (Boolean.TRUE.equals(user.getIsVerified())) {
