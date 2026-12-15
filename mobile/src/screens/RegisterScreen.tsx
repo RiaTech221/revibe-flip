@@ -209,10 +209,6 @@ export const RegisterScreen = ({ navigation }: any) => {
     }
   };
 
-  const handleSkipPassword = () => {
-    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
-  };
-
   const handleResend = async () => {
     setErrorMessage(null);
     if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
@@ -452,10 +448,15 @@ export const RegisterScreen = ({ navigation }: any) => {
                   style={styles.input}
                   value={password}
                   onChangeText={setPassword}
-                  placeholder="Min. 8 car. (majuscule, minuscule, chiffre)"
+                  placeholder="Min. 8 car. (A-Z, a-z, 0-9)"
                   placeholderTextColor={colors.textSecondary}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                 />
                 <TouchableOpacity
                   onPress={() => setShowPassword((v) => !v)}
@@ -480,11 +481,30 @@ export const RegisterScreen = ({ navigation }: any) => {
                   style={styles.input}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Retapez votre mot de passe"
+                  placeholder="••••••••"
                   placeholderTextColor={colors.textSecondary}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
+                  returnKeyType="done"
+                  onSubmitEditing={handleSetPassword}
                 />
+                <TouchableOpacity
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  hitSlop={10}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={20} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
               </View>
             </View>
 
@@ -500,13 +520,6 @@ export const RegisterScreen = ({ navigation }: any) => {
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.skipPasswordButton}
-              onPress={handleSkipPassword}
-              disabled={loading}
-            >
-              <Text style={styles.skipButtonText}>Passer pour le moment</Text>
-            </TouchableOpacity>
           </>
         )}
         </ScrollView>
@@ -609,6 +622,7 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
     paddingVertical: 16,
+    paddingHorizontal: 16,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 12,
@@ -646,6 +660,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'center',
   },
   resendWrap: {
     alignItems: 'center',
@@ -734,15 +749,6 @@ const styles = StyleSheet.create({
   },
   passwordIcon: {
     marginRight: 10,
-  },
-  skipPasswordButton: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 12,
-    paddingVertical: 14,
   },
 });
 

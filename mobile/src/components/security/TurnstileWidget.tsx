@@ -30,6 +30,11 @@ import {
 export const TURNSTILE_SITE_KEY = getTurnstileSiteKey();
 export const isTurnstileEnabled = isTurnstileActive(TURNSTILE_SITE_KEY);
 
+// User-agent Chrome mobile : le WebView Android annonce "; wv" et Cloudflare
+// fait alors boucler la challenge sans jamais émettre de token ni d'erreur.
+const TURNSTILE_WEBVIEW_USER_AGENT =
+  'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
 interface TurnstileWidgetProps {
   onToken: (token: string) => void;
   onError?: (message: string) => void;
@@ -244,6 +249,14 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
             }}
             javaScriptEnabled
             domStorageEnabled
+            userAgent={
+              Platform.OS === 'android' ? TURNSTILE_WEBVIEW_USER_AGENT : undefined
+            }
+            thirdPartyCookiesEnabled
+            sharedCookiesEnabled
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            setSupportMultipleWindows={false}
             scrollEnabled={false}
             style={styles.webView}
           />
