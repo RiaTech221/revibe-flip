@@ -452,10 +452,15 @@ export const RegisterScreen = ({ navigation }: any) => {
                   style={styles.input}
                   value={password}
                   onChangeText={setPassword}
-                  placeholder="Min. 8 car. (majuscule, minuscule, chiffre)"
+                  placeholder="Min. 8 car. (A-Z, a-z, 0-9)"
                   placeholderTextColor={colors.textSecondary}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                 />
                 <TouchableOpacity
                   onPress={() => setShowPassword((v) => !v)}
@@ -480,11 +485,30 @@ export const RegisterScreen = ({ navigation }: any) => {
                   style={styles.input}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Retapez votre mot de passe"
+                  placeholder="Confirmez le mot de passe"
                   placeholderTextColor={colors.textSecondary}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
+                  returnKeyType="done"
+                  onSubmitEditing={handleSetPassword}
                 />
+                <TouchableOpacity
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  hitSlop={10}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={20} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
               </View>
             </View>
 
