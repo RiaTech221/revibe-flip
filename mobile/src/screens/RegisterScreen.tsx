@@ -209,10 +209,6 @@ export const RegisterScreen = ({ navigation }: any) => {
     }
   };
 
-  const handleSkipPassword = () => {
-    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
-  };
-
   const handleResend = async () => {
     setErrorMessage(null);
     if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
@@ -524,13 +520,6 @@ export const RegisterScreen = ({ navigation }: any) => {
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.skipPasswordButton}
-              onPress={handleSkipPassword}
-              disabled={loading}
-            >
-              <Text style={styles.skipButtonText}>Passer pour le moment</Text>
-            </TouchableOpacity>
           </>
         )}
         </ScrollView>
@@ -760,15 +749,6 @@ const styles = StyleSheet.create({
   },
   passwordIcon: {
     marginRight: 10,
-  },
-  skipPasswordButton: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 12,
-    paddingVertical: 14,
   },
 });
 
