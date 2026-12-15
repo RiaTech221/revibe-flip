@@ -4,6 +4,7 @@ import com.revibeflip.dto.BackupAndTaskDtos.MaintenanceBackupDto;
 import com.revibeflip.dto.BackupAndTaskDtos.ScheduledTaskStatusDto;
 import com.revibeflip.entity.Product;
 import com.revibeflip.entity.User;
+import com.revibeflip.repository.OtpChallengeRepository;
 import com.revibeflip.repository.ProductRepository;
 import com.revibeflip.repository.RefreshTokenRepository;
 import com.revibeflip.repository.UserRepository;
@@ -29,6 +30,7 @@ public class MaintenanceCleanupService {
     private static final int DRAFT_RETENTION_DAYS = 30;
 
     private final UserRepository userRepository;
+    private final OtpChallengeRepository otpChallengeRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final ProductRepository productRepository;
     private final ScheduledTaskTrackerService trackerService;
@@ -66,11 +68,14 @@ public class MaintenanceCleanupService {
                 userRepository.saveAll(expiredReset);
             }
 
+            // Défis OTP d'inscription expirés (comptes jamais créés) : purge directe
+            long purgedChallenges = otpChallengeRepository.deleteByOtpExpiresAtBefore(now.minusHours(1));
+
             refreshTokenRepository.deleteByExpiresAtBefore(now);
 
             String summary = String.format(
-                    "%d code(s) OTP d'inscription et %d code(s) OTP de réinitialisation expirés supprimés.",
-                    expiredVerify.size(), expiredReset.size()
+                    "%d code(s) OTP d'inscription et %d code(s) OTP de réinitialisation expirés supprimés, %d défi(s) OTP purgé(s).",
+                    expiredVerify.size(), expiredReset.size(), purgedChallenges
             );
             return trackerService.recordRun(
                     ScheduledTaskTrackerService.TASK_CLEANUP_EXPIRED_OTPS,
