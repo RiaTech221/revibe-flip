@@ -12,6 +12,7 @@ import com.revibeflip.entity.enums.ProductStatus;
 import com.revibeflip.repository.CategoryRepository;
 import com.revibeflip.repository.ProductRepository;
 import com.revibeflip.security.SafeMediaService;
+import com.revibeflip.service.storage.ImageCleanupService;
 import lombok.RequiredArgsConstructor;
 import com.revibeflip.security.PaginationValidator;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,9 @@ public class ProductService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImageCleanupService imageCleanupService;
 
     public Page<ProductDto> searchProducts(
             String query,
@@ -163,12 +167,22 @@ public class ProductService {
             product.setCategory(category);
         }
 
+        List<String> previousImageUrls = null;
         if (request.getImageUrls() != null) {
+            previousImageUrls = product.getImages().stream()
+                    .map(ProductImage::getImageUrl)
+                    .collect(Collectors.toList());
             product.getImages().clear();
             addValidatedImages(product, request.getImageUrls());
         }
 
         Product updated = productRepository.save(product);
+        if (previousImageUrls != null && imageCleanupService != null) {
+            List<String> currentImageUrls = updated.getImages().stream()
+                    .map(ProductImage::getImageUrl)
+                    .collect(Collectors.toList());
+            imageCleanupService.scheduleDeleteRemoved(previousImageUrls, currentImageUrls);
+        }
         return ProductDto.fromEntity(updated);
     }
 
@@ -179,7 +193,13 @@ public class ProductService {
 
         policyService.validateProductDeletion(product, user);
 
+        List<String> imageUrls = product.getImages().stream()
+                .map(ProductImage::getImageUrl)
+                .collect(Collectors.toList());
         productRepository.delete(product);
+        if (imageCleanupService != null) {
+            imageCleanupService.scheduleDeleteAll(imageUrls);
+        }
     }
 
     public List<ProductDto> getSellerProducts(Long sellerId) {

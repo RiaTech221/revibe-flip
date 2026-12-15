@@ -5,6 +5,7 @@ import com.revibeflip.entity.MediaAsset;
 import com.revibeflip.entity.User;
 import com.revibeflip.repository.MediaAssetRepository;
 import com.revibeflip.security.SafeMediaService;
+import com.revibeflip.service.storage.ImageCleanupService;
 import com.revibeflip.service.storage.ImageStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,9 @@ public class MediaAssetService {
 
     private final MediaAssetRepository mediaAssetRepository;
     private final ImageStorageService imageStorageService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImageCleanupService imageCleanupService;
 
     private static final String UPLOAD_DIR = "uploads/media";
     private static final List<String> ALLOWED_IMAGE_TYPES = Arrays.asList("image/jpeg", "image/png", "image/webp");
@@ -121,13 +125,23 @@ public class MediaAssetService {
     @Transactional
     public void adminDeleteMediaAsset(Long id) {
         mediaAssetRepository.findById(id).ifPresent(asset -> {
-            try {
-                Path filePath = Paths.get(UPLOAD_DIR).resolve(asset.getFilename());
-                Files.deleteIfExists(filePath);
-            } catch (Exception e) {
-                log.warn("Impossible de supprimer le fichier physique {} : {}", asset.getFilename(), e.getMessage());
-            }
+            String assetUrl = asset.getUrl();
+            String assetFilename = asset.getFilename();
+            boolean isPdf = PDF_TYPE.equalsIgnoreCase(asset.getFileType());
             mediaAssetRepository.delete(asset);
+
+            if (isPdf) {
+                try {
+                    Path filePath = Paths.get(UPLOAD_DIR).resolve(assetFilename);
+                    Files.deleteIfExists(filePath);
+                } catch (Exception e) {
+                    log.warn("Impossible de supprimer le fichier physique {} : {}", assetFilename, e.getMessage());
+                }
+            } else if (imageCleanupService != null) {
+                imageCleanupService.scheduleDelete(assetUrl);
+            } else {
+                imageStorageService.deleteByUrl(assetUrl);
+            }
         });
     }
 

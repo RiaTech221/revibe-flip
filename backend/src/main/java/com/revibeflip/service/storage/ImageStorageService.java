@@ -22,6 +22,17 @@ public interface ImageStorageService {
      */
     String store(byte[] cleanBytes, String context, String extension, String mimeType) throws IOException;
 
+    /**
+     * Supprime une image précédemment stockée à partir de son URL publique.
+     * Opération best-effort : une erreur de nettoyage ne doit jamais interrompre
+     * une opération métier déjà validée en base de données.
+     *
+     * @param imageUrl URL publique stockée en base ({@code https://res.cloudinary.com/...} ou {@code /api/uploads/...})
+     */
+    default void deleteByUrl(String imageUrl) {
+        // No-op par défaut
+    }
+
     default String normalizeContext(String context) {
         if (context == null || context.isBlank()) {
             return "products";

@@ -4,6 +4,7 @@ import com.revibeflip.dto.*;
 import com.revibeflip.entity.*;
 import com.revibeflip.entity.enums.*;
 import com.revibeflip.repository.*;
+import com.revibeflip.service.storage.ImageCleanupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -48,6 +49,9 @@ public class AdminService {
     private final OrderItemRepository orderItemRepository;
     private final CartItemRepository cartItemRepository;
     private final ChatOfferRepository chatOfferRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImageCleanupService imageCleanupService;
 
     // Cache en mémoire court (30 secondes)
     private static class DashboardCacheEntry {
@@ -800,12 +804,18 @@ public class AdminService {
         }
 
         String title = product.getTitle();
+        List<String> imageUrls = product.getImages().stream()
+                .map(ProductImage::getImageUrl)
+                .collect(Collectors.toList());
         cartItemRepository.deleteByProductId(productId);
         chatOfferRepository.deleteByProductId(productId);
         conversationRepository.clearProduct(productId);
         conversationRepository.deleteConversationProductRefs(productId);
         reportRepository.clearReportedProduct(productId);
         productRepository.delete(product);
+        if (imageCleanupService != null) {
+            imageCleanupService.scheduleDeleteAll(imageUrls);
+        }
 
         logAdminAction(admin,
                 "PRODUCT_DELETE",

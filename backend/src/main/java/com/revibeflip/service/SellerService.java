@@ -4,6 +4,7 @@ import com.revibeflip.dto.*;
 import com.revibeflip.entity.*;
 import com.revibeflip.entity.enums.*;
 import com.revibeflip.repository.*;
+import com.revibeflip.service.storage.ImageCleanupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -56,6 +57,9 @@ public class SellerService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AppTextTemplateService appTextTemplateService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImageCleanupService imageCleanupService;
 
     private static class SellerDashboardCacheEntry {
         final SellerDashboardDto data;
@@ -140,6 +144,7 @@ public class SellerService {
             String trimmed = request.getAddress().trim();
             seller.setAddress(trimmed.isEmpty() ? null : trimmed);
         }
+        String previousPicture = seller.getProfilePicture();
         if (request.getProfilePicture() != null) {
             String trimmed = request.getProfilePicture().trim();
             if (trimmed.isEmpty()) {
@@ -153,6 +158,9 @@ public class SellerService {
         }
 
         userRepository.save(seller);
+        if (imageCleanupService != null) {
+            imageCleanupService.scheduleDeleteReplaced(previousPicture, seller.getProfilePicture());
+        }
         return getSellerProfile(seller);
     }
 
@@ -864,7 +872,11 @@ public class SellerService {
         }
 
         // Mise à jour des photos si fournies
+        List<String> previousImageUrls = null;
         if (request.getImages() != null && !request.getImages().isEmpty()) {
+            previousImageUrls = product.getImages().stream()
+                    .map(ProductImage::getImageUrl)
+                    .collect(Collectors.toList());
             product.getImages().clear();
             for (int i = 0; i < request.getImages().size(); i++) {
                 String url = request.getImages().get(i);
@@ -879,7 +891,14 @@ public class SellerService {
             }
         }
 
-        return ProductDto.fromEntity(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        if (previousImageUrls != null && imageCleanupService != null) {
+            List<String> currentImageUrls = saved.getImages().stream()
+                    .map(ProductImage::getImageUrl)
+                    .collect(Collectors.toList());
+            imageCleanupService.scheduleDeleteRemoved(previousImageUrls, currentImageUrls);
+        }
+        return ProductDto.fromEntity(saved);
     }
 
     @Transactional
@@ -912,6 +931,9 @@ public class SellerService {
             );
         }
 
+        List<String> imageUrls = product.getImages().stream()
+                .map(ProductImage::getImageUrl)
+                .collect(Collectors.toList());
         cartItemRepository.deleteByProductId(productId);
         chatOfferRepository.deleteByProductId(productId);
         conversationRepository.clearProduct(productId);
@@ -919,7 +941,10 @@ public class SellerService {
         reportRepository.clearReportedProduct(productId);
         productImageRepository.deleteByProductId(productId);
         productRepository.delete(product);
-        log.info("Annonce #{} supprimée par son vendeur {}", productId, seller.getPhone());
+        if (imageCleanupService != null) {
+            imageCleanupService.scheduleDeleteAll(imageUrls);
+        }
+        log.info("Annonce {} supprimée par son vendeur {}", productId, seller.getPhone());
     }
 
     // ==========================================
