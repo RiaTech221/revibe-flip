@@ -244,6 +244,11 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
             }}
             javaScriptEnabled
             domStorageEnabled
+            thirdPartyCookiesEnabled
+            sharedCookiesEnabled
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            setSupportMultipleWindows={false}
             scrollEnabled={false}
             style={styles.webView}
           />
