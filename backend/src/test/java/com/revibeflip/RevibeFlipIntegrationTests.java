@@ -9,6 +9,7 @@ import com.revibeflip.entity.enums.PaymentMethod;
 import com.revibeflip.entity.enums.ProductCondition;
 import com.revibeflip.payment.PayTechProperties;
 import com.revibeflip.payment.PaymentGateway;
+import com.revibeflip.repository.OtpChallengeRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.service.*;
 import com.revibeflip.sms.SmsProvider;
@@ -41,6 +42,9 @@ class RevibeFlipIntegrationTests {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private OtpChallengeRepository otpChallengeRepository;
 
     @Autowired
     private ProductService productService;
@@ -84,17 +88,20 @@ class RevibeFlipIntegrationTests {
 
         AuthResponse regResponse = authService.register(registerReq, "127.0.0.1");
         assertNotNull(regResponse);
-        assertFalse(regResponse.getUser().getIsVerified(), "Le compte n'est pas encore vérifié");
+        // Inscription différée : aucun compte ni user dans la réponse avant l'OTP
+        assertNull(regResponse.getUser(), "Aucun utilisateur exposé avant validation OTP");
+        assertTrue(userRepository.findByPhone(registerReq.getPhone()).isEmpty(),
+                "Le compte ne doit pas exister avant validation OTP");
 
-        var registeredUser = userRepository.findByPhone(registerReq.getPhone()).orElseThrow();
-        assertNotNull(registeredUser.getOtpCode(), "Le code OTP doit être généré et haché");
+        var challenge = otpChallengeRepository.findByPhone(registerReq.getPhone()).orElseThrow();
+        assertNotNull(challenge.getOtpCode(), "Le code OTP doit être généré et haché");
 
         ArgumentCaptor<String> smsCaptor = ArgumentCaptor.forClass(String.class);
         verify(smsProvider).sendSms(eq(registerReq.getPhone()), smsCaptor.capture());
         Matcher matcher = Pattern.compile("(\\d{6})").matcher(smsCaptor.getValue());
         assertTrue(matcher.find(), "Le SMS doit contenir un code à 6 chiffres");
         String rawOtp = matcher.group(1);
-        assertNotEquals(rawOtp, registeredUser.getOtpCode(), "L'OTP doit être haché en base");
+        assertNotEquals(rawOtp, challenge.getOtpCode(), "L'OTP doit être haché en base");
 
         // 2. Validation OTP
         VerifyOtpRequest verifyReq = VerifyOtpRequest.builder()
