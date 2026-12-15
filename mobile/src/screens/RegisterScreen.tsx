@@ -633,6 +633,7 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
     paddingVertical: 16,
+    paddingHorizontal: 16,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 12,
@@ -670,6 +671,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'center',
   },
   resendWrap: {
     alignItems: 'center',
