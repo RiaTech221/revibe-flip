@@ -485,7 +485,7 @@ export const RegisterScreen = ({ navigation }: any) => {
                   style={styles.input}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Confirmez le mot de passe"
+                  placeholder="••••••••"
                   placeholderTextColor={colors.textSecondary}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
