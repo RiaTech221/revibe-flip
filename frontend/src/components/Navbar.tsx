@@ -32,7 +32,6 @@ import {
   Package,
   ShieldAlert,
   ChevronDown,
-  Menu,
   X,
   Store,
   MapPin,
@@ -56,7 +55,6 @@ export const Navbar: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
 
   const navAvatarSrc = formatImageUrl(user?.profilePicture);
@@ -183,7 +181,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-2xs">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-6">
           {/* 1. LOGO ÉPURÉ (Retour direct à l'accueil) */}
           <Link to="/" className="flex items-center group shrink-0" title="ReVibe FliP - Accueil">
@@ -223,7 +221,7 @@ export const Navbar: React.FC = () => {
             {isAuthenticated && (sellerEligibility?.alreadySeller || sellerEligibility?.eligible) ? (
               <Link
                 to="/sell"
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95"
+                className="hidden sm:inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95"
                 title="Vendre un article"
               >
                 <PlusCircle className="w-4 h-4 shrink-0" />
@@ -250,7 +248,7 @@ export const Navbar: React.FC = () => {
                     setIsBecomeSellerOpen(true);
                   }
                 }}
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95 cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow transition-all active:scale-95 cursor-pointer"
                 title="Devenir vendeur"
               >
                 <PlusCircle className="w-4 h-4 shrink-0" />
@@ -258,10 +256,10 @@ export const Navbar: React.FC = () => {
               </button>
             )}
 
-            {/* Messages / Discussions */}
+            {/* Messages / Discussions (desktop uniquement : la tab bar mobile y donne accès) */}
             <Link
               to="/messages"
-              className="p-1.5 sm:p-2.5 rounded-full hover:bg-slate-100 text-slate-700 hover:text-purple-700 transition-colors relative"
+              className="hidden sm:block p-1.5 sm:p-2.5 rounded-full hover:bg-slate-100 text-slate-700 hover:text-purple-700 transition-colors relative"
               title="Messagerie & Discussions"
             >
               <MessageSquare className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
@@ -293,8 +291,8 @@ export const Navbar: React.FC = () => {
               </div>
             )}
 
-            {/* 3. Icône Profil Parlante (Ouverture du Menu Compte & Connexion style Amazon / Shein) */}
-            <div className="relative" ref={userMenuRef}>
+            {/* 3. Icône Profil Parlante (desktop : la tab bar mobile mène au profil) */}
+            <div className="relative hidden sm:block" ref={userMenuRef}>
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
@@ -474,48 +472,19 @@ export const Navbar: React.FC = () => {
               )}
             </button>
 
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-1.5 text-slate-600 sm:hidden rounded-lg hover:bg-slate-100"
+            {/* Recherche mobile : icône renvoyant vers le catalogue (comme le Header natif) */}
+            <Link
+              to="/catalog"
+              className="sm:hidden p-2 rounded-full hover:bg-slate-100 text-slate-700 transition-colors"
+              title="Rechercher"
+              aria-label="Rechercher dans le catalogue"
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+              <Search className="w-5 h-5" />
+            </Link>
           </div>
         </div>
       </div>
 
-      {/* Menu & Recherche Mobile */}
-      {isMobileMenuOpen && (
-        <div className="sm:hidden p-4 bg-white border-t border-slate-100 space-y-3 animate-fade-in">
-          <form onSubmit={handleSearch} className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher (Nike, Robe, Wax...)"
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-purple-600"
-            />
-          </form>
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <Link
-              to="/catalog"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold text-center"
-            >
-              🛍️ Tout le catalogue
-            </Link>
-            <Link
-              to={isAuthenticated ? "/sell" : "/login?redirect=/sell"}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="py-2.5 px-3 rounded-xl bg-purple-700 text-white text-xs font-bold text-center"
-            >
-              ✨ + Vendre un article
-            </Link>
-          </div>
-        </div>
-      )}
       {/* Panneau de notifications classées (US-43) */}
       <NotificationsPanel
         isOpen={isNotificationsOpen}
