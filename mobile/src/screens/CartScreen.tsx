@@ -373,6 +373,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 15,
+    paddingHorizontal: 16,
   },
   checkoutButtonDisabled: {
     backgroundColor: colors.border,

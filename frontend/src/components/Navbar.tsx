@@ -485,11 +485,11 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* 4. Bouton Panier (Icône circulaire moderne avec pastille compteur ronde)
-                Mobile : visible uniquement connecté — le natif n'a pas de panier sans auth */}
+                Visible aussi sur mobile : le panier invité est supporté (localStorage) */}
             <button
               type="button"
               onClick={toggleCart}
-              className={`${isAuthenticated ? 'flex' : 'hidden sm:flex'} relative w-10 h-10 rounded-full bg-slate-100/80 hover:bg-purple-50 text-slate-700 hover:text-purple-700 items-center justify-center transition-all cursor-pointer active:scale-95`}
+              className="flex relative w-10 h-10 rounded-full bg-slate-100/80 hover:bg-purple-50 text-slate-700 hover:text-purple-700 items-center justify-center transition-all cursor-pointer active:scale-95"
               title="Mon Panier"
             >
               <ShoppingBag className="w-5 h-5" />

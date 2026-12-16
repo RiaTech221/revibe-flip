@@ -126,6 +126,21 @@ export const RegisterScreen = ({ navigation }: any) => {
       );
       setFullPhoneForOtp(fullPhone);
       resetTurnstile();
+
+      // Contournement OTP automatique (autorisé hors production) :
+      // on passe directement à l'étape mot de passe. Si le serveur
+      // refuse (profil prod), on affiche l'écran de validation OTP.
+      try {
+        const skipped = await authService.skipOtp(fullPhone);
+        if (skipped?.token && skipped?.user) {
+          login(skipped.token, skipped.user, skipped.refreshToken);
+          setSessionToken(skipped.token);
+          setStep('password');
+          return;
+        }
+      } catch {
+        // OTP requis par le serveur : fallback sur l'écran de saisie du code
+      }
       setStep('otp');
     } catch (err: any) {
       resetTurnstile();
