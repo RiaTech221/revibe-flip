@@ -667,14 +667,14 @@ public class DevDataSeeder implements CommandLineRunner {
     }
 
     /**
-     * Attache des images de démonstration (picsum.photos, URLs HTTPS stables)
-     * à un produit fraîchement persisté.
+     * Attache les images de démonstration (assets statiques frontend
+     * {@code /seed-products/}, générées par catégorie) à un produit fraîchement persisté.
      */
     private void attachSeedImages(Product product, DevProductSpec spec) {
         for (int i = 0; i < spec.imageCount; i++) {
             ProductImage img = ProductImage.builder()
                     .product(product)
-                    .imageUrl("https://picsum.photos/seed/revibe-" + spec.imageSeed + "-" + i + "/640/800")
+                    .imageUrl("/seed-products/seed-" + spec.imageSeed + "-" + i + ".jpg")
                     .isPrimary(i == 0)
                     .displayOrder(i)
                     .build();
