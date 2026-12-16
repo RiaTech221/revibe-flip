@@ -578,28 +578,126 @@ public class DevDataSeeder implements CommandLineRunner {
 
     private List<Product> seedFallbackProducts(User seller1, User seller2) {
         Country senegal = countryRepository.findByCode("SN").orElse(null);
-        Category cat = categoryRepository.findAll().stream().findFirst().orElseGet(() -> {
+        Category fallbackCat = categoryRepository.findAll().stream().findFirst().orElseGet(() -> {
             Category c = Category.builder().name("Mode Générale").slug("mode-generale").active(true).build();
             return categoryRepository.save(c);
         });
 
+        List<DevProductSpec> specs = List.of(
+                // Mode traditionnelle & wax
+                new DevProductSpec("Boubou bazin riche brodé main", "traditionnel-wax", 45000, 60000, "Atelier Ndaw", "L", "Or & bleu", ProductCondition.VERY_GOOD, "Dakar", null, "Tour de poitrine 110cm, longueur 140cm", "bazin-brobe", 3),
+                new DevProductSpec("Ensemble wax 2 pièces assorti", "traditionnel-wax", 28000, null, "Queen Size", "M", "Rouge & jaune", ProductCondition.GOOD, "Dakar", "Légère décoloration sous les bras", null, "wax-ensemble", 2),
+                new DevProductSpec("Pagne wax authentique 6 yards", "traditionnel-wax", 15000, 18000, null, null, "Motifs géométriques", ProductCondition.GOOD, "Thiès", null, null, "pagne-wax", 2),
+                new DevProductSpec("Costume bazin damas homme", "traditionnel-wax", 38000, null, "Atelier Ndaw", "XL", "Bleu marine", ProductCondition.VERY_GOOD, "Dakar", null, "Tour de poitrine 120cm", "bazin-homme", 2),
+                new DevProductSpec("Boubou enfant brodé festival", "enfants", 9500, null, null, "8 ans", "Orange & blanc", ProductCondition.GOOD, "Mbour", "Petite tache en bas", null, "boubou-enfant", 1),
+                // Femmes
+                new DevProductSpec("Robe wax midi fluide", "femmes", 12500, 15000, null, "S", "Imprimé floral", ProductCondition.VERY_GOOD, "Dakar", null, "Longueur 110cm", "robe-wax", 3),
+                new DevProductSpec("Ensemble 2 pièces dentelle", "femmes", 18000, null, "Maison Chérie", "M", "Noir", ProductCondition.GOOD, "Dakar", "Petit accroc invisible", null, "ensemble-dentelle", 2),
+                new DevProductSpec("Jupe plissée taille haute", "femmes", 9500, null, null, "38", "Camel", ProductCondition.SATISFACTORY, "Rufisque", "Usure légère en bas", null, "jupe-plissee", 2),
+                new DevProductSpec("Blouse brodée pièce unique", "femmes", 11000, null, "Atelier Ndaw", "S", "Blanc & or", ProductCondition.VERY_GOOD, "Saint-Louis", null, null, "blouse-brodee", 2),
+                new DevProductSpec("Robe de soirée paillettes dorées", "robes", 25000, 32000, "Glow", "S", "Doré", ProductCondition.GOOD, "Dakar", null, "Longueur 130cm, buste 88cm", "robe-soiree", 3),
+                new DevProductSpec("Robe cocktail bustier noir", "robes", 21000, null, "Elegance", "M", "Noir", ProductCondition.VERY_GOOD, "Dakar", null, null, "robe-cocktail", 2),
+                new DevProductSpec("Robe longue wax extensible", "femmes", 14000, null, null, "L", "Vert émeraude", ProductCondition.GOOD, "Kaolack", null, null, "robe-longue", 2),
+                new DevProductSpec("Complet jupe + chemise soie", "femmes", 16500, null, "Silk House", "M", "Ivoire", ProductCondition.NEW_WITH_TAG, "Dakar", null, null, "complet-soie", 2),
+                // Hommes
+                new DevProductSpec("Chemise lin homme coupe droite", "hommes", 8500, null, null, "L", "Blanc cassé", ProductCondition.GOOD, "Dakar", null, "Tour de poitrine 104cm", "chemise-lin", 2),
+                new DevProductSpec("Pantalon chino slim", "hommes", 7500, 9000, "Dockers", "32", "Beige", ProductCondition.GOOD, "Dakar", null, null, "pantalon-chino", 2),
+                new DevProductSpec("Polo oversize coton bio", "hommes", 6500, null, "Stanley", "XL", "Marine", ProductCondition.VERY_GOOD, "Thiès", null, null, "polo-oversize", 1),
+                new DevProductSpec("Costume 2 pièces slim-fit", "hommes", 32000, 40000, "Suit Supply", "46", "Gris anthracite", ProductCondition.VERY_GOOD, "Dakar", null, null, "costume-slim", 3),
+                new DevProductSpec("Veste en jean oversize", "jeans", 12000, null, "Levi's", "L", "Bleu délavé", ProductCondition.GOOD, "Dakar", "Usure aux coudes", null, "veste-denim", 2),
+                // Chaussures
+                new DevProductSpec("Baskets Nike Air Max 90", "chaussures", 42000, 52000, "Nike", "42", "Blanc & rouge", ProductCondition.VERY_GOOD, "Dakar", null, null, "baskets-airmax", 3),
+                new DevProductSpec("Sandales cuir véritable", "chaussures", 14000, null, null, "40", "Marron", ProductCondition.GOOD, "Dakar", "Semelle légèrement usée", null, "sandales-cuir", 2),
+                new DevProductSpec("Escarpins talons aiguille", "chaussures", 16500, null, "Belle Mode", "37", "Noir", ProductCondition.GOOD, "Dakar", null, null, "escarpins", 2),
+                new DevProductSpec("Baskets running Asics", "chaussures", 23500, null, "Asics", "41", "Gris & bleu", ProductCondition.VERY_GOOD, "Mbour", null, null, "baskets-running", 2),
+                // Accessoires & maroquinerie
+                new DevProductSpec("Sac à main cuir véritable cognac", "accessoires", 22000, 28000, null, null, "Cognac", ProductCondition.GOOD, "Dakar", "Petites traces d'usage", null, "sac-cuir", 3),
+                new DevProductSpec("Montre Casio vintage rétro", "accessoires", 19500, null, "Casio", null, "Noir & or", ProductCondition.VERY_GOOD, "Dakar", null, "Boîtier 38mm", "montre-casio", 2),
+                new DevProductSpec("Ceinture cuir tressé", "accessoires", 5500, null, null, "90cm", "Marron", ProductCondition.GOOD, "Thiès", null, null, "ceinture-cuir", 1),
+                new DevProductSpec("Sac seau en paille tressée", "accessoires", 13000, null, null, null, "Naturel", ProductCondition.VERY_GOOD, "Saint-Louis", null, null, "sac-paille", 2),
+                new DevProductSpec("Foulard en soie imprimé wax", "accessoires", 7500, null, "Atelier Ndaw", null, "Multicolore", ProductCondition.GOOD, "Dakar", null, "90x90cm", "foulard-soie", 2),
+                // Enfants
+                new DevProductSpec("Lot 3 bodys bébé 0-12 mois", "enfants", 7000, null, null, "6 mois", "Blanc & rose", ProductCondition.GOOD, "Dakar", null, null, "bodys-bebe", 2),
+                new DevProductSpec("Robe fillette à volants", "enfants", 6500, null, null, "4 ans", "Fleurs pastel", ProductCondition.VERY_GOOD, "Kaolack", null, null, "robe-fillette", 2),
+                // Jeans & denim
+                new DevProductSpec("Jean Levi's 501 délavé authentique", "jeans", 17000, 22000, "Levi's", "W32", "Bleu brut", ProductCondition.GOOD, "Dakar", "Délavé naturel", null, "jean-501", 3),
+                // Sportswear
+                new DevProductSpec("Legging yoga haute taille", "sportswear", 8000, null, null, "XL", "Noir", ProductCondition.VERY_GOOD, "Dakar", null, null, "legging-yoga", 2),
+                new DevProductSpec("Maillot de bain une pièce", "sportswear", 9500, null, null, "M", "Bleu océan", ProductCondition.GOOD, "Mbour", null, null, "maillot-bain", 2),
+                // Beauté & bien-être
+                new DevProductSpec("Parfum Oud Royal 100ml", "beaute-soins", 35000, 45000, null, null, "Oud & ambre", ProductCondition.NEW_WITH_TAG, "Dakar", null, null, "parfum-oud", 2),
+                new DevProductSpec("Huile de karité pure 500ml", "beaute-soins", 4500, null, null, null, "Naturel", ProductCondition.NEW_WITH_TAG, "Kaolack", null, null, "karite", 1),
+                // Bijoux & montres
+                new DevProductSpec("Collier plaqué or 18k", "bijoux", 15500, null, null, "45cm", "Or", ProductCondition.GOOD, "Dakar", null, null, "collier-or", 2),
+                new DevProductSpec("Montre connectée bracelet silicone", "bijoux", 28000, 35000, "FitPro", null, "Noir", ProductCondition.VERY_GOOD, "Dakar", null, "Boîtier 44mm", "montre-connectee", 2)
+        );
+
         List<Product> list = new ArrayList<>();
-        for (int i = 1; i <= 15; i++) {
+        LocalDateTime now = LocalDateTime.now();
+        for (int i = 0; i < specs.size(); i++) {
+            DevProductSpec s = specs.get(i);
+            Category cat = categoryRepository.findBySlug(s.categorySlug).orElse(fallbackCat);
+            User seller = (i % 2 == 0) ? seller2 : seller1;
+
             Product p = Product.builder()
-                    .title("Article de mode sénégalaise N°" + i)
-                    .description("Superbe pièce sélectionnée avec soin pour la communauté ReVibe FliP.")
-                    .price(BigDecimal.valueOf(10000 + (i * 2500)))
-                    .originalPrice(BigDecimal.valueOf(15000 + (i * 3000)))
-                    .seller(i % 2 == 0 ? seller1 : seller2)
+                    .title(s.title)
+                    .description("Article vérifié et contrôlé par la communauté ReVibe FliP. " + s.title + " en excellent état, idéal pour une seconde main responsable.")
+                    .price(BigDecimal.valueOf(s.price))
+                    .originalPrice(s.originalPrice != null ? BigDecimal.valueOf(s.originalPrice) : null)
+                    .brand(s.brand)
+                    .size(s.size)
+                    .color(s.color)
+                    .defects(s.defects)
+                    .measurements(s.measurements)
+                    .seller(seller)
                     .category(cat)
                     .country(senegal)
-                    .condition(ProductCondition.VERY_GOOD)
+                    .condition(s.condition)
                     .status(ProductStatus.ACTIVE)
-                    .locationCity("Dakar")
+                    .locationCity(s.city)
+                    .viewCount(20 + (i * 37) % 400)
+                    .createdAt(now.minusDays(1 + (i * 3) % 25))
                     .build();
-            list.add(productRepository.save(p));
+
+            Product saved = productRepository.save(p);
+            attachSeedImages(saved, s);
+            list.add(saved);
         }
         return list;
+    }
+
+    /**
+     * Attache des images de démonstration (picsum.photos, URLs HTTPS stables)
+     * à un produit fraîchement persisté.
+     */
+    private void attachSeedImages(Product product, DevProductSpec spec) {
+        for (int i = 0; i < spec.imageCount; i++) {
+            ProductImage img = ProductImage.builder()
+                    .product(product)
+                    .imageUrl("https://picsum.photos/seed/revibe-" + spec.imageSeed + "-" + i + "/640/800")
+                    .isPrimary(i == 0)
+                    .displayOrder(i)
+                    .build();
+            product.getImages().add(img);
+        }
+        productRepository.save(product);
+    }
+
+    private record DevProductSpec(
+            String title,
+            String categorySlug,
+            int price,
+            Integer originalPrice,
+            String brand,
+            String size,
+            String color,
+            ProductCondition condition,
+            String city,
+            String defects,
+            String measurements,
+            String imageSeed,
+            int imageCount
+    ) {
     }
 
     private static class DevOrderSpec {
