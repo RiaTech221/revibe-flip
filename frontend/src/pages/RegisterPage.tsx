@@ -14,7 +14,15 @@ import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { extractPlatformErrorMessage, featureBlocked } from '../utils/platformStatus';
 import { authApi } from '../services/authService';
 import { ArrowLeft } from 'lucide-react';
-import { AuthSplitHero, AuthRegisterForm, AuthOtpForm, AuthSetPasswordForm } from '../components/auth';
+import {
+  AuthSplitHero,
+  AuthRegisterForm,
+  AuthOtpForm,
+  AuthSetPasswordForm,
+  MobileRegisterPhoneStep,
+  MobileRegisterOtpStep,
+  MobileRegisterPasswordStep,
+} from '../components/auth';
 
 /**
  * Page d'inscription et de vérification OTP ReVibe FliP.
@@ -94,8 +102,88 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
+  // Retour contextuel identique au natif : OTP -> téléphone, mot de passe -> OTP, sinon accueil
+  const handleMobileBack = () => {
+    if (step === 'OTP') setStep('REGISTER');
+    else if (step === 'PASSWORD') setStep('OTP');
+    else navigate('/');
+  };
+
+  const mobileStepIndex = step === 'REGISTER' ? 1 : step === 'OTP' ? 2 : 3;
+  const mobileHeaderTitle =
+    step === 'REGISTER'
+      ? 'Créer un compte'
+      : step === 'OTP'
+      ? 'Vérification OTP'
+      : 'Créer un mot de passe';
+
   return (
-    <div className="min-h-screen bg-white flex flex-col md:flex-row relative">
+    <>
+      {/* ============ MOBILE : réplique du RegisterScreen natif ============ */}
+      <div className="sm:hidden min-h-screen bg-slate-50 flex flex-col">
+        <div className="flex items-center gap-3 px-4 pt-4">
+          <button
+            type="button"
+            onClick={handleMobileBack}
+            className="inline-flex items-center justify-center w-8 h-8 text-slate-900"
+            aria-label="Retour"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <span className="text-lg font-extrabold text-slate-900">{mobileHeaderTitle}</span>
+        </div>
+
+        <div className="flex-1 px-6 pb-10 pt-2">
+          {/* Indicateur d'étapes */}
+          <div className="flex items-center gap-1.5 mb-4">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className={`h-1.5 rounded ${n === mobileStepIndex ? 'w-7 bg-purple-700' : 'w-[18px] bg-slate-200'}`}
+              />
+            ))}
+            <span className="text-xs font-bold text-slate-600 ml-1.5">
+              Étape {mobileStepIndex} / 3
+            </span>
+          </div>
+
+          {step === 'REGISTER' && (
+            <MobileRegisterPhoneStep
+              loading={loading}
+              error={error}
+              disabled={registrationDisabled}
+              disabledMessage="Les inscriptions sont temporairement indisponibles. Veuillez réessayer plus tard."
+              onSubmit={handleRegisterSubmit}
+              onSwitchToLogin={() => navigate('/login')}
+            />
+          )}
+          {step === 'OTP' && (
+            <MobileRegisterOtpStep
+              phone={phoneForOtp}
+              loading={loading}
+              error={error}
+              onSubmit={handleVerifyOtpSubmit}
+              onBack={() => setStep('REGISTER')}
+              onSkip={handleSkipOtp}
+            />
+          )}
+          {step === 'PASSWORD' && (
+            <MobileRegisterPasswordStep
+              phone={phoneForOtp}
+              loading={loading}
+              error={error}
+              onSubmit={handleSetPasswordSubmit}
+            />
+          )}
+
+          <div className="text-center text-[11px] text-slate-400 mt-8">
+            En créant un compte, vous acceptez nos Conditions Générales et notre Politique de Confidentialité.
+          </div>
+        </div>
+      </div>
+
+      {/* ============ DESKTOP : layout split hero + formulaire ============ */}
+      <div className="hidden sm:flex min-h-screen bg-white flex-col md:flex-row relative">
       {/* 1. PANNEAU LATÉRAL GAUCHE */}
       <AuthSplitHero
         heading={
@@ -167,6 +255,7 @@ export const RegisterPage: React.FC = () => {
           En créant un compte, vous acceptez nos Conditions Générales et notre Politique de Confidentialité.
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
