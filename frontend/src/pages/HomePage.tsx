@@ -10,20 +10,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, Sparkles } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { productApi, categoryApi } from '../services/api';
 import { Product, Category } from '../types';
 import { HomeHeroCarousel, HeroSlide } from '../components/home/HomeHeroCarousel';
 import { HomeCategoryScroll, VisualCategory } from '../components/home/HomeCategoryScroll';
 import { HomeShowcaseSection, ShowcaseTab } from '../components/home/HomeShowcaseSection';
-import { HomeLoginPrompt } from '../components/home/HomeLoginPrompt';
 import { formatImageUrl } from '../utils/imageUrl';
 import { buildCatalogSearchUrl } from '../utils/catalogSearchHelpers';
 
 export const HomePage: React.FC = () => {
-  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [showLoginPrompt, setShowLoginPrompt] = useState(true);
   const [heroSearch, setHeroSearch] = useState('');
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -323,10 +319,6 @@ export const HomePage: React.FC = () => {
         onRetry={fetchData}
       />
 
-      <HomeLoginPrompt
-        show={!isAuthenticated && showLoginPrompt}
-        onClose={() => setShowLoginPrompt(false)}
-      />
     </div>
   );
 };
