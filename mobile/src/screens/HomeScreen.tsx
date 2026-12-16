@@ -24,6 +24,7 @@ import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { ProductCard } from '../components/common/ProductCard';
 import { EscrowBadge } from '../components/common/EscrowBadge';
+import { AnnouncementBanner } from '../components/common/AnnouncementBanner';
 import { Sparkles } from 'lucide-react-native';
 import { productService } from '../services';
 import { getCategoryIcon } from '../utils/categoryIcons';
@@ -66,6 +67,8 @@ export const HomeScreen = ({ navigation }: any) => {
         showSearch
         onSearchPress={() => navigation.navigate('Catalogue')}
       />
+
+      <AnnouncementBanner navigation={navigation} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
