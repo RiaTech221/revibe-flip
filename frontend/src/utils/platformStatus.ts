@@ -17,6 +17,8 @@ export interface PlatformStatus {
   messagingEnabled: boolean;
   messageRetentionEnabled: boolean;
   messageRetentionDays: number;
+  contactMaskingBotEnabled: boolean;
+  sellerPhoneUnlockFee: number;
 }
 
 export const DEFAULT_PLATFORM_STATUS: PlatformStatus = {
@@ -28,6 +30,8 @@ export const DEFAULT_PLATFORM_STATUS: PlatformStatus = {
   messagingEnabled: true,
   messageRetentionEnabled: false,
   messageRetentionDays: 90,
+  contactMaskingBotEnabled: true,
+  sellerPhoneUnlockFee: 500,
 };
 
 export const DEFAULT_MAINTENANCE_MESSAGE =
@@ -55,6 +59,13 @@ export function parsePlatformStatus(raw: unknown): PlatformStatus {
       obj.messageRetentionDays >= 7
         ? Math.floor(obj.messageRetentionDays)
         : 90,
+    contactMaskingBotEnabled: obj.contactMaskingBotEnabled !== false,
+    sellerPhoneUnlockFee:
+      typeof obj.sellerPhoneUnlockFee === 'number' &&
+      Number.isFinite(obj.sellerPhoneUnlockFee) &&
+      obj.sellerPhoneUnlockFee > 0
+        ? obj.sellerPhoneUnlockFee
+        : 500,
   };
 }
 

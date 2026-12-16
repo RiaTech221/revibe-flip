@@ -47,6 +47,7 @@ class TurnstileSecurityTest {
         FilterChain chain = mock(FilterChain.class);
 
         MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/auth/login");
+        req.addHeader("Origin", "https://revibeflip.tech");
         req.addHeader("X-Turnstile-Token", "invalid-token");
         MockHttpServletResponse res = new MockHttpServletResponse();
 
@@ -71,6 +72,7 @@ class TurnstileSecurityTest {
 
         for (String path : new String[]{"/api/auth/register", "/api/auth/forgot-password", "/api/contact"}) {
             MockHttpServletRequest req = new MockHttpServletRequest("POST", path);
+            req.addHeader("Origin", "https://revibeflip.tech");
             MockHttpServletResponse res = new MockHttpServletResponse();
 
             filter.doFilter(req, res, chain);
@@ -93,6 +95,7 @@ class TurnstileSecurityTest {
         FilterChain chain = mock(FilterChain.class);
 
         MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/auth/login");
+        req.addHeader("Origin", "https://revibeflip.tech");
         req.addHeader("X-Turnstile-Token", "valid-cf-token");
         MockHttpServletResponse res = new MockHttpServletResponse();
 
@@ -113,6 +116,26 @@ class TurnstileSecurityTest {
         FilterChain chain = mock(FilterChain.class);
 
         MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/products");
+        MockHttpServletResponse res = new MockHttpServletResponse();
+
+        filter.doFilter(req, res, chain);
+
+        verify(turnstileService, never()).verifyToken(any(), any());
+        verify(chain, times(1)).doFilter(req, res);
+    }
+
+    @Test
+    @DisplayName("TurnstileFilter exempte les clients mobiles natifs (POST sans en-tête Origin)")
+    void filterBypassesNativeMobileClientsWithoutOrigin() throws Exception {
+        TurnstileService turnstileService = mock(TurnstileService.class);
+        RateLimitFilter rateLimitFilter = mock(RateLimitFilter.class);
+        when(turnstileService.isEnabled()).thenReturn(true);
+
+        TurnstileFilter filter = new TurnstileFilter(turnstileService, rateLimitFilter);
+        FilterChain chain = mock(FilterChain.class);
+
+        // React Native / Expo n'envoie pas d'Origin sur ses requêtes POST
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/auth/register");
         MockHttpServletResponse res = new MockHttpServletResponse();
 
         filter.doFilter(req, res, chain);

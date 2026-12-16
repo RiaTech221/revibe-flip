@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, History, ShieldCheck } from 'lucide-react';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
 
@@ -22,14 +23,14 @@ export const AuditConversationModal: React.FC<AuditConversationModalProps> = ({
   onClose,
 }) => {
   useModalDismiss(modal.isOpen, onClose);
-  if (!modal.isOpen) return null;
+  if (!modal.isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -112,6 +113,7 @@ export const AuditConversationModal: React.FC<AuditConversationModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

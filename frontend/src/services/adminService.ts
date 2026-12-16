@@ -256,6 +256,16 @@ export const adminApi = {
   // Journaux filtrables et Alertes Mainteneur
   getErrorLogs: (params?: { level?: string; category?: string; query?: string; from?: string; to?: string }) =>
     api.get<{ success: boolean; data: SystemErrorItem[] }>('/admin/maintenance/logs', { params }),
+  getContactBotOverview: (params?: { type?: string; query?: string }) =>
+    api.get<{ success: boolean; data: import('../types').ContactBotOverview }>(
+      '/admin/maintenance/contact-bot',
+      { params }
+    ),
+  toggleContactBot: (enabled: boolean) =>
+    api.put<{ success: boolean; data: import('../types').ContactBotOverview; message?: string }>(
+      '/admin/maintenance/contact-bot/toggle',
+      { enabled }
+    ),
   getMaintainerAlerts: () =>
     api.get<{ success: boolean; data: MaintainerAlertEvent[] }>('/admin/maintenance/alerts'),
   getMaintainerAlertConfig: () =>

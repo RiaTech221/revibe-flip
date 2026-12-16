@@ -176,6 +176,15 @@ public class PlatformSetting {
 
     private Long lastMessagePurgeCount;
 
+    // --- Déblocage payant du téléphone vendeur & bot de masquage en messagerie ---
+    @Column(nullable = false, precision = 12, scale = 2, columnDefinition = "decimal(12,2) default 500.00")
+    @Builder.Default
+    private BigDecimal sellerPhoneUnlockFee = BigDecimal.valueOf(500.00);
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    @Builder.Default
+    private Boolean contactMaskingBotEnabled = true;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "updated_by_id")
     private User updatedBy;

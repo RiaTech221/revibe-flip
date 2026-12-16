@@ -187,7 +187,7 @@ export const Modal: React.FC<ModalProps> = ({
             onClose();
           }
         }}
-        className="absolute inset-0 bg-black/55 backdrop-blur-2xs motion-safe:animate-fadeIn motion-reduce:animate-none motion-reduce:transition-none"
+        className="absolute inset-0 bg-black/55 backdrop-blur-sm motion-safe:animate-fadeIn motion-reduce:animate-none motion-reduce:transition-none"
       />
 
       <div
