@@ -52,6 +52,7 @@ export const RegisterScreen = ({ navigation }: any) => {
   const { login } = useAuth();
   const { status: platformStatus } = usePlatformStatus();
   const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
+  const otpRequired = platformStatus.registrationOtpEnabled !== false;
   const [phoneDisplay, setPhoneDisplay] = useState('');
   const [step, setStep] = useState<RegisterStep>('phone');
   const [fullPhoneForOtp, setFullPhoneForOtp] = useState('');
@@ -107,6 +108,13 @@ export const RegisterScreen = ({ navigation }: any) => {
     }
 
     const fullPhone = `+221${digits}`;
+    if (!otpRequired) {
+      const validationError = validateNewPassword(password, confirmPassword);
+      if (validationError) {
+        showError('Mot de passe invalide', validationError);
+        return;
+      }
+    }
     if (!canSubmitWithTurnstile(isTurnstileEnabled, turnstileToken)) {
       showError(
         'Vérification requise',
@@ -117,15 +125,21 @@ export const RegisterScreen = ({ navigation }: any) => {
 
     setLoading(true);
     try {
-      await authService.register(
+      const res = await authService.register(
         {
           phone: fullPhone,
           countryCode: 'SN',
+          ...(otpRequired ? {} : { password }),
         },
         turnstileToken || undefined
       );
-      setFullPhoneForOtp(fullPhone);
       resetTurnstile();
+      if (res?.token && res?.user) {
+        login(res.token, res.user, res.refreshToken);
+        navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+        return;
+      }
+      setFullPhoneForOtp(fullPhone);
 
       // Contournement OTP automatique (autorisé hors production) :
       // on passe directement à l'étape mot de passe. Si le serveur
@@ -301,14 +315,16 @@ export const RegisterScreen = ({ navigation }: any) => {
           keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
         >
-        <View style={styles.stepIndicatorRow}>
-          <View style={[styles.stepDot, step === 'phone' && styles.stepDotActive]} />
-          <View style={[styles.stepDot, step === 'otp' && styles.stepDotActive]} />
-          <View style={[styles.stepDot, step === 'password' && styles.stepDotActive]} />
-          <Text style={styles.stepLabel}>
-            Étape {step === 'phone' ? '1' : step === 'otp' ? '2' : '3'} / 3
-          </Text>
-        </View>
+        {otpRequired && (
+          <View style={styles.stepIndicatorRow}>
+            <View style={[styles.stepDot, step === 'phone' && styles.stepDotActive]} />
+            <View style={[styles.stepDot, step === 'otp' && styles.stepDotActive]} />
+            <View style={[styles.stepDot, step === 'password' && styles.stepDotActive]} />
+            <Text style={styles.stepLabel}>
+              Étape {step === 'phone' ? '1' : step === 'otp' ? '2' : '3'} / 3
+            </Text>
+          </View>
+        )}
         {errorMessage ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{errorMessage}</Text>
@@ -324,7 +340,9 @@ export const RegisterScreen = ({ navigation }: any) => {
             <View style={styles.header}>
               <Text style={styles.title}>Rejoignez la communauté</Text>
               <Text style={styles.subtitle}>
-                Entrez votre numéro sénégalais pour recevoir votre code de vérification par SMS.
+                {otpRequired
+                  ? 'Entrez votre numéro sénégalais pour recevoir votre code de vérification par SMS.'
+                  : 'Entrez votre numéro sénégalais et créez votre mot de passe pour accéder directement à ReVibe FliP.'}
               </Text>
             </View>
 
@@ -346,6 +364,68 @@ export const RegisterScreen = ({ navigation }: any) => {
                 />
               </View>
             </View>
+
+            {!otpRequired && (
+              <>
+                <View style={styles.formGroup}>
+                  <Text style={styles.label}>Mot de passe *</Text>
+                  <View style={styles.inputWrap}>
+                    <Lock size={18} color={colors.textSecondary} style={styles.passwordIcon} />
+                    <TextInput
+                      style={styles.input}
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder="Min. 8 car. (A-Z, a-z, 0-9)"
+                      placeholderTextColor={colors.textSecondary}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      spellCheck={false}
+                      autoComplete="off"
+                      textContentType="none"
+                      importantForAutofill="no"
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowPassword((v) => !v)}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                      }
+                      hitSlop={10}
+                    >
+                      {showPassword ? (
+                        <EyeOff size={20} color={colors.textSecondary} />
+                      ) : (
+                        <Eye size={20} color={colors.textSecondary} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.formGroup}>
+                  <Text style={styles.label}>Confirmer le mot de passe *</Text>
+                  <View style={styles.inputWrap}>
+                    <Lock size={18} color={colors.textSecondary} style={styles.passwordIcon} />
+                    <TextInput
+                      style={styles.input}
+                      value={confirmPassword}
+                      onChangeText={setConfirmPassword}
+                      placeholder="••••••••"
+                      placeholderTextColor={colors.textSecondary}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      spellCheck={false}
+                      autoComplete="off"
+                      textContentType="none"
+                      importantForAutofill="no"
+                      returnKeyType="done"
+                      onSubmitEditing={handleRegister}
+                    />
+                  </View>
+                </View>
+              </>
+            )}
 
             <TurnstileWidget
               onToken={setTurnstileToken}
@@ -371,7 +451,9 @@ export const RegisterScreen = ({ navigation }: any) => {
               {loading ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <Text style={styles.buttonText}>Continuer</Text>
+                <Text style={styles.buttonText}>
+                  {otpRequired ? 'Continuer' : 'Créer mon compte'}
+                </Text>
               )}
             </TouchableOpacity>
 

@@ -83,3 +83,11 @@ test('parsePlatformStatus (mobile) : parse contactMaskingBotEnabled et sellerPho
   assert.equal(fallback.contactMaskingBotEnabled, true);
   assert.equal(fallback.sellerPhoneUnlockFee, 500);
 });
+
+test('parsePlatformStatus (mobile) : parse registrationOtpEnabled avec fallback true', () => {
+  const disabled = parsePlatformStatus({ registrationOtpEnabled: false });
+  assert.equal(disabled.registrationOtpEnabled, false);
+
+  const fallback = parsePlatformStatus({});
+  assert.equal(fallback.registrationOtpEnabled, true);
+});

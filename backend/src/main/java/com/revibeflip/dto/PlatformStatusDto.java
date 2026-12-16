@@ -18,6 +18,7 @@ public class PlatformStatusDto {
     private boolean maintenanceMode;
     private String maintenanceMessage;
     private boolean registrationEnabled;
+    private boolean registrationOtpEnabled;
     private boolean paymentEnabled;
     private boolean listingPublicationEnabled;
     private boolean messagingEnabled;
@@ -31,6 +32,7 @@ public class PlatformStatusDto {
                 .maintenanceMode(false)
                 .maintenanceMessage(null)
                 .registrationEnabled(true)
+                .registrationOtpEnabled(true)
                 .paymentEnabled(true)
                 .listingPublicationEnabled(true)
                 .messagingEnabled(true)
@@ -49,6 +51,7 @@ public class PlatformStatusDto {
                 .maintenanceMode(Boolean.TRUE.equals(setting.getMaintenanceMode()))
                 .maintenanceMessage(setting.getMaintenanceMessage())
                 .registrationEnabled(!Boolean.FALSE.equals(setting.getRegistrationEnabled()))
+                .registrationOtpEnabled(!Boolean.FALSE.equals(setting.getRegistrationOtpEnabled()))
                 .paymentEnabled(!Boolean.FALSE.equals(setting.getPaymentEnabled()))
                 .listingPublicationEnabled(!Boolean.FALSE.equals(setting.getListingPublicationEnabled()))
                 .messagingEnabled(!Boolean.FALSE.equals(setting.getMessagingEnabled()))

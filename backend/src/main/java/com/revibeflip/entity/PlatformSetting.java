@@ -151,6 +151,10 @@ public class PlatformSetting {
     @Builder.Default
     private Boolean registrationEnabled = true;
 
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    @Builder.Default
+    private Boolean registrationOtpEnabled = true;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean paymentEnabled = true;

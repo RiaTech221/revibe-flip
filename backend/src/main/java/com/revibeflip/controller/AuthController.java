@@ -45,12 +45,21 @@ public class AuthController {
     private boolean cookieSecure;
 
     @PostMapping("/register")
-    @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Génère un compte et un code OTP envoyé par SMS")
+    @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Génère un compte et un code OTP envoyé par SMS (ou connecte directement si l'OTP d'inscription est désactivé).")
     public ResponseEntity<ApiResponse<AuthResponse>> register(
             @Valid @RequestBody RegisterRequest request,
-            HttpServletRequest httpRequest) {
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         AuthResponse response = authService.register(request, extractClientIp(httpRequest));
-        return ResponseEntity.ok(ApiResponse.ok(response, "Compte créé avec succès. Veuillez saisir le code OTP envoyé par SMS."));
+        boolean directEntry = response.getToken() != null && !response.getToken().isBlank();
+        if (directEntry) {
+            attachRefreshCookie(httpRequest, httpResponse, response.getRefreshToken());
+            stripRefreshTokenForWeb(httpRequest, response);
+        }
+        String message = directEntry
+                ? "Compte créé avec succès !"
+                : "Compte créé avec succès. Veuillez saisir le code OTP envoyé par SMS.";
+        return ResponseEntity.ok(ApiResponse.ok(response, message));
     }
 
     @PostMapping("/verify-otp")
