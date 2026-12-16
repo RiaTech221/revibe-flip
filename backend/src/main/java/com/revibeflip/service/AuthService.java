@@ -88,7 +88,7 @@ public class AuthService {
             }
         }
 
-        otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         String countryCode = request.getCountryCode() != null && !request.getCountryCode().isBlank()
                 ? request.getCountryCode().toUpperCase()
@@ -309,6 +309,17 @@ public class AuthService {
         challenge.setOtpAttempts(0);
     }
 
+    /**
+     * Le quota « envoi SMS » (cooldown 60s + quota horaire) ne s'applique que
+     * si un SMS part réellement : en dev sans fournisseur configuré, aucun
+     * coût SMS n'est engagé et le contournement OTP rend le quota inutile.
+     */
+    private void checkSmsSendRateLimit(String phone, String clientIp) {
+        if (smsProvider.isConfigured()) {
+            otpRateLimiter.checkAndRecordSend(phone, clientIp);
+        }
+    }
+
     private AuthResponse verifyLegacyUserOtp(String cleanPhone, VerifyOtpRequest request) {
         User user = userRepository.findByPhone(cleanPhone)
                 .orElseThrow(() -> new IllegalArgumentException("Code OTP invalide ou expiré."));
@@ -429,7 +440,7 @@ public class AuthService {
     @Transactional
     public void resendOtp(String phone, String clientIp) {
         String cleanPhone = cleanPhoneNumber(phone);
-        otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         // Défi OTP d'inscription en attente : régénérer le code.
         var pendingChallenge = otpChallengeRepository.findByPhone(cleanPhone);
@@ -481,7 +492,7 @@ public class AuthService {
     @Transactional
     public void forgotPassword(String phone, String clientIp) {
         String cleanPhone = cleanPhoneNumber(phone);
-        otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         findUserByPhoneFlexible(phone).ifPresent(user -> {
             if (Boolean.TRUE.equals(user.getIsSuspended())) {

@@ -10,6 +10,7 @@ import com.revibeflip.repository.RateLimitEntryRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.security.JwtUtil;
 import com.revibeflip.sms.SmsProvider;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -69,6 +71,12 @@ class OtpAuthFlowTest {
 
     @MockitoBean
     private PaymentGateway paymentGateway;
+
+    @BeforeEach
+    void smsConfigured() {
+        // Le quota « envoi SMS » n'est actif que si un fournisseur est configuré.
+        when(smsProvider.isConfigured()).thenReturn(true);
+    }
 
     @Test
     @DisplayName("US-01 & US-02 : Inscription par numéro seul -> défi OTP, OTP valide -> jeton finalisation, mot de passe -> User ACTIVE")
