@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { adminCmsApi } from '../../services/api';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
@@ -1296,8 +1297,8 @@ export const AdminContentManager: React.FC = () => {
       )}
 
       {/* MODAL TRAITEMENT MESSAGE */}
-      {selectedMessage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      {selectedMessage && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-4">
             <h3 className="font-black text-base text-gray-900">
               Traiter le message de {selectedMessage.fullName}
@@ -1346,12 +1347,13 @@ export const AdminContentManager: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL CRÉATION / ÉDITION DE PAGE AVEC ÉDITEUR RICHE ET APERÇU */}
-      {isPageModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+      {isPageModalOpen && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-fadeIn overflow-y-auto">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-4xl w-full shadow-2xl space-y-5 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-gray-150">
               <h3 className="font-black text-lg text-gray-900">
@@ -1492,12 +1494,13 @@ export const AdminContentManager: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL HISTORIQUE DES VERSIONS & RESTAURATION */}
-      {isVersionModalOpen && currentVersionPage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      {isVersionModalOpen && currentVersionPage && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-2xl w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-150">
               <div>
@@ -1551,12 +1554,13 @@ export const AdminContentManager: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL CRÉATION / MODIFICATION FAQ */}
-      {isFaqModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      {isFaqModalOpen && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-4">
             <h3 className="font-black text-base text-gray-900">
               {editingFaqId ? 'Modifier la question FAQ' : 'Ajouter une question FAQ'}
@@ -1642,7 +1646,8 @@ export const AdminContentManager: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <ConfirmModal

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FileEdit,
   MessageSquareCode,
@@ -667,8 +668,8 @@ export const AdminTextTemplatesCard: React.FC<AdminTextTemplatesCardProps> = ({
       )}
 
       {/* MODALE ÉDITION MODÈLE */}
-      {editingTemplate && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      {editingTemplate && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
               <div>
@@ -784,12 +785,13 @@ export const AdminTextTemplatesCard: React.FC<AdminTextTemplatesCardProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODALE HISTORIQUE MODÈLE */}
-      {historyTemplate && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      {historyTemplate && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-gray-200">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
               <div>
@@ -874,12 +876,13 @@ export const AdminTextTemplatesCard: React.FC<AdminTextTemplatesCardProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODALE CRÉATION / ÉDITION FAQ */}
-      {isFaqModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      {isFaqModalOpen && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-gray-200">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
               <h3 className="text-base font-black text-gray-900">
@@ -972,12 +975,13 @@ export const AdminTextTemplatesCard: React.FC<AdminTextTemplatesCardProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODALE HISTORIQUE FAQ */}
-      {historyFaq && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      {historyFaq && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-gray-200">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
               <div>
@@ -1057,7 +1061,8 @@ export const AdminTextTemplatesCard: React.FC<AdminTextTemplatesCardProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <ConfirmModal

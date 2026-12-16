@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, ShoppingBag, Eye, MapPin, Tag } from 'lucide-react';
 import { Product } from '../../../types';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
@@ -25,7 +26,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   formatPrice,
 }) => {
   useModalDismiss(Boolean(productDetail), onClose);
-  if (!productDetail) return null;
+  if (!productDetail || typeof document === 'undefined') return null;
 
   const imageUrl =
     productDetail.primaryImage ||
@@ -33,11 +34,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const isLockedStatus = productDetail.status === 'SOLD' || productDetail.status === 'RESERVED';
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
       onClick={onClose}
     >
       <div
@@ -176,6 +177,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

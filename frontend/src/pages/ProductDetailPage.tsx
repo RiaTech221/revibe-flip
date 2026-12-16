@@ -9,8 +9,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { productApi, chatApi, reportApi } from '../services/api';
-import { Product, ReportReason } from '../types';
+import { productApi, chatApi, reportApi, contactUnlockApi } from '../services/api';
+import { ContactUnlockStatus, Product, ReportReason } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -18,6 +18,7 @@ import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { featureBlocked } from '../utils/platformStatus';
 import { EscrowShield } from '../components/EscrowShield';
 import { Modal } from '../components/common/Modal';
+import { SellerPhoneUnlockModal } from '../components/common/SellerPhoneUnlockModal';
 import { formatImageUrl } from '../utils/imageUrl';
 import {
   ShieldCheck,
@@ -34,6 +35,10 @@ import {
   AlertCircle,
   Sparkles,
   RefreshCw,
+  Phone,
+  Lock,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 export const ProductDetailPage: React.FC = () => {
@@ -61,6 +66,11 @@ export const ProductDetailPage: React.FC = () => {
   const [reportDetails, setReportDetails] = useState('');
   const [reportSuccess, setReportSuccess] = useState(false);
 
+  // Seller phone unlock state (500 FCFA paywall)
+  const [contactUnlockStatus, setContactUnlockStatus] = useState<ContactUnlockStatus | null>(null);
+  const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
+  const [copiedSellerPhone, setCopiedSellerPhone] = useState(false);
+
   useEffect(() => {
     if (!id) return;
     setLoading(true);
@@ -81,6 +91,50 @@ export const ProductDetailPage: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, [id, reloadNonce]);
+
+  useEffect(() => {
+    const sellerId = product?.seller?.id;
+    if (!isAuthenticated || !sellerId || user?.id === sellerId) {
+      setContactUnlockStatus(null);
+      return;
+    }
+    let cancelled = false;
+    contactUnlockApi
+      .getSellerStatus(sellerId)
+      .then((res) => {
+        if (!cancelled && res.data?.data) {
+          setContactUnlockStatus(res.data.data);
+        }
+      })
+      .catch(() => {
+        // Ignore silent status check failure
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, product?.seller?.id, user?.id]);
+
+  const unlockFeeAmount = contactUnlockStatus?.feeAmount ?? platformStatus.sellerPhoneUnlockFee ?? 500;
+  const formattedUnlockFee = `${new Intl.NumberFormat('fr-FR').format(unlockFeeAmount)} FCFA`;
+
+  const handleOpenPhoneUnlock = () => {
+    if (!product) return;
+    if (!isAuthenticated) {
+      navigate(`/login?redirect=${encodeURIComponent(`/product/${product.id}`)}`);
+      return;
+    }
+    setIsUnlockModalOpen(true);
+  };
+
+  const handleCopySellerPhone = async (phoneValue: string) => {
+    try {
+      await navigator.clipboard.writeText(phoneValue);
+      setCopiedSellerPhone(true);
+      window.setTimeout(() => setCopiedSellerPhone(false), 2000);
+    } catch {
+      showToast('Copie impossible sur ce navigateur.', 'warning');
+    }
+  };
 
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
@@ -475,6 +529,62 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
+            {!isOwner && product.seller?.id && (
+              <div className="mt-3.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
+                {contactUnlockStatus?.unlocked && contactUnlockStatus.sellerPhone ? (
+                  <>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <Phone className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                          Téléphone du vendeur
+                        </span>
+                        <a
+                          href={`tel:${contactUnlockStatus.sellerPhone}`}
+                          className="text-xs sm:text-sm font-black text-gray-900 hover:text-purple-700 truncate block"
+                        >
+                          {contactUnlockStatus.sellerPhone}
+                        </a>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopySellerPhone(contactUnlockStatus.sellerPhone!)}
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedSellerPhone ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedSellerPhone ? 'Copié' : 'Copier'}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                        <Lock className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
+                          Téléphone du vendeur
+                        </span>
+                        <span className="text-xs font-bold text-gray-700">Numéro masqué</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={paymentDisabled}
+                      onClick={handleOpenPhoneUnlock}
+                      className="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Voir le numéro ({formattedUnlockFee})</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
               <span className="flex items-center gap-1">
                 <Truck className="w-3.5 h-3.5 text-purple-600" />
@@ -592,6 +702,32 @@ export const ProductDetailPage: React.FC = () => {
           </form>
         )}
       </Modal>
+
+      {product.seller?.id && (
+        <SellerPhoneUnlockModal
+          isOpen={isUnlockModalOpen}
+          onClose={() => setIsUnlockModalOpen(false)}
+          sellerId={product.seller.id}
+          sellerName={product.seller.fullName}
+          productId={product.id}
+          feeAmount={unlockFeeAmount}
+          defaultPhone={user?.phone || ''}
+          returnPath={`/product/${product.id}`}
+          onUnlocked={(phone) => {
+            setContactUnlockStatus((prev) => ({
+              ...(prev || {}),
+              sellerId: product.seller!.id,
+              sellerName: product.seller!.fullName,
+              feeAmount: unlockFeeAmount,
+              currency: 'FCFA',
+              unlocked: true,
+              sellerPhone: phone,
+            }));
+            showToast('Numéro du vendeur débloqué.', 'success');
+          }}
+        />
+      )}
+
       {/* Barre d'actions fixe mobile : Acheter et Discuter visibles sans défiler */}
       {!isOwner && !isUnavailable && (
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg">

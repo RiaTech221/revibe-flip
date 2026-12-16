@@ -40,8 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Suite de validation complète des migrations Flyway (V1, V1_5, V2..V12) pour MySQL 8.0 :
- * 1. Couverture complète des 36 entités JPA / 38 tables physiques et > 200 colonnes (Hibernate 6 MySQLDialect).
+ * Suite de validation complète des migrations Flyway (V1, V1_5, V2..V13) pour MySQL 8.0 :
+ * 1. Couverture complète des 37 entités JPA / 39 tables physiques et > 200 colonnes (Hibernate 6 MySQLDialect).
  * 2. Absence de doublons de versions, compatibilité syntaxique MySQL 8.0, non-destructivité et ordre topologique des FK.
  * 3. Validation Hibernate ddl-auto=validate sur MySQL 8.0 réel (si propriété système revibeflip.test.mysql.baseUrl fournie) :
  *    - Scénario A : base MySQL 8.0 totalement vide.
@@ -132,10 +132,10 @@ class FlywayMigrationsValidationTest {
     }
 
     @Test
-    @DisplayName("1. Chaîne complète V1..V12 : aucun doublon de version et 100 % des 38 tables & colonnes JPA couvertes")
+    @DisplayName("1. Chaîne complète V1..V13 : aucun doublon de version et 100 % des 39 tables & colonnes JPA couvertes")
     void allHibernateEntitiesTablesAndColumnsExistAcrossFullMigrationChain() throws Exception {
         List<Path> migrations = listMigrationFilesSorted();
-        assertThat(migrations).hasSize(13);
+        assertThat(migrations).hasSize(15);
 
         // Vérifier l'unicité stricte des numéros de version Flyway
         Set<String> seenVersions = new LinkedHashSet<>();
@@ -148,12 +148,12 @@ class FlywayMigrationsValidationTest {
                     .isTrue();
         }
         assertThat(seenVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"
         );
 
         // Comparer avec les métadonnées Hibernate 6 MySQLDialect
         List<Class<?>> entities = scanAllJpaEntities();
-        assertThat(entities).hasSize(36);
+        assertThat(entities).hasSize(39);
 
         Map<String, Object> settings = new HashMap<>();
         settings.put(AvailableSettings.DIALECT, MySQLDialect.class.getName());
@@ -187,13 +187,13 @@ class FlywayMigrationsValidationTest {
             }
         }
 
-        assertThat(checkedTables).isEqualTo(38);
+        assertThat(checkedTables).isEqualTo(41);
         assertThat(checkedColumns).isGreaterThan(200);
-        assertThat(missingItems).as("Tables ou colonnes JPA manquantes dans V1..V12").isEmpty();
+        assertThat(missingItems).as("Tables ou colonnes JPA manquantes dans V1..V14").isEmpty();
     }
 
     @Test
-    @DisplayName("2. Toutes les migrations V1..V12 sont compatibles MySQL 8.0, non destructives et respectent l'ordre FK")
+    @DisplayName("2. Toutes les migrations V1..V13 sont compatibles MySQL 8.0, non destructives et respectent l'ordre FK")
     void allMigrationsAreMySql8CompatibleNonDestructiveAndFkOrdered() throws Exception {
         List<Path> migrations = listMigrationFilesSorted();
         Set<String> createdSoFar = new HashSet<>();
@@ -225,7 +225,7 @@ class FlywayMigrationsValidationTest {
             assertThat(executeCount).as("EXECUTE déséquilibré dans %s", migration.getFileName()).isEqualTo(prepareCount);
             assertThat(deallocateCount).as("DEALLOCATE déséquilibré dans %s", migration.getFileName()).isEqualTo(prepareCount);
 
-            // Ordre topologique des FK à travers toute la chaîne V1 -> V1_5 -> V2 -> ... -> V12
+            // Ordre topologique des FK à travers toute la chaîne V1 -> V1_5 -> V2 -> ... -> V13
             Matcher m = createPattern.matcher(content);
             while (m.find()) {
                 String currentTable = m.group(1).toLowerCase(Locale.ROOT);
@@ -241,11 +241,11 @@ class FlywayMigrationsValidationTest {
                 createdSoFar.add(currentTable);
             }
         }
-        assertThat(createdSoFar).hasSize(38);
+        assertThat(createdSoFar).hasSize(41);
     }
 
     @Test
-    @DisplayName("3A. [MySQL 8.0 réel] Scénario A : Base totalement vide -> Flyway V1..V12 + Hibernate ddl-auto=validate")
+    @DisplayName("3A. [MySQL 8.0 réel] Scénario A : Base totalement vide -> Flyway V1..V13 + Hibernate ddl-auto=validate")
     void realMySql8ScenarioAEmptyDatabase() throws Exception {
         String baseUrl = System.getProperty("revibeflip.test.mysql.baseUrl");
         Assumptions.assumeTrue(baseUrl != null && !baseUrl.isBlank(),
@@ -266,22 +266,22 @@ class FlywayMigrationsValidationTest {
 
         MigrateResult result = flyway.migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(13);
+        assertThat(result.migrationsExecuted).isEqualTo(15);
 
         List<String> appliedVersions = Arrays.stream(flyway.info().all())
                 .peek(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS))
                 .map(info -> info.getVersion().getVersion())
                 .toList();
         assertThat(appliedVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"
         );
 
         // 2. Validation Flyway (checksums + historique) + ré-exécution idempotente
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
 
-        // 3. Vérifier les 38 tables JPA + absence de doublons de contraintes UNIQUE
-        verify38TablesAndNoDuplicateConstraints(jdbcUrl, user, password);
+        // 3. Vérifier les 39 tables JPA + absence de doublons de contraintes UNIQUE
+        verifyJpaTablesAndNoDuplicateConstraints(jdbcUrl, user, password);
 
         // 4. Exécuter le véritable Hibernate 6 ddl-auto=validate contre MySQL 8.0
         runRealHibernateValidateOnMySql(jdbcUrl, user, password);
@@ -354,17 +354,17 @@ class FlywayMigrationsValidationTest {
         assertThat(afterRepair[0].getChecksum()).isEqualTo(originalV1Checksum);
         assertThat(afterRepair[0].getState()).isEqualTo(MigrationState.SUCCESS);
 
-        // Étape 4 : Lancer la migration complète V1.5 -> V2 -> ... -> V12
+        // Étape 4 : Lancer la migration complète V1.5 -> V2 -> ... -> V14
         MigrateResult migrateResult = fullFlyway.migrate();
         assertThat(migrateResult.success).isTrue();
-        assertThat(migrateResult.migrationsExecuted).isEqualTo(12); // V1 déjà appliquée, V1.5 + V2..V12 = 12
+        assertThat(migrateResult.migrationsExecuted).isEqualTo(14); // V1 déjà appliquée, V1.5 + V2..V14 = 14
 
         List<String> appliedVersions = Arrays.stream(fullFlyway.info().all())
                 .peek(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS))
                 .map(info -> info.getVersion().getVersion())
                 .toList();
         assertThat(appliedVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"
         );
 
         // Vérifier que V1 n'a subi aucune erreur de checksum
@@ -384,8 +384,8 @@ class FlywayMigrationsValidationTest {
             assertThat(rs.getBigDecimal("amount")).isEqualByComparingTo("15000.00");
         }
 
-        // Étape 6 : Vérifier les 38 tables JPA + absence de doublons de contraintes UNIQUE
-        verify38TablesAndNoDuplicateConstraints(jdbcUrl, user, password);
+        // Étape 6 : Vérifier les 39 tables JPA + absence de doublons de contraintes UNIQUE
+        verifyJpaTablesAndNoDuplicateConstraints(jdbcUrl, user, password);
 
         // Étape 7 : Exécuter le véritable Hibernate 6 ddl-auto=validate contre MySQL 8.0
         runRealHibernateValidateOnMySql(jdbcUrl, user, password);
@@ -400,7 +400,7 @@ class FlywayMigrationsValidationTest {
         }
     }
 
-    private void verify38TablesAndNoDuplicateConstraints(String jdbcUrl, String user, String password) throws Exception {
+    private void verifyJpaTablesAndNoDuplicateConstraints(String jdbcUrl, String user, String password) throws Exception {
         try (Connection conn = DriverManager.getConnection(jdbcUrl, user, password);
              Statement st = conn.createStatement()) {
             Set<String> tables = new TreeSet<>();
@@ -412,7 +412,7 @@ class FlywayMigrationsValidationTest {
                     }
                 }
             }
-            assertThat(tables).hasSize(38);
+            assertThat(tables).hasSize(41);
 
             // Vérifier l'unicité exacte des contraintes ajoutées par V2 (aucun doublon)
             try (ResultSet rs = st.executeQuery("""

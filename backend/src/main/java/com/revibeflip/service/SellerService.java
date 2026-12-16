@@ -57,6 +57,12 @@ public class SellerService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AppTextTemplateService appTextTemplateService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactUnlockService contactUnlockService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactMaskingBotService contactMaskingBotService;
+
     private static class SellerDashboardCacheEntry {
         final SellerDashboardDto data;
         final long expiresAt;
@@ -1157,10 +1163,16 @@ public class SellerService {
     // ==========================================
     public List<ConversationSummaryDto> getSellerConversations(User seller) {
         List<Conversation> convs = conversationRepository.findByUser(seller.getId());
+        Set<Long> unlockedSellerIds = contactUnlockService != null
+                ? contactUnlockService.getUnlockedSellerIdsForBuyer(seller.getId())
+                : Collections.emptySet();
         return convs.stream().map(c -> {
             boolean isSellerInConv = c.getSeller().getId().equals(seller.getId());
             User otherUser = isSellerInConv ? c.getBuyer() : c.getSeller();
             long unread = messageRepository.countByConversationIdAndSenderIdNotAndIsReadFalse(c.getId(), seller.getId());
+            String exposedOtherPhone = (!isSellerInConv && unlockedSellerIds.contains(otherUser.getId()))
+                    ? otherUser.getPhone()
+                    : null;
 
             return ConversationSummaryDto.builder()
                     .id(c.getId())
@@ -1170,7 +1182,7 @@ public class SellerService {
                     .productPrice(c.getProduct() != null ? c.getProduct().getPrice() : null)
                     .otherUserId(otherUser.getId())
                     .otherUserName(otherUser.getFullName())
-                    .otherUserPhone(otherUser.getPhone())
+                    .otherUserPhone(exposedOtherPhone)
                     .otherUserProfilePicture(otherUser.getProfilePicture())
                     .lastMessagePreview(c.getLastMessagePreview())
                     .lastMessageAt(c.getLastMessageAt())
@@ -1210,16 +1222,33 @@ public class SellerService {
                 .orElseThrow(() -> new NoSuchElementException("Conversation introuvable"));
         checkConversationParticipant(sender, conv);
 
+        User recipient = conv.getBuyer().getId().equals(sender.getId()) ? conv.getSeller() : conv.getBuyer();
+        String rawContent = content != null ? content.trim() : "";
+        String sanitizedContent = contactMaskingBotService != null
+                ? contactMaskingBotService.sanitizeText(rawContent).sanitizedText()
+                : rawContent;
+
         Message message = Message.builder()
                 .conversation(conv)
                 .sender(sender)
-                .content(content.trim())
+                .content(sanitizedContent)
                 .isRead(false)
                 .build();
         Message saved = messageRepository.save(message);
 
+        if (contactMaskingBotService != null && !rawContent.equals(sanitizedContent)) {
+            contactMaskingBotService.sanitizeAndRecord(
+                    rawContent,
+                    conversationId,
+                    saved.getId(),
+                    sender,
+                    recipient,
+                    "CHAT"
+            );
+        }
+
         // Mise à jour aperçu dans conversation
-        conv.setLastMessagePreview(content.length() > 80 ? content.substring(0, 80) + "..." : content);
+        conv.setLastMessagePreview(sanitizedContent.length() > 80 ? sanitizedContent.substring(0, 80) + "..." : sanitizedContent);
         conv.setLastMessageAt(saved.getSentAt());
         conversationRepository.save(conv);
 
@@ -1237,11 +1266,10 @@ public class SellerService {
         // Envoi en temps réel via WebSocket STOMP
         try {
             messagingTemplate.convertAndSend("/topic/conversations/" + conversationId, dto);
-            User recipient = conv.getBuyer().getId().equals(sender.getId()) ? conv.getSeller() : conv.getBuyer();
             messagingTemplate.convertAndSend("/topic/users/" + recipient.getId() + "/messages", dto);
 
             // Création d'une notification push
-            String preview = content.length() > 100 ? content.substring(0, 100) + "..." : content;
+            String preview = sanitizedContent.length() > 100 ? sanitizedContent.substring(0, 100) + "..." : sanitizedContent;
             createTemplatedNotification(
                     recipient,
                     "notif.chat.message",

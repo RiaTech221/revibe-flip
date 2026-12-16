@@ -10,6 +10,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  View,
+  Text,
+  TouchableOpacity,
   FlatList,
   SafeAreaView,
   KeyboardAvoidingView,
@@ -17,6 +20,7 @@ import {
   Alert,
   StyleSheet,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { Conversation, Message, ChatOffer, Product } from '../types';
 import { colors } from '../theme/colors';
@@ -30,8 +34,10 @@ import {
   ChatInputBar,
   ChatProductBanner,
   MakeOfferModal,
+  SellerPhoneUnlockModal,
 } from '../components/chat';
 import { chatService, productService } from '../services';
+import { Phone, Lock } from 'lucide-react-native';
 import { createStompClient } from '../services/wsClient';
 import { useAuth } from '../context/AuthContext';
 import { useMessaging } from '../context/MessagingContext';
@@ -61,6 +67,8 @@ export const ChatScreen = ({ route, navigation }: any) => {
   const [inputText, setInputText] = useState('');
   const [offerPriceInput, setOfferPriceInput] = useState('');
   const [showOfferModal, setShowOfferModal] = useState(false);
+  const [showUnlockModal, setShowUnlockModal] = useState(false);
+  const [botMaskNotice, setBotMaskNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sendingOffer, setSendingOffer] = useState(false);
 
@@ -234,6 +242,9 @@ export const ChatScreen = ({ route, navigation }: any) => {
       const newMsg = await chatService.sendMessage(activeConvId, content);
       if (newMsg) {
         setMessages((prev) => appendUniqueMessage(prev, newMsg));
+        if (newMsg.content?.includes('numéro masqué') && !content.includes('numéro masqué')) {
+          setBotMaskNotice('Par sécurité, les coordonnées ont été remplacées par « numéro masqué ».');
+        }
       }
     } catch (err) {
       console.warn('Error sending message', err);
@@ -314,16 +325,53 @@ export const ChatScreen = ({ route, navigation }: any) => {
                 message:
                   "L'envoi de messages est temporairement indisponible. Vous pouvez consulter l'historique.",
               }
-            : platformStatus.messageRetentionEnabled
+            : botMaskNotice
               ? {
                   type: 'warning',
-                  message: `Les messages sont supprimés automatiquement après ${platformStatus.messageRetentionDays} jours.`,
+                  message: botMaskNotice,
                 }
-              : null
+              : platformStatus.messageRetentionEnabled
+                ? {
+                    type: 'warning',
+                    message: `Les messages sont supprimés automatiquement après ${platformStatus.messageRetentionDays} jours.`,
+                  }
+                : null
         }
-        onDismiss={() => {}}
-        autoDismissMs={0}
+        onDismiss={() => setBotMaskNotice(null)}
+        autoDismissMs={botMaskNotice ? 4500 : 0}
       />
+
+      {!isSeller && effectiveSellerId ? (
+        <View style={styles.phoneBar}>
+          {conversation?.sellerPhoneUnlocked && conversation?.sellerPhone ? (
+            <TouchableOpacity
+              style={styles.phoneUnlockedPill}
+              onPress={() => Linking.openURL(`tel:${conversation.sellerPhone}`)}
+            >
+              <Phone size={13} color="#047857" />
+              <Text style={styles.phoneUnlockedText}>
+                Téléphone vendeur : {conversation.sellerPhone}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.phoneBarInner}>
+              <View style={styles.phoneBarLeft}>
+                <Lock size={13} color={colors.textSecondary} />
+                <Text style={styles.phoneBarLabel}>Numéro du vendeur masqué</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.phoneBarBtn}
+                onPress={() => setShowUnlockModal(true)}
+              >
+                <Phone size={12} color="#ffffff" />
+                <Text style={styles.phoneBarBtnText}>
+                  Voir ({Math.round(conversation?.phoneUnlockFee ?? platformStatus.sellerPhoneUnlockFee ?? 500).toLocaleString('fr-FR')} FCFA)
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -401,6 +449,24 @@ export const ChatScreen = ({ route, navigation }: any) => {
           onSubmit={handleCreateOffer}
           loading={sendingOffer}
         />
+
+        {!isSeller && effectiveSellerId ? (
+          <SellerPhoneUnlockModal
+            visible={showUnlockModal}
+            onClose={() => setShowUnlockModal(false)}
+            sellerId={effectiveSellerId}
+            sellerName={headerTitle}
+            productId={effectiveProductId}
+            conversationId={activeConvId ?? undefined}
+            feeAmount={conversation?.phoneUnlockFee ?? platformStatus.sellerPhoneUnlockFee ?? 500}
+            defaultPhone={user?.phone || user?.phoneNumber || ''}
+            onUnlocked={(phone) => {
+              setConversation((prev) =>
+                prev ? { ...prev, sellerPhoneUnlocked: true, sellerPhone: phone } : prev
+              );
+            }}
+          />
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -422,6 +488,61 @@ const styles = StyleSheet.create({
   messageList: {
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  phoneBar: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  phoneBarInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  phoneBarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  phoneBarLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  phoneBarBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  phoneBarBtnText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  phoneUnlockedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  phoneUnlockedText: {
+    color: '#065f46',
+    fontSize: 12,
+    fontWeight: '800',
   },
 });
 

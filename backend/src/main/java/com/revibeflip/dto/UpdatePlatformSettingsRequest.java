@@ -44,4 +44,7 @@ public class UpdatePlatformSettingsRequest {
     private Integer offerValidityHours;
 
     private Integer reservationDurationHours;
+
+    @DecimalMin(value = "0.0", message = "Le tarif de déblocage ne peut être négatif.")
+    private BigDecimal sellerPhoneUnlockFee;
 }

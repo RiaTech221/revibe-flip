@@ -161,9 +161,9 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
           <button
             type="button"
             onClick={openCreateModal}
-            className="h-8.5 px-3.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs shrink-0"
+            className="h-10 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <UserPlus className="w-4 h-4 shrink-0" />
             <span>Ajouter un membre</span>
           </button>
         </div>

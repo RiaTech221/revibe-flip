@@ -4,6 +4,7 @@ import com.revibeflip.dto.CreateOrderRequest;
 import com.revibeflip.dto.DeliveryDto;
 import com.revibeflip.dto.OrderDto;
 import com.revibeflip.dto.PaymentDto;
+import com.revibeflip.dto.UserDto;
 import com.revibeflip.entity.*;
 import com.revibeflip.entity.enums.*;
 import com.revibeflip.repository.*;
@@ -51,6 +52,9 @@ public class OrderService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactUnlockService contactUnlockService;
 
     private final Random random = new Random();
 
@@ -195,7 +199,7 @@ public class OrderService {
                 "/orders/" + savedOrder.getId()
         );
 
-        return enrichOrderDto(savedOrder);
+        return enrichOrderDtoForViewer(savedOrder, buyer);
     }
 
     /**
@@ -218,19 +222,19 @@ public class OrderService {
             throw new org.springframework.security.access.AccessDeniedException("Accès non autorisé à cette commande.");
         }
 
-        return enrichOrderDto(order);
+        return enrichOrderDtoForViewer(order, currentUser);
     }
 
     public List<OrderDto> getUserOrdersAsBuyer(Long buyerId) {
         return orderRepository.findByBuyerIdOrderByCreatedAtDesc(buyerId)
                 .stream()
-                .map(this::enrichOrderDto)
+                .map(o -> enrichOrderDtoForBuyerId(o, buyerId))
                 .collect(Collectors.toList());
     }
 
     public org.springframework.data.domain.Page<OrderDto> getBuyerOrdersPaginated(Long buyerId, OrderStatus status, org.springframework.data.domain.Pageable pageable) {
         return orderRepository.searchBuyerOrdersPage(buyerId, status, pageable)
-                .map(this::enrichOrderDto);
+                .map(o -> enrichOrderDtoForBuyerId(o, buyerId));
     }
 
     public List<OrderDto> getUserOrdersAsSeller(Long sellerId) {
@@ -289,7 +293,30 @@ public class OrderService {
         Order updatedOrder = orderRepository.findByIdWithDetails(orderId)
                 .orElseGet(() -> orderRepository.findById(orderId)
                         .orElseThrow(() -> new IllegalArgumentException("Commande non trouvée après libération.")));
-        return enrichOrderDto(updatedOrder);
+        return enrichOrderDtoForViewer(updatedOrder, buyer);
+    }
+
+    private OrderDto enrichOrderDtoForViewer(Order order, User viewer) {
+        OrderDto dto = enrichOrderDto(order);
+        if (viewer == null) return dto;
+        boolean isAdmin = "ROLE_ADMIN".equals(viewer.getRole().name());
+        boolean isSeller = order.getSeller() != null && order.getSeller().getId().equals(viewer.getId());
+        if (!isAdmin && !isSeller && order.getSeller() != null) {
+            boolean unlocked = contactUnlockService != null
+                    && contactUnlockService.isSellerPhoneUnlockedForBuyer(viewer.getId(), order.getSeller().getId());
+            dto.setSeller(UserDto.sanitizedForParticipant(order.getSeller(), unlocked));
+        }
+        return dto;
+    }
+
+    private OrderDto enrichOrderDtoForBuyerId(Order order, Long buyerId) {
+        OrderDto dto = enrichOrderDto(order);
+        if (order.getSeller() != null) {
+            boolean unlocked = contactUnlockService != null
+                    && contactUnlockService.isSellerPhoneUnlockedForBuyer(buyerId, order.getSeller().getId());
+            dto.setSeller(UserDto.sanitizedForParticipant(order.getSeller(), unlocked));
+        }
+        return dto;
     }
 
     public OrderDto enrichOrderDto(Order order) {
