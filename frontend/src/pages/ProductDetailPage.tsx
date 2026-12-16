@@ -479,7 +479,6 @@ export const ProductDetailPage: React.FC = () => {
               src={formatImageUrl(images[activeImageIndex])}
               alt={product.title}
               decoding="async"
-              fetchPriority="high"
               className="w-full h-full object-cover"
             />
 
