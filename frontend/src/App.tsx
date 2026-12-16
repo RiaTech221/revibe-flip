@@ -81,6 +81,13 @@ const AppLayout: React.FC = () => {
   const isMessagesRoute = location.pathname.startsWith('/messages');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const isStorefront = !isAdminRoute && !isSellerRoute && !isAuthPage;
+  // Écrans « push » du natif (détail produit, checkout, commandes, paiement) :
+  // pas de tab bar — la fiche produit a sa propre barre d'actions fixes.
+  const isStackRoute =
+    location.pathname.startsWith('/product/') ||
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/orders') ||
+    location.pathname.startsWith('/payment');
 
   const disabledFeatureLabels: string[] = [];
   if (!status.registrationEnabled) disabledFeatureLabels.push('Inscription');
@@ -249,7 +256,7 @@ const AppLayout: React.FC = () => {
         </Routes>
         </Suspense>
       </main>
-      {isStorefront && (
+      {isStorefront && !isStackRoute && (
         <div
           aria-hidden="true"
           className="sm:hidden"
@@ -257,7 +264,7 @@ const AppLayout: React.FC = () => {
         />
       )}
       {isStorefront && !isMessagesRoute && <Footer />}
-      {isStorefront && <MobileTabBar />}
+      {isStorefront && !isStackRoute && <MobileTabBar />}
       <AuthModal />
       <CartDrawer />
     </div>

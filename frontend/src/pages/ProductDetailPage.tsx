@@ -594,7 +594,10 @@ export const ProductDetailPage: React.FC = () => {
       </Modal>
       {/* Barre d'actions fixe mobile : Acheter et Discuter visibles sans défiler */}
       {!isOwner && !isUnavailable && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg">
+        <div
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 pt-3 flex items-center gap-2.5 shadow-lg"
+          style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+        >
           <button
             type="button"
             onClick={handleContactSeller}
