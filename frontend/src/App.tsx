@@ -251,7 +251,7 @@ const AppLayout: React.FC = () => {
         <div
           aria-hidden="true"
           className="sm:hidden"
-          style={{ height: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
+          style={{ height: 'calc(3.875rem + env(safe-area-inset-bottom, 0px))' }}
         />
       )}
       {isStorefront && !isMessagesRoute && <Footer />}
