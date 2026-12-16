@@ -14,6 +14,7 @@ import { Modal } from '../common/Modal';
 import { AuthLoginForm } from './AuthLoginForm';
 import { AuthRegisterForm } from './AuthRegisterForm';
 import { AuthOtpForm } from './AuthOtpForm';
+import { AuthSetPasswordForm } from './AuthSetPasswordForm';
 import { AuthForgotPasswordForm } from './AuthForgotPasswordForm';
 
 /**
@@ -26,8 +27,9 @@ export const AuthModal: React.FC = () => {
   const { status: platformStatus } = usePlatformStatus();
   const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
 
-  const [mode, setMode] = useState<'login' | 'register' | 'otp' | 'forgot-password'>(authModalMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'otp' | 'password' | 'forgot-password'>(authModalMode);
   const [phoneForOtp, setPhoneForOtp] = useState('');
+  const [registrationToken, setRegistrationToken] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
@@ -88,10 +90,37 @@ export const AuthModal: React.FC = () => {
     try {
       const res = await authApi.verifyOtp({ phone: phoneForOtp, otpCode });
       const data = res.data.data;
+      if (data?.user) {
+        // Compte existant vérifié par OTP (connexion sans mot de passe)
+        login(data.token, data.user);
+        closeAuthModal();
+      } else if (data?.token) {
+        // Nouvelle inscription : le compte sera créé à la saisie du mot de passe
+        setRegistrationToken(data.token);
+        setMode('password');
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Code OTP invalide.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSetPasswordSubmit = async (password: string) => {
+    setError(null);
+    if (!registrationToken) {
+      setError('Session d’inscription expirée. Veuillez recommencer.');
+      setMode('register');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authApi.completeRegistration({ registrationToken, password });
+      const data = res.data.data;
       login(data.token, data.user);
       closeAuthModal();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Code OTP invalide.');
+      setError(err.response?.data?.message || 'Erreur lors de l’enregistrement du mot de passe.');
     } finally {
       setLoading(false);
     }
@@ -104,6 +133,8 @@ export const AuthModal: React.FC = () => {
       ? 'Créer un compte'
       : mode === 'otp'
       ? 'Vérification de sécurité'
+      : mode === 'password'
+      ? 'Créer votre mot de passe'
       : 'Mot de passe oublié';
 
   const modalSubtitle =
@@ -113,6 +144,8 @@ export const AuthModal: React.FC = () => {
       ? 'Rejoignez la communauté de seconde main'
       : mode === 'otp'
       ? 'Confirmez votre identité par SMS'
+      : mode === 'password'
+      ? 'Dernière étape pour activer votre compte'
       : 'Réinitialisez votre mot de passe par OTP SMS';
 
   return (
@@ -197,6 +230,15 @@ export const AuthModal: React.FC = () => {
               setError(null);
               setMode('login');
             }}
+          />
+        )}
+
+        {mode === 'password' && (
+          <AuthSetPasswordForm
+            loading={loading}
+            error={error}
+            onSubmit={handleSetPasswordSubmit}
+            onSkip={() => setMode('register')}
           />
         )}
     </Modal>

@@ -36,6 +36,7 @@ export const RegisterPage: React.FC = () => {
 
   const [step, setStep] = useState<'REGISTER' | 'OTP' | 'PASSWORD'>('REGISTER');
   const [phoneForOtp, setPhoneForOtp] = useState('');
+  const [registrationToken, setRegistrationToken] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,15 +59,28 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
+  // Après OTP : soit un compte existant est connecté directement (chemin
+  // legacy), soit on reçoit un jeton de finalisation — le compte n'est créé
+  // qu'à l'envoi du mot de passe via /auth/complete-registration.
+  const handleVerifiedOtpResponse = (data: any) => {
+    if (data?.user) {
+      login(data.token, data.user);
+      navigate('/');
+      return;
+    }
+    if (data?.token) {
+      setRegistrationToken(data.token);
+      setStep('PASSWORD');
+    }
+  };
+
   const handleVerifyOtpSubmit = async (otpCode: string) => {
     setError(null);
     setLoading(true);
 
     try {
       const res = await authApi.verifyOtp({ phone: phoneForOtp, otpCode });
-      const data = res.data.data;
-      login(data.token, data.user);
-      setStep('PASSWORD');
+      handleVerifiedOtpResponse(res.data.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Code OTP invalide.');
     } finally {
@@ -79,9 +93,7 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await authApi.skipOtp(phoneForOtp);
-      const data = res.data.data;
-      login(data.token, data.user);
-      setStep('PASSWORD');
+      handleVerifiedOtpResponse(res.data.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Impossible de passer la vérification OTP.');
     } finally {
@@ -91,9 +103,15 @@ export const RegisterPage: React.FC = () => {
 
   const handleSetPasswordSubmit = async (password: string) => {
     setError(null);
+    if (!registrationToken) {
+      setError('Session d’inscription expirée. Veuillez recommencer.');
+      return;
+    }
     setLoading(true);
     try {
-      await authApi.setPassword({ password });
+      const res = await authApi.completeRegistration({ registrationToken, password });
+      const data = res.data.data;
+      login(data.token, data.user);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Erreur lors de l’enregistrement du mot de passe.');

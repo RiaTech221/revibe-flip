@@ -126,6 +126,37 @@ public class JwtUtil {
                 .compact();
     }
 
+    /** Jeton à courte durée de vie prouvant qu'un OTP d'inscription a été validé. */
+    public static final String PURPOSE_REGISTER_COMPLETE = "REGISTER_COMPLETE";
+
+    /**
+     * Génère un jeton de finalisation d'inscription (pas un jeton d'accès) :
+     * le sujet est le numéro de téléphone, le claim {@code purpose} vaut
+     * {@link #PURPOSE_REGISTER_COMPLETE}. Accepté uniquement par
+     * {@code /api/auth/complete-registration}.
+     */
+    public String generateRegistrationToken(String phone) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("purpose", PURPOSE_REGISTER_COMPLETE);
+        return createToken(claims, phone);
+    }
+
+    /**
+     * Extrait le numéro de téléphone d'un jeton de finalisation valide.
+     * Retourne {@code null} si le jeton n'est pas un jeton d'inscription
+     * (jeton d'accès classique, claim purpose absent ou différent).
+     */
+    public String extractRegistrationPhone(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        Claims claims = extractAllClaims(token);
+        if (!PURPOSE_REGISTER_COMPLETE.equals(claims.get("purpose", String.class))) {
+            return null;
+        }
+        return claims.getSubject();
+    }
+
     public Boolean validateToken(String token, UserDetails userDetails) {
         final Claims claims = extractAllClaims(token);
         final String username = claims.getSubject();
