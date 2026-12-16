@@ -24,7 +24,6 @@ import { colors } from '../../theme/colors';
 import { ImageWithFallback } from '../common/ImageWithFallback';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = SCREEN_WIDTH - 32;
 const CARD_HEIGHT = 250;
 
 interface HeroSlideItem {
@@ -69,6 +68,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ products, navigation
   const [activeIndex, setActiveIndex] = useState(0);
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   const activeIndexRef = useRef(0);
+  const isDragging = useRef(false);
 
   const slides: HeroSlide[] = [
     {
@@ -123,19 +123,20 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ products, navigation
     },
   ];
 
-  // Rotation automatique toutes les 6s
+  // Rotation automatique toutes les 6s (en pause pendant le geste utilisateur)
   useEffect(() => {
     const timer = setInterval(() => {
+      if (isDragging.current) return;
       const next = (activeIndexRef.current + 1) % slides.length;
       activeIndexRef.current = next;
       setActiveIndex(next);
-      scrollRef.current?.scrollTo({ x: next * CARD_WIDTH, animated: true });
+      scrollRef.current?.scrollTo({ x: next * SCREEN_WIDTH, animated: true });
     }, 6000);
     return () => clearInterval(timer);
   }, [slides.length]);
 
   const handleMomentumEnd = (e: any) => {
-    const idx = Math.round(e.nativeEvent.contentOffset.x / CARD_WIDTH);
+    const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
     activeIndexRef.current = idx;
     setActiveIndex(idx);
   };
@@ -150,16 +151,20 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ products, navigation
 
   return (
     <View style={styles.container}>
+      <View>
       <ScrollView
         ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleMomentumEnd}
+        onScrollBeginDrag={() => { isDragging.current = true; }}
+        onScrollEndDrag={() => { isDragging.current = false; }}
         decelerationRate="fast"
       >
         {slides.map((slide) => (
-          <View key={slide.id} style={[styles.card, { backgroundColor: slide.bgColor }]}>
+          <View key={slide.id} style={styles.slidePage}>
+            <View style={[styles.card, { backgroundColor: slide.bgColor }]}>
             {/* Halo décoratif */}
             <View style={styles.halo} />
 
@@ -206,11 +211,13 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ products, navigation
               </View>
             </View>
           </View>
+          </View>
         ))}
       </ScrollView>
+      </View>
 
       {/* Dots */}
-      <View style={styles.dotsRow}>
+      <View style={styles.dotsRow} pointerEvents="none">
         {slides.map((_, idx) => (
           <View
             key={idx}
@@ -227,10 +234,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 4,
   },
+  slidePage: {
+    width: SCREEN_WIDTH,
+    alignItems: 'center',
+  },
   card: {
-    width: CARD_WIDTH,
+    width: SCREEN_WIDTH - 32,
     height: CARD_HEIGHT,
-    marginHorizontal: 16,
     borderRadius: 16,
     overflow: 'hidden',
   },
@@ -347,11 +357,14 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   dotsRow: {
+    position: 'absolute',
+    bottom: 22,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 5,
-    marginTop: 10,
   },
   dot: {
     width: 6,
