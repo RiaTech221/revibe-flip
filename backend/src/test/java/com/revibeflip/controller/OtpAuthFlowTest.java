@@ -1,14 +1,17 @@
 package com.revibeflip.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.revibeflip.dto.UpdatePlatformStatusRequest;
 import com.revibeflip.entity.OtpChallenge;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.AccountStatus;
+import com.revibeflip.entity.enums.Role;
 import com.revibeflip.payment.PaymentGateway;
 import com.revibeflip.repository.OtpChallengeRepository;
 import com.revibeflip.repository.RateLimitEntryRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.security.JwtUtil;
+import com.revibeflip.service.PlatformStatusService;
 import com.revibeflip.sms.SmsProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +33,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -65,6 +69,9 @@ class OtpAuthFlowTest {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private PlatformStatusService platformStatusService;
 
     @MockitoBean
     private SmsProvider smsProvider;
@@ -278,5 +285,54 @@ class OtpAuthFlowTest {
 
         assertThat(userRepository.findByPhone(phone)).isEmpty();
         assertThat(otpChallengeRepository.findByPhone(phone)).isPresent();
+    }
+
+    @Test
+    @DisplayName("Interrupteur Maintenance : lorsque OTP inscription désactivé, aucun SMS OTP envoyé et accès direct avec JWT")
+    void register_whenRegistrationOtpDisabled_createsActiveUserAndLogsInDirectly() throws Exception {
+        String phone = "+221779990006";
+        User admin = userRepository.findFirstByRole(Role.ROLE_ADMIN).orElseThrow();
+        platformStatusService.updateStatus(
+                UpdatePlatformStatusRequest.builder().registrationOtpEnabled(false).build(),
+                admin
+        );
+        try {
+            mockMvc.perform(post("/api/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "phone", phone,
+                                    "password", "DirectPass123"
+                            ))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.data.token").isNotEmpty())
+                    .andExpect(jsonPath("$.data.otpRequired").value(false))
+                    .andExpect(jsonPath("$.data.user.phone").value(phone))
+                    .andExpect(jsonPath("$.data.user.isVerified").value(true));
+
+            // Aucun SMS ni défi OTP en base
+            verify(smsProvider, never()).sendSms(eq(phone), org.mockito.ArgumentMatchers.anyString());
+            assertThat(otpChallengeRepository.findByPhone(phone)).isEmpty();
+
+            User created = userRepository.findByPhone(phone).orElseThrow();
+            assertThat(created.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+            assertThat(created.getIsVerified()).isTrue();
+            assertThat(created.getMustChangePassword()).isFalse();
+
+            // Connexion immédiate possible avec le mot de passe défini à l'inscription
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "identifier", phone,
+                                    "password", "DirectPass123"
+                            ))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.token").isNotEmpty());
+        } finally {
+            platformStatusService.updateStatus(
+                    UpdatePlatformStatusRequest.builder().registrationOtpEnabled(true).build(),
+                    admin
+            );
+        }
     }
 }

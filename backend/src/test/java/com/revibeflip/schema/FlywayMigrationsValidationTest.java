@@ -135,7 +135,7 @@ class FlywayMigrationsValidationTest {
     @DisplayName("1. Chaîne complète V1..V15 : aucun doublon de version et 100 % des 39 tables & colonnes JPA couvertes")
     void allHibernateEntitiesTablesAndColumnsExistAcrossFullMigrationChain() throws Exception {
         List<Path> migrations = listMigrationFilesSorted();
-        assertThat(migrations).hasSize(16);
+        assertThat(migrations).hasSize(17);
 
         // Vérifier l'unicité stricte des numéros de version Flyway
         Set<String> seenVersions = new LinkedHashSet<>();
@@ -148,7 +148,7 @@ class FlywayMigrationsValidationTest {
                     .isTrue();
         }
         assertThat(seenVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"
         );
 
         // Comparer avec les métadonnées Hibernate 6 MySQLDialect
@@ -266,14 +266,14 @@ class FlywayMigrationsValidationTest {
 
         MigrateResult result = flyway.migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(16);
+        assertThat(result.migrationsExecuted).isEqualTo(17);
 
         List<String> appliedVersions = Arrays.stream(flyway.info().all())
                 .peek(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS))
                 .map(info -> info.getVersion().getVersion())
                 .toList();
         assertThat(appliedVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"
         );
 
         // 2. Validation Flyway (checksums + historique) + ré-exécution idempotente
@@ -354,17 +354,17 @@ class FlywayMigrationsValidationTest {
         assertThat(afterRepair[0].getChecksum()).isEqualTo(originalV1Checksum);
         assertThat(afterRepair[0].getState()).isEqualTo(MigrationState.SUCCESS);
 
-        // Étape 4 : Lancer la migration complète V1.5 -> V2 -> ... -> V15
+        // Étape 4 : Lancer la migration complète V1.5 -> V2 -> ... -> V16
         MigrateResult migrateResult = fullFlyway.migrate();
         assertThat(migrateResult.success).isTrue();
-        assertThat(migrateResult.migrationsExecuted).isEqualTo(15); // V1 déjà appliquée, V1.5 + V2..V15 = 15
+        assertThat(migrateResult.migrationsExecuted).isEqualTo(16); // V1 déjà appliquée, V1.5 + V2..V16 = 16
 
         List<String> appliedVersions = Arrays.stream(fullFlyway.info().all())
                 .peek(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS))
                 .map(info -> info.getVersion().getVersion())
                 .toList();
         assertThat(appliedVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"
         );
 
         // Vérifier que V1 n'a subi aucune erreur de checksum

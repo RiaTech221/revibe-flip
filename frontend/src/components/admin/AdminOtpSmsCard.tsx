@@ -5,15 +5,25 @@ import {
   AlertTriangle,
   Send,
   Save,
+  ShieldCheck,
+  ShieldOff,
 } from 'lucide-react';
 import { OtpSmsConfig, SmsProviderType } from '../../types';
 import { adminApi } from '../../services/adminService';
+import { usePlatformStatus } from '../../context/PlatformStatusContext';
+import { parsePlatformStatus } from '../../utils/platformStatus';
 
 interface AdminOtpSmsCardProps {
   onConfigUpdated?: () => void;
 }
 
 export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdated }) => {
+  const { status: platformStatus, setStatus: setGlobalPlatformStatus } = usePlatformStatus();
+  const [registrationOtpEnabled, setRegistrationOtpEnabled] = useState<boolean>(
+    platformStatus.registrationOtpEnabled
+  );
+  const [togglingRegistrationOtp, setTogglingRegistrationOtp] = useState(false);
+
   const [config, setConfig] = useState<OtpSmsConfig | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<SmsProviderType>('INTECH');
 
@@ -29,11 +39,19 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
   const loadConfig = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await adminApi.getOtpSmsConfig();
-      const data = res.data?.data;
+      const [configRes, statusRes] = await Promise.all([
+        adminApi.getOtpSmsConfig(),
+        adminApi.getPlatformStatus(),
+      ]);
+      const data = configRes.data?.data;
       if (data) {
         setConfig(data);
         setSelectedProvider(data.activeProvider);
+      }
+      if (statusRes.data?.data) {
+        const parsedStatus = parsePlatformStatus(statusRes.data.data);
+        setRegistrationOtpEnabled(parsedStatus.registrationOtpEnabled);
+        setGlobalPlatformStatus(parsedStatus);
       }
     } catch (err: any) {
       setFeedback({
@@ -43,7 +61,36 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setGlobalPlatformStatus]);
+
+  const handleToggleRegistrationOtp = async () => {
+    if (togglingRegistrationOtp) return;
+    const nextValue = !registrationOtpEnabled;
+    setTogglingRegistrationOtp(true);
+    setFeedback(null);
+    try {
+      const res = await adminApi.updatePlatformStatus({ registrationOtpEnabled: nextValue });
+      const updated = parsePlatformStatus(res.data?.data);
+      setRegistrationOtpEnabled(updated.registrationOtpEnabled);
+      setGlobalPlatformStatus(updated);
+      setFeedback({
+        type: 'success',
+        message: updated.registrationOtpEnabled
+          ? "Envoi du code OTP à l'inscription activé : chaque nouvel utilisateur devra vérifier son numéro par SMS."
+          : "Envoi du code OTP à l'inscription désactivé : les nouveaux utilisateurs entrent directement sans vérification SMS.",
+      });
+      onConfigUpdated?.();
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message:
+          err?.response?.data?.message ||
+          "Impossible de modifier l'interrupteur OTP à l'inscription.",
+      });
+    } finally {
+      setTogglingRegistrationOtp(false);
+    }
+  };
 
   useEffect(() => {
     loadConfig();
@@ -160,6 +207,67 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
             <span>{feedback.message}</span>
           </div>
         )}
+
+        {/* 0. INTERRUPTEUR OTP À L'INSCRIPTION */}
+        <div
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            registrationOtpEnabled
+              ? 'bg-emerald-50/60 border-emerald-200'
+              : 'bg-amber-50/70 border-amber-200'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                registrationOtpEnabled
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              {registrationOtpEnabled ? (
+                <ShieldCheck className="w-5 h-5" />
+              ) : (
+                <ShieldOff className="w-5 h-5" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-black text-gray-900">
+                Envoi du code OTP à l&apos;inscription
+              </h3>
+              <p className="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
+                {registrationOtpEnabled
+                  ? "Activé : l'utilisateur reçoit un code SMS à 6 chiffres et doit vérifier son numéro avant d'entrer."
+                  : "Désactivé : aucun code OTP SMS n'est envoyé et l'utilisateur entre directement après son inscription."}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={registrationOtpEnabled}
+            disabled={loading || togglingRegistrationOtp}
+            onClick={handleToggleRegistrationOtp}
+            className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 shrink-0 ${
+              registrationOtpEnabled
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                : 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+            }`}
+          >
+            {registrationOtpEnabled ? (
+              <ShieldCheck className="w-4 h-4" />
+            ) : (
+              <ShieldOff className="w-4 h-4" />
+            )}
+            <span>
+              {togglingRegistrationOtp
+                ? 'Mise à jour...'
+                : registrationOtpEnabled
+                  ? 'OTP inscription : Activé'
+                  : 'OTP inscription : Désactivé'}
+            </span>
+          </button>
+        </div>
 
         {/* 1. SÉLECTION DU FOURNISSEUR */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
