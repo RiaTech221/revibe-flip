@@ -16,13 +16,39 @@ import { AnnouncementBanner as Announcement } from '../../types';
 import { colors } from '../../theme/colors';
 
 /** Correspondance chemins web -> écrans React Navigation */
-const INTERNAL_ROUTE_MAP: Record<string, string> = {
+const STATIC_ROUTE_MAP: Record<string, string> = {
   '/': 'Accueil',
   '/catalog': 'Catalogue',
   '/categories': 'Categories',
   '/sell': 'Vendre',
   '/messages': 'Messages',
   '/profile': 'Profil',
+};
+
+/** Parse un lien web (/catalog?categoryId=3, /product/12…) en navigation React Navigation */
+const resolveInternalLink = (link: string): { screen: string; params?: any } | null => {
+  const [path, queryStr] = link.split('?');
+  const params: Record<string, any> = {};
+  if (queryStr) {
+    queryStr.split('&').forEach((pair) => {
+      const [key, value = ''] = pair.split('=');
+      if (!key) return;
+      const decoded = decodeURIComponent(value.replace(/\+/g, ' '));
+      const num = Number(decoded);
+      params[decodeURIComponent(key)] = decoded !== '' && Number.isFinite(num) ? num : decoded;
+    });
+  }
+
+  const productMatch = path.match(/^\/product\/(\d+)/);
+  if (productMatch) {
+    return { screen: 'ProductDetail', params: { productId: Number(productMatch[1]) } };
+  }
+
+  const screen = STATIC_ROUTE_MAP[path];
+  if (screen) {
+    return { screen, params: Object.keys(params).length > 0 ? params : undefined };
+  }
+  return null;
 };
 
 interface AnnouncementBannerProps {
@@ -60,9 +86,9 @@ export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({ navigati
       Linking.openURL(link).catch(() => {});
       return;
     }
-    const screen = INTERNAL_ROUTE_MAP[link];
-    if (screen && navigation) {
-      navigation.navigate(screen);
+    const resolved = resolveInternalLink(link);
+    if (resolved && navigation) {
+      navigation.navigate(resolved.screen, resolved.params);
     }
   };
 
