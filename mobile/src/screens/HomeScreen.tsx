@@ -68,24 +68,24 @@ export const HomeScreen = ({ navigation }: any) => {
         onSearchPress={() => navigation.navigate('Catalogue')}
       />
 
-      <AnnouncementBanner navigation={navigation} />
-
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* Hero Escrow Banner */}
-        <View style={styles.heroBanner}>
-          <View style={styles.heroBadge}>
-            <Sparkles size={14} color={colors.primary} />
-            <Text style={styles.heroBadgeText}>100% Sécurisé Wave & Orange Money</Text>
+        {/* Annonce admin si active, sinon hero Séquestre */}
+        <AnnouncementBanner navigation={navigation}>
+          <View style={styles.heroBanner}>
+            <View style={styles.heroBadge}>
+              <Sparkles size={14} color={colors.primary} />
+              <Text style={styles.heroBadgeText}>100% Sécurisé Wave & Orange Money</Text>
+            </View>
+            <Text style={styles.heroTitle}>Achetez & Vendez de la Seconde Main en toute confiance</Text>
+            <Text style={styles.heroSubtitle}>
+              Vos fonds sont conservés par ReVibe FliP jusqu'à la confirmation de réception.
+            </Text>
+            <EscrowBadge style={{ marginTop: 12 }} />
           </View>
-          <Text style={styles.heroTitle}>Achetez & Vendez de la Seconde Main en toute confiance</Text>
-          <Text style={styles.heroSubtitle}>
-            Vos fonds sont conservés par ReVibe FliP jusqu'à la confirmation de réception.
-          </Text>
-          <EscrowBadge style={{ marginTop: 12 }} />
-        </View>
+        </AnnouncementBanner>
 
         {/* Categories Carousel */}
         <View style={styles.sectionHeader}>
