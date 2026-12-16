@@ -667,14 +667,15 @@ public class DevDataSeeder implements CommandLineRunner {
     }
 
     /**
-     * Attache les images de démonstration (assets statiques frontend
-     * {@code /seed-products/}, générées par catégorie) à un produit fraîchement persisté.
+     * Attache les images de démonstration (photos CC servies par le backend
+     * via {@code /api/uploads/products/}, assets committés dans {@code uploads/products/})
+     * à un produit fraîchement persisté.
      */
     private void attachSeedImages(Product product, DevProductSpec spec) {
         for (int i = 0; i < spec.imageCount; i++) {
             ProductImage img = ProductImage.builder()
                     .product(product)
-                    .imageUrl("/seed-products/seed-" + spec.imageSeed + "-" + i + ".jpg")
+                    .imageUrl("/api/uploads/products/seed-" + spec.imageSeed + "-" + i + ".jpg")
                     .isPrimary(i == 0)
                     .displayOrder(i)
                     .build();
