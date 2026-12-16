@@ -6,6 +6,7 @@
 
 export * from './AuthSplitHero';
 export * from './AuthLoginForm';
+export * from './MobileLoginForm';
 export * from './AuthRegisterForm';
 export * from './AuthOtpForm';
 export * from './AuthSetPasswordForm';

@@ -12,7 +12,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../services/authService';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { AuthSplitHero, AuthLoginForm, AuthForgotPasswordForm } from '../components/auth';
+import { AuthSplitHero, AuthLoginForm, AuthForgotPasswordForm, MobileLoginForm } from '../components/auth';
 
 interface LoginPageProps {
   initialMode?: 'login' | 'forgot-password';
@@ -77,7 +77,77 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col md:flex-row relative">
+    <>
+      {/* ============ MOBILE : réplique du LoginScreen natif ============ */}
+      <div className="sm:hidden min-h-screen bg-slate-50 flex flex-col">
+        <div className="flex items-center gap-3 px-4 pt-4">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center w-8 h-8 text-slate-900"
+            aria-label="Retour à l'accueil"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+          <span className="text-lg font-extrabold text-slate-900">Connexion</span>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-center px-6 pb-10">
+          <div className="mb-8">
+            <h2 className="text-[26px] font-extrabold text-slate-900 leading-tight">
+              {mode === 'login' ? 'Bon retour parmi nous' : 'Mot de passe oublié'}
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              {mode === 'login'
+                ? 'Accédez à vos commandes et négociez des articles de seconde main avec séquestre.'
+                : 'Réinitialisez votre mot de passe via un code OTP envoyé par SMS.'}
+            </p>
+          </div>
+
+          {successMessage && mode === 'login' && (
+            <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
+          {mode === 'login' ? (
+            <MobileLoginForm
+              initialIdentifier={prefilledIdentifier}
+              loading={loading}
+              error={error}
+              onSubmit={handleLoginSubmit}
+              onSwitchToRegister={() => navigate('/register')}
+              onForgotPassword={(currentIdentifier) => {
+                setError(null);
+                setSuccessMessage(null);
+                setPrefilledIdentifier(currentIdentifier);
+                setMode('forgot-password');
+              }}
+            />
+          ) : (
+            <AuthForgotPasswordForm
+              initialPhone={prefilledIdentifier}
+              onSuccess={(phone) => {
+                setPrefilledIdentifier(phone);
+                setError(null);
+                setSuccessMessage('Mot de passe réinitialisé avec succès. Vous pouvez vous connecter.');
+                setMode('login');
+              }}
+              onBackToLogin={() => {
+                setError(null);
+                setMode('login');
+              }}
+            />
+          )}
+
+          <div className="text-center text-[11px] text-slate-400 mt-8">
+            En vous connectant, vous acceptez les Conditions Générales d'Utilisation de ReVibe FliP.
+          </div>
+        </div>
+      </div>
+
+      {/* ============ DESKTOP : layout split hero + formulaire ============ */}
+      <div className="hidden sm:flex min-h-screen bg-white flex-col md:flex-row relative">
       {/* 1. PANNEAU LATÉRAL GAUCHE */}
       <AuthSplitHero
         heading={
@@ -157,6 +227,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
           En vous connectant, vous acceptez les Conditions Générales d'Utilisation de ReVibe FliP.
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
