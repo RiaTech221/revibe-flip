@@ -24,7 +24,9 @@ import { SellerSpaceScreen } from '../screens/SellerSpaceScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { SellScreen } from '../screens/SellScreen';
 import { CategoriesScreen } from '../screens/CategoriesScreen';
+import { CartScreen } from '../screens/CartScreen';
 import { NotificationsPanelModal } from '../components/common/NotificationsPanelModal';
+import { CartToast } from '../components/common/CartToast';
 import { MaintenanceScreen } from '../screens/MaintenanceScreen';
 import { useAuth } from '../context/AuthContext';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
@@ -68,8 +70,10 @@ export const RootNavigator = () => {
         <Stack.Screen name="EditProduct" component={SellScreen} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} />
         <Stack.Screen name="Categories" component={CategoriesScreen} />
+        <Stack.Screen name="Panier" component={CartScreen} />
       </Stack.Navigator>
       <NotificationsPanelModal />
+      <CartToast />
     </>
   );
 };
