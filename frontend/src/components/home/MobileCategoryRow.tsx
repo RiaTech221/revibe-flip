@@ -33,7 +33,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({ categories
       <div className="flex items-center justify-between px-4 mt-4 mb-2.5">
         <h2 className="text-[17px] font-bold text-slate-900">Catégories populaires</h2>
         <Link
-          to="/catalog"
+          to="/categories"
           className="text-[13px] font-semibold text-purple-700 hover:text-purple-800"
         >
           Tout voir

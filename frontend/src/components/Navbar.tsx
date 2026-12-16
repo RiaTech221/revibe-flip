@@ -152,6 +152,7 @@ export const Navbar: React.FC = () => {
     const p = location.pathname;
     if (p === '/') return null;
     if (p.startsWith('/catalog')) return 'Explorer le dressing';
+    if (p.startsWith('/categories')) return 'Toutes les catégories';
     if (p.startsWith('/product')) return 'Article';
     if (p.startsWith('/messages')) return 'Discussions & Offres';
     if (p.startsWith('/profile')) return 'Mon Profil';

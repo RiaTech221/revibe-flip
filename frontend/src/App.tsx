@@ -27,6 +27,7 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 
 import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -145,6 +146,7 @@ const AppLayout: React.FC = () => {
           {/* 1. VITRINE CLIENT & SHOPPING */}
           <Route path="/" element={<HomePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/product/:id" element={<ProductDetailPage />} />
 
           {/* Achats & Suivi Client */}

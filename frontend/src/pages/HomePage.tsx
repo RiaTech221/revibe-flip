@@ -16,6 +16,7 @@ import { HomeHeroCarousel, HeroSlide } from '../components/home/HomeHeroCarousel
 import { HomeCategoryScroll, VisualCategory } from '../components/home/HomeCategoryScroll';
 import { HomeShowcaseSection, ShowcaseTab } from '../components/home/HomeShowcaseSection';
 import { MobileCategoryRow } from '../components/home/MobileCategoryRow';
+import { MobileRecentFeed } from '../components/home/MobileRecentFeed';
 import { formatImageUrl } from '../utils/imageUrl';
 import { buildCatalogSearchUrl } from '../utils/catalogSearchHelpers';
 
@@ -283,15 +284,19 @@ export const HomePage: React.FC = () => {
         />
       </div>
 
-      <HomeShowcaseSection
-        tabs={showcaseTabs}
-        activeTab={activeShowcaseTab}
-        setActiveTab={setActiveShowcaseTab}
-        products={displayedProducts}
-        loading={loading}
-        error={loadError}
-        onRetry={fetchData}
-      />
+      <MobileRecentFeed products={products} loading={loading} />
+
+      <div className="hidden sm:block">
+        <HomeShowcaseSection
+          tabs={showcaseTabs}
+          activeTab={activeShowcaseTab}
+          setActiveTab={setActiveShowcaseTab}
+          products={displayedProducts}
+          loading={loading}
+          error={loadError}
+          onRetry={fetchData}
+        />
+      </div>
 
     </div>
   );
