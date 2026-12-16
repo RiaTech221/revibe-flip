@@ -23,8 +23,8 @@ import { Product, Category } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { ProductCard } from '../components/common/ProductCard';
-import { EscrowBadge } from '../components/common/EscrowBadge';
-import { Sparkles } from 'lucide-react-native';
+import { AnnouncementBanner } from '../components/common/AnnouncementBanner';
+import { HeroCarousel } from '../components/home/HeroCarousel';
 import { productService } from '../services';
 import { getCategoryIcon } from '../utils/categoryIcons';
 
@@ -71,18 +71,10 @@ export const HomeScreen = ({ navigation }: any) => {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* Hero Escrow Banner */}
-        <View style={styles.heroBanner}>
-          <View style={styles.heroBadge}>
-            <Sparkles size={14} color={colors.primary} />
-            <Text style={styles.heroBadgeText}>100% Sécurisé Wave & Orange Money</Text>
-          </View>
-          <Text style={styles.heroTitle}>Achetez & Vendez de la Seconde Main en toute confiance</Text>
-          <Text style={styles.heroSubtitle}>
-            Vos fonds sont conservés par ReVibe FliP jusqu'à la confirmation de réception.
-          </Text>
-          <EscrowBadge style={{ marginTop: 12 }} />
-        </View>
+        {/* Annonce admin si active, sinon carrousel promo (comme le web) */}
+        <AnnouncementBanner navigation={navigation}>
+          <HeroCarousel products={products} navigation={navigation} />
+        </AnnouncementBanner>
 
         {/* Categories Carousel */}
         <View style={styles.sectionHeader}>
@@ -151,37 +143,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  heroBanner: {
-    backgroundColor: colors.primaryLight,
-    margin: 16,
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-  },
-  heroBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  heroBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    lineHeight: 26,
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginTop: 6,
-    lineHeight: 18,
   },
   sectionHeader: {
     flexDirection: 'row',

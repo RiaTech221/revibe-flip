@@ -7,7 +7,7 @@
  *  * - Grille responsive à deux colonnes avec infinite scroll et état de chargement
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
   SafeAreaView,
   FlatList,
+  type ScrollViewInstance,
 } from 'react-native';
 import { Product, Category } from '../types';
 import { colors } from '../theme/colors';
@@ -35,13 +36,16 @@ export const CatalogScreen = ({ route, navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [conditionFilter, setConditionFilter] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const filterScrollRef = useRef<ScrollViewInstance | null>(null);
+  const pillLayouts = useRef<Record<string, { x: number; width: number }>>({});
 
-  const fetchCatalog = async () => {
+  const fetchCatalog = async (queryOverride?: string) => {
     setLoading(true);
     try {
+      const effectiveQuery = queryOverride !== undefined ? queryOverride : searchQuery;
       const params: Record<string, any> = { limit: 24 };
       if (selectedCategory) params.categoryId = selectedCategory;
-      if (searchQuery.trim()) params.query = searchQuery.trim();
+      if (effectiveQuery.trim()) params.query = effectiveQuery.trim();
       if (conditionFilter) params.condition = conditionFilter;
 
       const [prodList, catList] = await Promise.all([
@@ -58,9 +62,40 @@ export const CatalogScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const routeCategoryId = route.params?.categoryId;
+  const routeQuery = route.params?.query;
+
+  // Synchronise les filtres quand on navigue vers cet onglet
+  // déjà monté (ex : carrousel hero, rangée catégories, liens d'annonce)
+  useEffect(() => {
+    if (routeCategoryId !== undefined) {
+      setSelectedCategory(routeCategoryId || null);
+    }
+  }, [routeCategoryId]);
+
+  useEffect(() => {
+    if (routeQuery !== undefined) {
+      setSearchQuery(routeQuery || '');
+      fetchCatalog(routeQuery || '');
+    }
+  }, [routeQuery]);
+
   useEffect(() => {
     fetchCatalog();
   }, [selectedCategory, conditionFilter]);
+
+  // Fait défiler la pill de la catégorie sélectionnée dans la zone visible
+  useEffect(() => {
+    const key = selectedCategory === null ? 'all' : `cat-${selectedCategory}`;
+    const layout = pillLayouts.current[key];
+    if (layout && filterScrollRef.current) {
+      // +16 = paddingHorizontal du contentContainer
+      filterScrollRef.current.scrollTo({
+        x: Math.max(0, layout.x + 16 - 24),
+        animated: true,
+      });
+    }
+  }, [selectedCategory, categories.length]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -79,10 +114,19 @@ export const CatalogScreen = ({ route, navigation }: any) => {
 
       {/* Category Pills */}
       <View style={styles.filterSection}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+        <ScrollView
+          ref={filterScrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScroll}
+        >
           <TouchableOpacity
             style={[styles.filterPill, selectedCategory === null && styles.filterPillActive]}
             onPress={() => setSelectedCategory(null)}
+            onLayout={(e) => {
+              const { x, width } = e.nativeEvent.layout;
+              pillLayouts.current['all'] = { x, width };
+            }}
           >
             <Text style={[styles.filterText, selectedCategory === null && styles.filterTextActive]}>
               Tous
@@ -95,6 +139,10 @@ export const CatalogScreen = ({ route, navigation }: any) => {
                 key={c.id}
                 style={[styles.filterPill, isSelected && styles.filterPillActive]}
                 onPress={() => setSelectedCategory(isSelected ? null : c.id)}
+                onLayout={(e) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  pillLayouts.current[`cat-${c.id}`] = { x, width };
+                }}
               >
                 <Text style={[styles.filterText, isSelected && styles.filterTextActive]}>
                   {c.name}

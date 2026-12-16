@@ -88,7 +88,7 @@ public class AuthService {
             }
         }
 
-        otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         String countryCode = request.getCountryCode() != null && !request.getCountryCode().isBlank()
                 ? request.getCountryCode().toUpperCase()
@@ -110,6 +110,7 @@ public class AuthService {
         challenge.setOtpExpiresAt(LocalDateTime.now().plusMinutes(OTP_TTL_MINUTES));
         challenge.setOtpAttempts(0);
         challenge.setOtpLastSentAt(LocalDateTime.now());
+        challenge.setOtpVerifiedAt(null);
         challenge.setFirstName(request.getFirstName() != null ? request.getFirstName().trim() : null);
         challenge.setLastName(request.getLastName() != null ? request.getLastName().trim() : null);
         challenge.setEmail(request.getEmail() != null && !request.getEmail().isBlank()
@@ -156,8 +157,10 @@ public class AuthService {
     }
 
     /**
-     * Validation d'un défi OTP d'inscription : crée le {@link User} (ACTIVE,
-     * vérifié) à partir du payload reporté, puis consomme le défi.
+     * Validation d'un défi OTP d'inscription : marque le défi comme vérifié et
+     * délivre un jeton de finalisation. Le {@link User} n'est créé qu'à
+     * l'appel de {@link #completeRegistration} une fois le mot de passe saisi —
+     * aucun compte sans mot de passe n'existe à ce stade.
      */
     private AuthResponse verifyRegistrationChallenge(OtpChallenge challenge, VerifyOtpRequest request) {
         if (userRepository.existsByPhone(challenge.getPhone())) {
@@ -195,7 +198,61 @@ public class AuthService {
             throw new IllegalArgumentException("Code OTP invalide (" + nextAttempts + "/" + MAX_OTP_ATTEMPTS + ").");
         }
 
-        User verifiedUser = userRepository.save(buildUserFromChallenge(challenge));
+        challenge.setOtpVerifiedAt(LocalDateTime.now());
+        clearChallengeOtp(challenge);
+        otpChallengeRepository.save(challenge);
+
+        return AuthResponse.builder()
+                .token(jwtUtil.generateRegistrationToken(challenge.getPhone()))
+                .tokenType("Bearer")
+                .user(null)
+                .build();
+    }
+
+    /**
+     * Finalisation de l'inscription : crée le {@link User} à partir du défi OTP
+     * vérifié et du mot de passe fourni, puis retourne la session complète.
+     * C'est le seul endroit où un compte est créé dans le flux d'inscription.
+     */
+    @Transactional
+    public AuthResponse completeRegistration(CompleteRegistrationRequest request) {
+        if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.REGISTRATION);
+
+        String phone;
+        try {
+            phone = jwtUtil.extractRegistrationPhone(request.getRegistrationToken());
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Jeton de finalisation invalide ou expiré. Veuillez recommencer l'inscription.");
+        }
+        if (phone == null || phone.isBlank()) {
+            throw new IllegalArgumentException("Jeton de finalisation invalide. Veuillez recommencer l'inscription.");
+        }
+
+        String cleanPhone = cleanPhoneNumber(phone);
+        OtpChallenge challenge = otpChallengeRepository.findByPhone(cleanPhone)
+                .orElseThrow(() -> new IllegalArgumentException("Aucune inscription en cours pour ce numéro. Veuillez recommencer."));
+
+        if (!OtpChallenge.PURPOSE_REGISTER.equals(challenge.getPurpose())
+                || challenge.getOtpVerifiedAt() == null) {
+            // Le défi est conservé : l'utilisateur peut encore valider l'OTP.
+            throw new IllegalArgumentException("La vérification OTP n'a pas abouti. Veuillez recommencer l'inscription.");
+        }
+
+        if (userRepository.existsByPhone(cleanPhone)) {
+            throw new IllegalStateException("Ce numéro de téléphone est déjà utilisé.");
+        }
+
+        if (challenge.getEmail() != null && !challenge.getEmail().isBlank()
+                && userRepository.existsByEmail(challenge.getEmail())) {
+            throw new IllegalStateException("Cette adresse email est déjà utilisée.");
+        }
+
+        validatePasswordStrength(request.getPassword());
+
+        User verifiedUser = buildUserFromChallenge(challenge);
+        verifiedUser.setPassword(passwordEncoder.encode(request.getPassword()));
+        verifiedUser.setMustChangePassword(false);
+        verifiedUser = userRepository.save(verifiedUser);
         otpChallengeRepository.delete(challenge);
 
         notificationService.createTemplatedNotification(
@@ -250,6 +307,17 @@ public class AuthService {
         challenge.setOtpCode(null);
         challenge.setOtpExpiresAt(null);
         challenge.setOtpAttempts(0);
+    }
+
+    /**
+     * Le quota « envoi SMS » (cooldown 60s + quota horaire) ne s'applique que
+     * si un SMS part réellement : en dev sans fournisseur configuré, aucun
+     * coût SMS n'est engagé et le contournement OTP rend le quota inutile.
+     */
+    private void checkSmsSendRateLimit(String phone, String clientIp) {
+        if (smsProvider.isConfigured()) {
+            otpRateLimiter.checkAndRecordSend(phone, clientIp);
+        }
     }
 
     private AuthResponse verifyLegacyUserOtp(String cleanPhone, VerifyOtpRequest request) {
@@ -324,13 +392,20 @@ public class AuthService {
         }
         String cleanPhone = cleanPhoneNumber(phone);
 
-        // Défi OTP en attente : le compte est créé directement depuis le
-        // payload sans passer par le code (mode test uniquement).
+        // Défi OTP en attente : on marque le défi vérifié et on délivre un
+        // jeton de finalisation — le compte sera créé par completeRegistration
+        // (mode test uniquement).
         var pendingChallenge = otpChallengeRepository.findByPhone(cleanPhone);
         if (pendingChallenge.isPresent()) {
-            User created = userRepository.save(buildUserFromChallenge(pendingChallenge.get()));
-            otpChallengeRepository.delete(pendingChallenge.get());
-            return buildAuthResponse(created);
+            OtpChallenge challenge = pendingChallenge.get();
+            challenge.setOtpVerifiedAt(LocalDateTime.now());
+            clearChallengeOtp(challenge);
+            otpChallengeRepository.save(challenge);
+            return AuthResponse.builder()
+                    .token(jwtUtil.generateRegistrationToken(challenge.getPhone()))
+                    .tokenType("Bearer")
+                    .user(null)
+                    .build();
         }
 
         User user = userRepository.findByPhone(cleanPhone)
@@ -365,7 +440,7 @@ public class AuthService {
     @Transactional
     public void resendOtp(String phone, String clientIp) {
         String cleanPhone = cleanPhoneNumber(phone);
-        otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         // Défi OTP d'inscription en attente : régénérer le code.
         var pendingChallenge = otpChallengeRepository.findByPhone(cleanPhone);
@@ -417,7 +492,7 @@ public class AuthService {
     @Transactional
     public void forgotPassword(String phone, String clientIp) {
         String cleanPhone = cleanPhoneNumber(phone);
-        otpRateLimiter.checkAndRecordSend(cleanPhone, clientIp);
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         findUserByPhoneFlexible(phone).ifPresent(user -> {
             if (Boolean.TRUE.equals(user.getIsSuspended())) {

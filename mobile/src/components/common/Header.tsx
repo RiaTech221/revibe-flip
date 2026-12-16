@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
 import { NotificationBellButton } from './NotificationBellButton';
+import { CartButton } from './CartButton';
 import { Logo } from './Logo';
 
 interface HeaderProps {
@@ -20,6 +21,7 @@ interface HeaderProps {
   onSearchPress?: () => void;
   rightAction?: React.ReactNode;
   hideNotifications?: boolean;
+  hideCart?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
   onBack,
   rightAction,
   hideNotifications = false,
+  hideCart = false,
 }) => {
   return (
     <View style={styles.container}>
@@ -51,6 +54,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       <View style={styles.rightContainer}>
         {rightAction}
+        {!hideCart && <CartButton />}
         {!hideNotifications && <NotificationBellButton />}
       </View>
     </View>

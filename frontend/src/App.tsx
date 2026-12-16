@@ -17,6 +17,7 @@ import { ToastProvider } from './context/ToastContext';
 import { shouldShowMaintenance } from './utils/platformStatus';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { Navbar } from './components/Navbar';
+import { MobileTabBar } from './components/MobileTabBar';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -26,6 +27,7 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 
 import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -79,6 +81,13 @@ const AppLayout: React.FC = () => {
   const isMessagesRoute = location.pathname.startsWith('/messages');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const isStorefront = !isAdminRoute && !isSellerRoute && !isAuthPage;
+  // Écrans « push » du natif (détail produit, checkout, commandes, paiement) :
+  // pas de tab bar — la fiche produit a sa propre barre d'actions fixes.
+  const isStackRoute =
+    location.pathname.startsWith('/product/') ||
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/orders') ||
+    location.pathname.startsWith('/payment');
 
   const disabledFeatureLabels: string[] = [];
   if (!status.registrationEnabled) disabledFeatureLabels.push('Inscription');
@@ -144,6 +153,7 @@ const AppLayout: React.FC = () => {
           {/* 1. VITRINE CLIENT & SHOPPING */}
           <Route path="/" element={<HomePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/product/:id" element={<ProductDetailPage />} />
 
           {/* Achats & Suivi Client */}
@@ -246,7 +256,15 @@ const AppLayout: React.FC = () => {
         </Routes>
         </Suspense>
       </main>
+      {isStorefront && !isStackRoute && (
+        <div
+          aria-hidden="true"
+          className="sm:hidden"
+          style={{ height: 'calc(3.875rem + env(safe-area-inset-bottom, 0px))' }}
+        />
+      )}
       {isStorefront && !isMessagesRoute && <Footer />}
+      {isStorefront && !isStackRoute && <MobileTabBar />}
       <AuthModal />
       <CartDrawer />
     </div>

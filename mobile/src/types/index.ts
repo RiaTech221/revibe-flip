@@ -304,3 +304,12 @@ export interface ContactUnlockInitiation {
   amount: number;
   currency: string;
 }
+
+export interface AnnouncementBanner {
+  enabled: boolean;
+  message: string;
+  link?: string;
+  startDate?: string;
+  endDate?: string;
+  isCurrentlyActive: boolean;
+}

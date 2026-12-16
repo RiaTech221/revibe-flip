@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
 import { PlatformStatusProvider } from './src/context/PlatformStatusContext';
 import { FavoritesProvider } from './src/context/FavoritesContext';
+import { CartProvider } from './src/context/CartContext';
 import { MessagingProvider } from './src/context/MessagingContext';
 import { NotificationProvider } from './src/context/NotificationContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
@@ -29,6 +30,7 @@ export default function App() {
       <AuthProvider>
         <PlatformStatusProvider>
           <FavoritesProvider>
+            <CartProvider>
             <MessagingProvider>
               <NotificationProvider>
                 <NavigationContainer>
@@ -37,6 +39,7 @@ export default function App() {
                 </NavigationContainer>
               </NotificationProvider>
             </MessagingProvider>
+            </CartProvider>
           </FavoritesProvider>
         </PlatformStatusProvider>
       </AuthProvider>

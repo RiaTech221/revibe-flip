@@ -31,4 +31,5 @@ export type RootStackParamList = {
   EditProduct: { product: Product };
   EditProfile: undefined;
   Categories: undefined;
+  Panier: undefined;
 };

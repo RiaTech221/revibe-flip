@@ -134,7 +134,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return new LimitRule("contact", 10);
         }
         if (normalized.startsWith("/api/uploads")) {
-            return new LimitRule("uploads", 15);
+            // GET = service d'images (catalogue, fiches produits, galeries) : quota large
+            // car une seule page peut déclencher des dizaines de requêtes.
+            // POST = dépôt de fichiers : quota strict anti-abus.
+            return HttpMethod.GET.matches(method)
+                    ? new LimitRule("uploads-read", 600)
+                    : new LimitRule("uploads", 15);
         }
         if (HttpMethod.POST.matches(method)
                 && (normalized.equals("/api/products") || normalized.equals("/api/seller/products"))) {
