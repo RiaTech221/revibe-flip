@@ -77,12 +77,23 @@ export const AuthModal: React.FC = () => {
     setError(null);
     setLoading(true);
     try {
-      await authApi.register(formData, turnstileToken);
+      const res = await authApi.register(formData, turnstileToken);
+      const data = res.data?.data;
+      if (data?.user && data?.token) {
+        login(data.token, data.user);
+        closeAuthModal();
+        if (data.user?.role === 'ROLE_ADMIN' || data.user?.role === 'ROLE_COLLABORATOR') {
+          navigate('/admin', { replace: true });
+        }
+        return;
+      }
       setPhoneForOtp(formData.phone);
       setMode('otp');
     } catch (err: any) {
       setError(
-        extractPlatformErrorMessage(err) || "Erreur lors de l'inscription."
+        extractPlatformErrorMessage(err) ||
+          err.response?.data?.message ||
+          "Erreur lors de l'inscription."
       );
     } finally {
       setLoading(false);

@@ -82,6 +82,10 @@ public class PlatformStatusService {
         return getStatus().isContactMaskingBotEnabled();
     }
 
+    public boolean isRegistrationOtpEnabled() {
+        return getStatus().isRegistrationOtpEnabled();
+    }
+
     public void evictCache() {
         cache.set(null);
     }
@@ -113,6 +117,7 @@ public class PlatformStatusService {
 
         boolean oldMaintenance = Boolean.TRUE.equals(setting.getMaintenanceMode());
         boolean oldRegistration = !Boolean.FALSE.equals(setting.getRegistrationEnabled());
+        boolean oldRegistrationOtp = !Boolean.FALSE.equals(setting.getRegistrationOtpEnabled());
         boolean oldPayment = !Boolean.FALSE.equals(setting.getPaymentEnabled());
         boolean oldPublication = !Boolean.FALSE.equals(setting.getListingPublicationEnabled());
         boolean oldMessaging = !Boolean.FALSE.equals(setting.getMessagingEnabled());
@@ -127,6 +132,9 @@ public class PlatformStatusService {
         }
         if (request.getRegistrationEnabled() != null) {
             setting.setRegistrationEnabled(request.getRegistrationEnabled());
+        }
+        if (request.getRegistrationOtpEnabled() != null) {
+            setting.setRegistrationOtpEnabled(request.getRegistrationOtpEnabled());
         }
         if (request.getPaymentEnabled() != null) {
             setting.setPaymentEnabled(request.getPaymentEnabled());
@@ -156,6 +164,7 @@ public class PlatformStatusService {
 
         logToggleChange(admin, saved.getId(), "maintenance_mode", oldMaintenance, updated.isMaintenanceMode());
         logToggleChange(admin, saved.getId(), "registration_enabled", oldRegistration, updated.isRegistrationEnabled());
+        logToggleChange(admin, saved.getId(), "registration_otp_enabled", oldRegistrationOtp, updated.isRegistrationOtpEnabled());
         logToggleChange(admin, saved.getId(), "payment_enabled", oldPayment, updated.isPaymentEnabled());
         logToggleChange(admin, saved.getId(), "listing_publication_enabled", oldPublication, updated.isListingPublicationEnabled());
         logToggleChange(admin, saved.getId(), "messaging_enabled", oldMessaging, updated.isMessagingEnabled());

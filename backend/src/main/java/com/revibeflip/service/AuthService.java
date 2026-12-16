@@ -61,6 +61,9 @@ public class AuthService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AppTextTemplateService appTextTemplateService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformStatusService platformStatusService;
+
     @Value("${revibeflip.sms.api-key:}")
     private String smsApiKey;
 
@@ -88,18 +91,34 @@ public class AuthService {
             }
         }
 
-        checkSmsSendRateLimit(cleanPhone, clientIp);
-
         String countryCode = request.getCountryCode() != null && !request.getCountryCode().isBlank()
                 ? request.getCountryCode().toUpperCase()
                 : "SN";
+        String firstName = request.getFirstName() != null ? request.getFirstName().trim() : null;
+        String lastName = request.getLastName() != null ? request.getLastName().trim() : null;
+        String email = request.getEmail() != null && !request.getEmail().isBlank()
+                ? request.getEmail().trim().toLowerCase() : null;
+        boolean hasPassword = request.getPassword() != null && !request.getPassword().isBlank();
+        String encodedPassword = hasPassword ? passwordEncoder.encode(request.getPassword()) : null;
+
+        boolean requireOtp = platformStatusService == null || platformStatusService.isRegistrationOtpEnabled();
+        if (!requireOtp) {
+            otpChallengeRepository.findByPhone(cleanPhone).ifPresent(otpChallengeRepository::delete);
+            User directUser = userRepository.save(buildVerifiedActiveUser(
+                    firstName, lastName, cleanPhone, email, countryCode, encodedPassword
+            ));
+            sendWelcomeNotification(directUser);
+            AuthResponse response = buildAuthResponse(directUser);
+            response.setOtpRequired(false);
+            return response;
+        }
+
+        checkSmsSendRateLimit(cleanPhone, clientIp);
 
         String rawOtp = generateOtp();
-        boolean hasPassword = request.getPassword() != null && !request.getPassword().isBlank();
 
         // Le compte n'est PAS créé ici : le défi OTP est persisté et le User
-        // sera créé dans verifyOtp() une fois le code validé. Un nouveau
-        // register sur un défi existant remplace le code (renvoi de SMS).
+        // sera créé dans completeRegistration() une fois OTP + mot de passe validés.
         OtpChallenge challenge = otpChallengeRepository.findByPhone(cleanPhone)
                 .orElseGet(() -> OtpChallenge.builder()
                         .phone(cleanPhone)
@@ -111,12 +130,11 @@ public class AuthService {
         challenge.setOtpAttempts(0);
         challenge.setOtpLastSentAt(LocalDateTime.now());
         challenge.setOtpVerifiedAt(null);
-        challenge.setFirstName(request.getFirstName() != null ? request.getFirstName().trim() : null);
-        challenge.setLastName(request.getLastName() != null ? request.getLastName().trim() : null);
-        challenge.setEmail(request.getEmail() != null && !request.getEmail().isBlank()
-                ? request.getEmail().trim().toLowerCase() : null);
+        challenge.setFirstName(firstName);
+        challenge.setLastName(lastName);
+        challenge.setEmail(email);
         challenge.setCountryCode(countryCode);
-        challenge.setEncodedPassword(hasPassword ? passwordEncoder.encode(request.getPassword()) : null);
+        challenge.setEncodedPassword(encodedPassword);
         otpChallengeRepository.save(challenge);
 
         smsProvider.sendSms(
@@ -132,6 +150,7 @@ public class AuthService {
                 .token(null)
                 .tokenType("Bearer")
                 .user(null)
+                .otpRequired(true)
                 .build();
     }
 
@@ -255,41 +274,43 @@ public class AuthService {
         verifiedUser = userRepository.save(verifiedUser);
         otpChallengeRepository.delete(challenge);
 
-        notificationService.createTemplatedNotification(
-                verifiedUser,
-                "notif.otp.welcome",
-                Map.of("userName", verifiedUser.getFullName() != null ? verifiedUser.getFullName() : ""),
-                "Bienvenue sur ReVibe FliP !",
-                "Votre compte a été validé avec succès. Découvrez nos articles ou publiez votre première annonce.",
-                NotificationType.OTP,
-                "/catalog"
-        );
+        sendWelcomeNotification(verifiedUser);
 
-        String token = jwtUtil.generateToken(verifiedUser, verifiedUser.getId(), verifiedUser.getRole().name(), verifiedUser.getFullName());
-        String refreshToken = refreshTokenService.createRefreshToken(verifiedUser);
-
-        return AuthResponse.builder()
-                .token(token)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .user(UserDto.fromEntity(verifiedUser))
-                .build();
+        return buildAuthResponse(verifiedUser);
     }
 
     private User buildUserFromChallenge(OtpChallenge challenge) {
-        String countryCode = challenge.getCountryCode() != null && !challenge.getCountryCode().isBlank()
-                ? challenge.getCountryCode().toUpperCase()
+        return buildVerifiedActiveUser(
+                challenge.getFirstName(),
+                challenge.getLastName(),
+                challenge.getPhone(),
+                challenge.getEmail(),
+                challenge.getCountryCode(),
+                challenge.getEncodedPassword()
+        );
+    }
+
+    private User buildVerifiedActiveUser(
+            String firstName,
+            String lastName,
+            String phone,
+            String email,
+            String rawCountryCode,
+            String encodedPassword
+    ) {
+        String countryCode = rawCountryCode != null && !rawCountryCode.isBlank()
+                ? rawCountryCode.toUpperCase()
                 : "SN";
         Country country = countryRepository.findByCode(countryCode)
                 .orElseGet(() -> countryRepository.findByCode("SN").orElse(null));
-        boolean hasPassword = challenge.getEncodedPassword() != null && !challenge.getEncodedPassword().isBlank();
+        boolean hasPassword = encodedPassword != null && !encodedPassword.isBlank();
 
         return User.builder()
-                .firstName(challenge.getFirstName())
-                .lastName(challenge.getLastName())
-                .phone(challenge.getPhone())
-                .email(challenge.getEmail())
-                .password(challenge.getEncodedPassword())
+                .firstName(firstName)
+                .lastName(lastName)
+                .phone(phone)
+                .email(email)
+                .password(encodedPassword)
                 .mustChangePassword(!hasPassword)
                 .role(Role.ROLE_USER)
                 .status(AccountStatus.ACTIVE)
@@ -301,6 +322,18 @@ public class AuthService {
                 .reviewCount(0)
                 .isSuspended(false)
                 .build();
+    }
+
+    private void sendWelcomeNotification(User verifiedUser) {
+        notificationService.createTemplatedNotification(
+                verifiedUser,
+                "notif.otp.welcome",
+                Map.of("userName", verifiedUser.getFullName() != null ? verifiedUser.getFullName() : ""),
+                "Bienvenue sur ReVibe FliP !",
+                "Votre compte a été validé avec succès. Découvrez nos articles ou publiez votre première annonce.",
+                NotificationType.OTP,
+                "/catalog"
+        );
     }
 
     private void clearChallengeOtp(OtpChallenge challenge) {

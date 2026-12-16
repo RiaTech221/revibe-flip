@@ -32,6 +32,7 @@ export const RegisterPage: React.FC = () => {
   const { login } = useAuth();
   const { status: platformStatus } = usePlatformStatus();
   const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
+  const otpRequired = platformStatus.registrationOtpEnabled !== false;
   const navigate = useNavigate();
 
   const [step, setStep] = useState<'REGISTER' | 'OTP' | 'PASSWORD'>('REGISTER');
@@ -46,12 +47,19 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
 
     try {
-      await authApi.register(formData, turnstileToken);
+      const res = await authApi.register(formData, turnstileToken);
+      const data = res.data?.data;
       setPhoneForOtp(formData.phone);
+      if (data?.user && data?.token) {
+        login(data.token, data.user);
+        navigate('/', { replace: true });
+        return;
+      }
       setStep('OTP');
     } catch (err: any) {
       setError(
         extractPlatformErrorMessage(err) ||
+          err.response?.data?.message ||
           "Erreur lors de l'inscription."
       );
     } finally {
@@ -152,18 +160,20 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         <div className="flex-1 px-6 pb-10 pt-2">
-          {/* Indicateur d'étapes */}
-          <div className="flex items-center gap-1.5 mb-4">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className={`h-1.5 rounded ${n === mobileStepIndex ? 'w-7 bg-purple-700' : 'w-[18px] bg-slate-200'}`}
-              />
-            ))}
-            <span className="text-xs font-bold text-slate-600 ml-1.5">
-              Étape {mobileStepIndex} / 3
-            </span>
-          </div>
+          {/* Indicateur d'étapes (masqué si l'OTP d'inscription est désactivé) */}
+          {otpRequired && (
+            <div className="flex items-center gap-1.5 mb-4">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className={`h-1.5 rounded ${n === mobileStepIndex ? 'w-7 bg-purple-700' : 'w-[18px] bg-slate-200'}`}
+                />
+              ))}
+              <span className="text-xs font-bold text-slate-600 ml-1.5">
+                Étape {mobileStepIndex} / 3
+              </span>
+            </div>
+          )}
 
           {step === 'REGISTER' && (
             <MobileRegisterPhoneStep

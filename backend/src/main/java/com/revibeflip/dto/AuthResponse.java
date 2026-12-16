@@ -21,4 +21,7 @@ public class AuthResponse {
 
     private String tokenType;
     private UserDto user;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean otpRequired;
 }
