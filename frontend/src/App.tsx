@@ -17,6 +17,7 @@ import { ToastProvider } from './context/ToastContext';
 import { shouldShowMaintenance } from './utils/platformStatus';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { Navbar } from './components/Navbar';
+import { MobileTabBar } from './components/MobileTabBar';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -246,7 +247,15 @@ const AppLayout: React.FC = () => {
         </Routes>
         </Suspense>
       </main>
+      {isStorefront && (
+        <div
+          aria-hidden="true"
+          className="sm:hidden"
+          style={{ height: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
+        />
+      )}
       {isStorefront && !isMessagesRoute && <Footer />}
+      {isStorefront && <MobileTabBar />}
       <AuthModal />
       <CartDrawer />
     </div>
