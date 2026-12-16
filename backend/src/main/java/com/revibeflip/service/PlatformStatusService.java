@@ -78,6 +78,10 @@ public class PlatformStatusService {
         };
     }
 
+    public boolean isContactMaskingBotEnabled() {
+        return getStatus().isContactMaskingBotEnabled();
+    }
+
     public void evictCache() {
         cache.set(null);
     }
@@ -112,6 +116,7 @@ public class PlatformStatusService {
         boolean oldPayment = !Boolean.FALSE.equals(setting.getPaymentEnabled());
         boolean oldPublication = !Boolean.FALSE.equals(setting.getListingPublicationEnabled());
         boolean oldMessaging = !Boolean.FALSE.equals(setting.getMessagingEnabled());
+        boolean oldContactBot = !Boolean.FALSE.equals(setting.getContactMaskingBotEnabled());
 
         if (request.getMaintenanceMode() != null) {
             setting.setMaintenanceMode(request.getMaintenanceMode());
@@ -132,6 +137,9 @@ public class PlatformStatusService {
         if (request.getMessagingEnabled() != null) {
             setting.setMessagingEnabled(request.getMessagingEnabled());
         }
+        if (request.getContactMaskingBotEnabled() != null) {
+            setting.setContactMaskingBotEnabled(request.getContactMaskingBotEnabled());
+        }
 
         // Message par défaut si la maintenance est activée sans texte
         if (Boolean.TRUE.equals(setting.getMaintenanceMode())
@@ -151,6 +159,7 @@ public class PlatformStatusService {
         logToggleChange(admin, saved.getId(), "payment_enabled", oldPayment, updated.isPaymentEnabled());
         logToggleChange(admin, saved.getId(), "listing_publication_enabled", oldPublication, updated.isListingPublicationEnabled());
         logToggleChange(admin, saved.getId(), "messaging_enabled", oldMessaging, updated.isMessagingEnabled());
+        logToggleChange(admin, saved.getId(), "contact_masking_bot_enabled", oldContactBot, updated.isContactMaskingBotEnabled());
 
         return updated;
     }

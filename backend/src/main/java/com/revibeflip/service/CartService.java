@@ -41,6 +41,9 @@ public class CartService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactUnlockService contactUnlockService;
+
     private final Random random = new Random();
 
     private static final List<OrderStatus> ACTIVE_ORDER_STATUSES = List.of(
@@ -383,6 +386,11 @@ public class CartService {
     private OrderDto enrichOrderDto(Order order) {
         OrderDto dto = OrderDto.fromEntity(order);
         deliveryRepository.findByOrderId(order.getId()).ifPresent(d -> dto.setDelivery(DeliveryDto.fromEntity(d)));
+        if (order.getBuyer() != null && order.getSeller() != null) {
+            boolean unlocked = contactUnlockService != null
+                    && contactUnlockService.isSellerPhoneUnlockedForBuyer(order.getBuyer().getId(), order.getSeller().getId());
+            dto.setSeller(UserDto.sanitizedForParticipant(order.getSeller(), unlocked));
+        }
         return dto;
     }
 }

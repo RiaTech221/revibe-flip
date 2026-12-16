@@ -161,7 +161,7 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   };
 
   const handleToggleFeature = (
-    key: 'registrationEnabled' | 'paymentEnabled' | 'listingPublicationEnabled' | 'messagingEnabled',
+    key: 'registrationEnabled' | 'paymentEnabled' | 'listingPublicationEnabled' | 'messagingEnabled' | 'contactMaskingBotEnabled',
     label: string
   ) => {
     if (!statusForm || savingKey) return;
@@ -183,7 +183,7 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   };
 
   const featureToggles: Array<{
-    key: 'registrationEnabled' | 'paymentEnabled' | 'listingPublicationEnabled' | 'messagingEnabled';
+    key: 'registrationEnabled' | 'paymentEnabled' | 'listingPublicationEnabled' | 'messagingEnabled' | 'contactMaskingBotEnabled';
     label: string;
     description: string;
   }> = [
@@ -206,6 +206,11 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
       key: 'messagingEnabled',
       label: 'Messagerie',
       description: 'Envoi de messages et discussions.',
+    },
+    {
+      key: 'contactMaskingBotEnabled',
+      label: 'Bot masquage contacts',
+      description: 'Remplace numéros/liens dans le chat.',
     },
   ];
 
@@ -318,8 +323,8 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                 </div>
               </div>
 
-              {/* 4 interrupteurs de fonctionnalités sur 1 ligne desktop */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {/* 5 interrupteurs de fonctionnalités */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                 {featureToggles.map((item) => {
                   const enabled = statusForm[item.key];
                   const isSaving = savingKey === item.key;

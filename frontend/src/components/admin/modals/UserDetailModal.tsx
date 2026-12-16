@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AdminUserDetail } from '../../../types';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
@@ -21,16 +22,16 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
   formatPrice,
 }) => {
   useModalDismiss(Boolean(userDetail), onClose);
-  if (!userDetail) return null;
+  if (!userDetail || typeof document === 'undefined') return null;
 
   const { user, products, purchases, sales, totalEarned } = userDetail;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -106,6 +107,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -273,6 +273,9 @@ export interface Conversation {
   productCondition?: string;
   buyer: User;
   seller: User;
+  sellerPhoneUnlocked?: boolean;
+  sellerPhone?: string | null;
+  phoneUnlockFee?: number;
   referencedProducts?: Product[];
   activeOffer?: ChatOffer;
   lastMessagePreview?: string;
@@ -499,6 +502,8 @@ export interface PlatformSettings {
   currency: string;
   offerValidityHours?: number;
   reservationDurationHours?: number;
+  sellerPhoneUnlockFee?: number;
+  contactMaskingBotEnabled?: boolean;
   updatedBy: string;
   updatedAt: string;
 }
@@ -757,6 +762,56 @@ export interface SendTestSmsResult {
   provider: SmsProviderType;
   maskedPhone: string;
   message: string;
+}
+
+export interface ContactUnlockStatus {
+  sellerId: number;
+  sellerName?: string;
+  unlocked: boolean;
+  sellerPhone?: string | null;
+  feeAmount: number;
+  currency: string;
+  pendingReference?: string | null;
+  status?: 'INITIATED' | 'UNLOCKED' | 'FAILED' | null;
+  unlockedAt?: string | null;
+}
+
+export interface ContactUnlockInitiation {
+  alreadyUnlocked: boolean;
+  unlocked: boolean;
+  sellerId: number;
+  sellerPhone?: string | null;
+  unlockId?: number;
+  reference?: string;
+  token?: string;
+  redirectUrl?: string;
+  amount: number;
+  currency: string;
+}
+
+export interface ContactMaskingEvent {
+  id: number;
+  conversationId?: number | null;
+  messageId?: number | null;
+  senderId?: number | null;
+  senderName: string;
+  senderPhone?: string | null;
+  recipientId?: number | null;
+  recipientName?: string | null;
+  detectionType: string;
+  matchCount: number;
+  originalExcerpt?: string | null;
+  maskedContent?: string | null;
+  sourceChannel: string;
+  createdAt: string;
+}
+
+export interface ContactBotOverview {
+  enabled: boolean;
+  totalEvents: number;
+  eventsLast24h: number;
+  uniqueSendersCount: number;
+  recentEvents: ContactMaskingEvent[];
 }
 
 export type TextTemplateCategory = 'OTP_SMS' | 'NOTIFICATION' | 'HELP_PAGE';

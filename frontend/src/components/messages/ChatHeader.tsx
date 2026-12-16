@@ -7,7 +7,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Conversation, User, ChatOffer } from '../../types';
-import { Tag, CreditCard, ExternalLink, ArrowLeft } from 'lucide-react';
+import { Tag, CreditCard, ExternalLink, ArrowLeft, Phone, Lock } from 'lucide-react';
 import { formatImageUrl } from '../../utils/imageUrl';
 
 interface ChatHeaderProps {
@@ -16,6 +16,7 @@ interface ChatHeaderProps {
   latestOffer: ChatOffer | null;
   onOpenMakeOffer: () => void;
   onOpenPaymentModal: (offer: ChatOffer) => void;
+  onOpenUnlockPhone?: () => void;
   formatPrice: (amount: number) => string;
   onBackMobile?: () => void;
   messagingDisabled?: boolean;
@@ -28,6 +29,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   latestOffer,
   onOpenMakeOffer,
   onOpenPaymentModal,
+  onOpenUnlockPhone,
   formatPrice,
   onBackMobile,
   messagingDisabled = false,
@@ -79,6 +81,31 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
 
         {/* Actions Rapides En-tête */}
         <div className="flex flex-wrap items-center gap-2">
+          {isBuyer && (
+            activeConversation.sellerPhoneUnlocked && activeConversation.sellerPhone ? (
+              <a
+                href={`tel:${activeConversation.sellerPhone}`}
+                className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-black text-xs inline-flex items-center gap-1.5 transition-colors"
+                title="Appeler le vendeur"
+              >
+                <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{activeConversation.sellerPhone}</span>
+              </a>
+            ) : onOpenUnlockPhone ? (
+              <button
+                type="button"
+                onClick={onOpenUnlockPhone}
+                disabled={paymentDisabled}
+                className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-black text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Lock className="w-3.5 h-3.5 text-purple-700" />
+                <span>
+                  Voir le numéro ({new Intl.NumberFormat('fr-FR').format(activeConversation.phoneUnlockFee ?? 500)} FCFA)
+                </span>
+              </button>
+            ) : null
+          )}
+
           {isSeller && (
             <button
               onClick={onOpenMakeOffer}

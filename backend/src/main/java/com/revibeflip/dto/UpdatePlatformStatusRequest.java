@@ -20,4 +20,5 @@ public class UpdatePlatformStatusRequest {
     private Boolean paymentEnabled;
     private Boolean listingPublicationEnabled;
     private Boolean messagingEnabled;
+    private Boolean contactMaskingBotEnabled;
 }

@@ -1049,6 +1049,7 @@ public class AdminService {
         setting.setCurrency(req.getCurrency().trim());
         if (req.getOfferValidityHours() != null) setting.setOfferValidityHours(req.getOfferValidityHours());
         if (req.getReservationDurationHours() != null) setting.setReservationDurationHours(req.getReservationDurationHours());
+        if (req.getSellerPhoneUnlockFee() != null) setting.setSellerPhoneUnlockFee(req.getSellerPhoneUnlockFee());
         setting.setUpdatedBy(admin);
 
         PlatformSetting saved = platformSettingRepository.save(setting);
