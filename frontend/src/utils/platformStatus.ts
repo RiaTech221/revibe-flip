@@ -12,6 +12,7 @@ export interface PlatformStatus {
   maintenanceMode: boolean;
   maintenanceMessage: string | null;
   registrationEnabled: boolean;
+  registrationOtpEnabled: boolean;
   paymentEnabled: boolean;
   listingPublicationEnabled: boolean;
   messagingEnabled: boolean;
@@ -25,6 +26,7 @@ export const DEFAULT_PLATFORM_STATUS: PlatformStatus = {
   maintenanceMode: false,
   maintenanceMessage: null,
   registrationEnabled: true,
+  registrationOtpEnabled: true,
   paymentEnabled: true,
   listingPublicationEnabled: true,
   messagingEnabled: true,
@@ -49,6 +51,7 @@ export function parsePlatformStatus(raw: unknown): PlatformStatus {
         ? obj.maintenanceMessage.trim()
         : null,
     registrationEnabled: obj.registrationEnabled !== false,
+    registrationOtpEnabled: obj.registrationOtpEnabled !== false,
     paymentEnabled: obj.paymentEnabled !== false,
     listingPublicationEnabled: obj.listingPublicationEnabled !== false,
     messagingEnabled: obj.messagingEnabled !== false,

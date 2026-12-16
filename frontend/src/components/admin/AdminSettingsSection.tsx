@@ -161,7 +161,13 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   };
 
   const handleToggleFeature = (
-    key: 'registrationEnabled' | 'paymentEnabled' | 'listingPublicationEnabled' | 'messagingEnabled' | 'contactMaskingBotEnabled',
+    key:
+      | 'registrationEnabled'
+      | 'registrationOtpEnabled'
+      | 'paymentEnabled'
+      | 'listingPublicationEnabled'
+      | 'messagingEnabled'
+      | 'contactMaskingBotEnabled',
     label: string
   ) => {
     if (!statusForm || savingKey) return;
@@ -183,7 +189,13 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   };
 
   const featureToggles: Array<{
-    key: 'registrationEnabled' | 'paymentEnabled' | 'listingPublicationEnabled' | 'messagingEnabled' | 'contactMaskingBotEnabled';
+    key:
+      | 'registrationEnabled'
+      | 'registrationOtpEnabled'
+      | 'paymentEnabled'
+      | 'listingPublicationEnabled'
+      | 'messagingEnabled'
+      | 'contactMaskingBotEnabled';
     label: string;
     description: string;
   }> = [
@@ -191,6 +203,11 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
       key: 'registrationEnabled',
       label: 'Inscription',
       description: 'Création de nouveaux comptes.',
+    },
+    {
+      key: 'registrationOtpEnabled',
+      label: 'OTP à l’inscription',
+      description: 'Vérification SMS obligatoire.',
     },
     {
       key: 'paymentEnabled',
@@ -323,8 +340,8 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
                 </div>
               </div>
 
-              {/* 5 interrupteurs de fonctionnalités */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              {/* 6 interrupteurs de fonctionnalités */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {featureToggles.map((item) => {
                   const enabled = statusForm[item.key];
                   const isSaving = savingKey === item.key;

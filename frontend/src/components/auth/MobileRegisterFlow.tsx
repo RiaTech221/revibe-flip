@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { TurnstileWidget, isTurnstileEnabled } from '../security/TurnstileWidget';
 import { authApi } from '../../services/authService';
+import { usePlatformStatus } from '../../context/PlatformStatusContext';
 
 /* ============================ Utilitaires (identiques au natif) ============================ */
 
@@ -65,7 +66,10 @@ interface MobileRegisterPhoneStepProps {
   error?: string | null;
   disabled: boolean;
   disabledMessage?: string;
-  onSubmit: (formData: { phone: string; countryCode: string }, turnstileToken?: string) => void;
+  onSubmit: (
+    formData: { phone: string; countryCode: string; password?: string },
+    turnstileToken?: string
+  ) => void;
   onSwitchToLogin?: () => void;
 }
 
@@ -77,7 +81,13 @@ export const MobileRegisterPhoneStep: React.FC<MobileRegisterPhoneStepProps> = (
   onSubmit,
   onSwitchToLogin,
 }) => {
+  const { status: platformStatus } = usePlatformStatus();
+  const otpRequired = platformStatus.registrationOtpEnabled !== false;
+
   const [phoneDisplay, setPhoneDisplay] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
@@ -95,7 +105,21 @@ export const MobileRegisterPhoneStep: React.FC<MobileRegisterPhoneStepProps> = (
       setLocalError('Veuillez saisir un numéro sénégalais valide au format 7X XXX XX XX.');
       return;
     }
-    onSubmit({ phone: `+221${digits}`, countryCode: 'SN' }, turnstileToken || undefined);
+    if (!otpRequired) {
+      const validationError = validateNewPassword(password, confirmPassword);
+      if (validationError) {
+        setLocalError(validationError);
+        return;
+      }
+    }
+    onSubmit(
+      {
+        phone: `+221${digits}`,
+        countryCode: 'SN',
+        ...(otpRequired ? {} : { password }),
+      },
+      turnstileToken || undefined
+    );
   };
 
   return (
@@ -103,7 +127,9 @@ export const MobileRegisterPhoneStep: React.FC<MobileRegisterPhoneStepProps> = (
       <div className="mb-6">
         <h2 className="text-[26px] font-extrabold text-slate-900 mb-2">Rejoignez la communauté</h2>
         <p className="text-sm text-slate-600 leading-relaxed">
-          Entrez votre numéro sénégalais pour recevoir votre code de vérification par SMS.
+          {otpRequired
+            ? 'Entrez votre numéro sénégalais pour recevoir votre code de vérification par SMS.'
+            : 'Entrez votre numéro sénégalais et créez votre mot de passe pour accéder directement à ReVibe FliP.'}
         </p>
       </div>
 
@@ -144,6 +170,66 @@ export const MobileRegisterPhoneStep: React.FC<MobileRegisterPhoneStepProps> = (
         </div>
       </div>
 
+      {!otpRequired && (
+        <>
+          <div className="mb-4">
+            <label className={labelClass}>Mot de passe *</label>
+            <div className={inputWrap}>
+              <Lock className="w-[18px] h-[18px] text-slate-500 mr-2.5 shrink-0" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                disabled={disabled || loading}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (localError) setLocalError(null);
+                }}
+                placeholder="Min. 8 car. (A-Z, a-z, 0-9)"
+                className={inputBase}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                className="p-1 text-slate-500"
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <label className={labelClass}>Confirmer le mot de passe *</label>
+            <div className={inputWrap}>
+              <Lock className="w-[18px] h-[18px] text-slate-500 mr-2.5 shrink-0" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                disabled={disabled || loading}
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (localError) setLocalError(null);
+                }}
+                placeholder="••••••••"
+                className={inputBase}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                className="p-1 text-slate-500"
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
       <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
       <button
@@ -156,7 +242,7 @@ export const MobileRegisterPhoneStep: React.FC<MobileRegisterPhoneStepProps> = (
         {loading ? (
           <Loader2 className="w-4 h-4 animate-spin" />
         ) : (
-          <span>Continuer</span>
+          <span>{otpRequired ? 'Continuer' : 'Créer mon compte'}</span>
         )}
       </button>
 
