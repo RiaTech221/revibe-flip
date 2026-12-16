@@ -256,13 +256,19 @@ public class OtpSmsConfigService {
                 : envKey;
         String intechSender = db != null && !isBlank(db.getIntechSenderId()) ? db.getIntechSenderId().trim() : envSender;
 
+        String envTwilioSid = !isBlank(smsProperties.getTwilioAccountSid()) ? smsProperties.getTwilioAccountSid().trim() : null;
+        String envTwilioToken = !isBlank(smsProperties.getTwilioAuthToken()) ? smsProperties.getTwilioAuthToken().trim() : null;
+        String envTwilioFrom = !isBlank(smsProperties.getTwilioFromNumber()) ? smsProperties.getTwilioFromNumber().trim() : null;
+
         String twilioSid = db != null && !isBlank(db.getTwilioAccountSidEncrypted())
                 ? secretCryptoService.decrypt(db.getTwilioAccountSidEncrypted())
-                : null;
+                : envTwilioSid;
         String twilioToken = db != null && !isBlank(db.getTwilioAuthTokenEncrypted())
                 ? secretCryptoService.decrypt(db.getTwilioAuthTokenEncrypted())
-                : null;
-        String twilioFrom = db != null && !isBlank(db.getTwilioFromNumber()) ? db.getTwilioFromNumber().trim() : null;
+                : envTwilioToken;
+        String twilioFrom = db != null && !isBlank(db.getTwilioFromNumber())
+                ? db.getTwilioFromNumber().trim()
+                : envTwilioFrom;
 
         return new RuntimeSmsConfig(active, intechUrl, intechKey, intechSender, twilioSid, twilioToken, twilioFrom);
     }

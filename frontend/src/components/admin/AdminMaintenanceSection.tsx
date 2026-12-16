@@ -33,6 +33,7 @@ import { AdminMaintainerAlertsCard } from './AdminMaintainerAlertsCard';
 import { AdminTextTemplatesCard } from './AdminTextTemplatesCard';
 import { AdminBackupsAndTasksCard } from './AdminBackupsAndTasksCard';
 import { AdminPlatformHealthCard } from './AdminPlatformHealthCard';
+import { AdminContactBotCard } from './AdminContactBotCard';
 
 interface AdminMaintenanceSectionProps {
   currentUser: User | null;
@@ -243,12 +244,24 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
     <div className="space-y-3.5 animate-fadeIn">
       {/* 1. EN-TÊTE & SANTÉ SYSTÈME */}
       <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
-              <Wrench className="w-4 h-4" />
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
+                <Wrench className="w-4 h-4" />
+              </div>
+              <h1 className="text-lg font-black text-gray-900 truncate">Maintenance &amp; Incidents</h1>
             </div>
-            <h1 className="text-lg font-black text-gray-900">Maintenance &amp; Incidents</h1>
+
+            <button
+              type="button"
+              onClick={() => fetchOverview()}
+              disabled={loading}
+              className="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Actualiser</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -298,15 +311,6 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Paiements PayTech</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fetchOverview()}
-              disabled={loading}
-              className="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Actualiser</span>
             </button>
           </div>
         </div>
@@ -396,6 +400,9 @@ export const AdminMaintenanceSection: React.FC<AdminMaintenanceSectionProps> = (
 
       {/* 2B. ALERTES AUTOMATIQUES MAINTENEUR (EMAIL / SMS) */}
       <AdminMaintainerAlertsCard onUpdated={onActionCompleted} />
+
+      {/* 2B-BIS. BOT DE DÉTECTION ET MASQUAGE DES COORDONNÉES EN MESSAGERIE */}
+      <AdminContactBotCard formatDate={formatDate} onUpdated={onActionCompleted} />
 
       {/* 2C. MODÈLES DE TEXTES & MESSAGES (OTP SMS, NOTIFICATIONS, PAGES D'AIDE) */}
       <AdminTextTemplatesCard
