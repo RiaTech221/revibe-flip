@@ -146,6 +146,21 @@ export const Navbar: React.FC = () => {
     };
   }, [isAuthenticated, user?.id, location.pathname]);
 
+  // Titre affiché à gauche sur mobile (comme le Header natif : logo sur
+  // l'accueil, titre de page ailleurs). Null = afficher le logo.
+  const mobilePageTitle = (() => {
+    const p = location.pathname;
+    if (p === '/') return null;
+    if (p.startsWith('/catalog')) return 'Explorer le dressing';
+    if (p.startsWith('/product')) return 'Article';
+    if (p.startsWith('/messages')) return 'Discussions & Offres';
+    if (p.startsWith('/profile')) return 'Mon Profil';
+    if (p.startsWith('/orders') || p.startsWith('/checkout')) return 'Commande';
+    if (p.startsWith('/sell')) return 'Vendre un article';
+    if (p.startsWith('/seller')) return 'Espace vendeur';
+    return null;
+  })();
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) {
@@ -183,9 +198,20 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-2xs">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-6">
-          {/* 1. LOGO ÉPURÉ (Retour direct à l'accueil) */}
+          {/* 1. LOGO / TITRE (mobile : titre de page comme le Header natif) */}
           <Link to="/" className="flex items-center group shrink-0" title="ReVibe FliP - Accueil">
-            <Logo size="md" />
+            {mobilePageTitle ? (
+              <>
+                <span className="sm:hidden text-[17px] font-extrabold text-slate-900 tracking-tight truncate max-w-[55vw]">
+                  {mobilePageTitle}
+                </span>
+                <span className="hidden sm:contents">
+                  <Logo size="md" />
+                </span>
+              </>
+            ) : (
+              <Logo size="md" />
+            )}
           </Link>
 
           {/* 2. GRANDE BARRE DE RECHERCHE UNIVERSELLE & ÉPURÉE (Style Vinted / ASOS) */}
@@ -457,11 +483,12 @@ export const Navbar: React.FC = () => {
               )}
             </div>
 
-            {/* 4. Bouton Panier (Icône circulaire moderne avec pastille compteur ronde) */}
+            {/* 4. Bouton Panier (Icône circulaire moderne avec pastille compteur ronde)
+                Mobile : visible uniquement connecté — le natif n'a pas de panier sans auth */}
             <button
               type="button"
               onClick={toggleCart}
-              className="relative w-10 h-10 rounded-full bg-slate-100/80 hover:bg-purple-50 text-slate-700 hover:text-purple-700 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+              className={`${isAuthenticated ? 'flex' : 'hidden sm:flex'} relative w-10 h-10 rounded-full bg-slate-100/80 hover:bg-purple-50 text-slate-700 hover:text-purple-700 items-center justify-center transition-all cursor-pointer active:scale-95`}
               title="Mon Panier"
             >
               <ShoppingBag className="w-5 h-5" />
@@ -472,15 +499,6 @@ export const Navbar: React.FC = () => {
               )}
             </button>
 
-            {/* Recherche mobile : icône renvoyant vers le catalogue (comme le Header natif) */}
-            <Link
-              to="/catalog"
-              className="sm:hidden p-2 rounded-full hover:bg-slate-100 text-slate-700 transition-colors"
-              title="Rechercher"
-              aria-label="Rechercher dans le catalogue"
-            >
-              <Search className="w-5 h-5" />
-            </Link>
           </div>
         </div>
       </div>
