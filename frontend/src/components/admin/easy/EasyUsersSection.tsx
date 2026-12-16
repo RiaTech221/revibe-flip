@@ -267,8 +267,12 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                         >
                           <button
                             type="button"
-                            onClick={() => onViewUserDetail(u.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onViewUserDetail(u.id);
+                            }}
                             title="Voir les détails"
+                            aria-label="Voir les détails"
                             className="p-2 rounded-xl bg-gray-100 hover:bg-purple-100 text-gray-600 hover:text-purple-700 transition-colors cursor-pointer"
                           >
                             <Eye className="w-4 h-4" />
@@ -276,8 +280,12 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => openEditModal(u)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(u);
+                            }}
                             title="Modifier le membre"
+                            aria-label="Modifier le membre"
                             className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
@@ -286,8 +294,12 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                           {!isMe && !isAdmin && (
                             <button
                               type="button"
-                              onClick={() => onToggleSuspend(u.id, isSuspended)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleSuspend(u.id, isSuspended);
+                              }}
                               title={isSuspended ? 'Débloquer ce compte' : 'Bloquer ce compte'}
+                              aria-label={isSuspended ? 'Débloquer ce compte' : 'Bloquer ce compte'}
                               className={`p-2 rounded-xl transition-colors cursor-pointer ${
                                 isSuspended
                                   ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
@@ -305,8 +317,12 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                           {!isMe && (
                             <button
                               type="button"
-                              onClick={() => onDeleteUser(u)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteUser(u);
+                              }}
                               title="Supprimer le membre"
+                              aria-label="Supprimer le membre"
                               className="p-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
