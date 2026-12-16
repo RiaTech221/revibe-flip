@@ -15,6 +15,7 @@ import { Product, Category } from '../types';
 import { HomeHeroCarousel, HeroSlide } from '../components/home/HomeHeroCarousel';
 import { HomeCategoryScroll, VisualCategory } from '../components/home/HomeCategoryScroll';
 import { HomeShowcaseSection, ShowcaseTab } from '../components/home/HomeShowcaseSection';
+import { MobileCategoryRow } from '../components/home/MobileCategoryRow';
 import { formatImageUrl } from '../utils/imageUrl';
 import { buildCatalogSearchUrl } from '../utils/catalogSearchHelpers';
 
@@ -273,10 +274,14 @@ export const HomePage: React.FC = () => {
         />
       )}
 
-      <HomeCategoryScroll
-        row1={visualCategoriesRow1}
-        row2={visualCategoriesRow2}
-      />
+      <MobileCategoryRow categories={categories} />
+
+      <div className="hidden sm:block">
+        <HomeCategoryScroll
+          row1={visualCategoriesRow1}
+          row2={visualCategoriesRow2}
+        />
+      </div>
 
       <HomeShowcaseSection
         tabs={showcaseTabs}
