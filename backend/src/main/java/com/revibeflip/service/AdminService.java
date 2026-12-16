@@ -612,10 +612,12 @@ public class AdminService {
         return users.stream().map(UserDto::fromEntity).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public AdminUserDetailDto getUserDetails(Long userId) {
         return getUserDetails(userId, null);
     }
 
+    @Transactional(readOnly = true)
     public AdminUserDetailDto getUserDetails(Long userId, User actor) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur non trouvé avec l'id : " + userId));
@@ -664,6 +666,7 @@ public class AdminService {
         enforceSuspensionGuardrails(targetUser, suspend, admin);
 
         targetUser.setIsSuspended(suspend);
+        targetUser.setStatus(suspend ? AccountStatus.SUSPENDED : AccountStatus.ACTIVE);
         User saved = userRepository.save(targetUser);
         if (suspend && refreshTokenService != null) {
             refreshTokenService.revokeAllForUser(saved);
@@ -1059,6 +1062,7 @@ public class AdminService {
         setting.setCurrency(req.getCurrency().trim());
         if (req.getOfferValidityHours() != null) setting.setOfferValidityHours(req.getOfferValidityHours());
         if (req.getReservationDurationHours() != null) setting.setReservationDurationHours(req.getReservationDurationHours());
+        if (req.getSellerPhoneUnlockFee() != null) setting.setSellerPhoneUnlockFee(req.getSellerPhoneUnlockFee());
         setting.setUpdatedBy(admin);
 
         PlatformSetting saved = platformSettingRepository.save(setting);

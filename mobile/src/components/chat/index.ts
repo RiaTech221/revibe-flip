@@ -9,3 +9,4 @@ export * from './ChatOfferCard';
 export * from './ChatInputBar';
 export * from './ChatProductBanner';
 export * from './MakeOfferModal';
+export * from './SellerPhoneUnlockModal';

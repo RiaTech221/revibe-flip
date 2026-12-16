@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { usePlatformStatus } from '../../context/PlatformStatusContext';
 import { extractPlatformErrorMessage, featureBlocked } from '../../utils/platformStatus';
@@ -21,6 +22,7 @@ import { AuthForgotPasswordForm } from './AuthForgotPasswordForm';
  * Orchestrée en sous-composants spécialisés avec fermeture fluide.
  */
 export const AuthModal: React.FC = () => {
+  const navigate = useNavigate();
   const { isAuthModalOpen, authModalMode, pendingPhone, closeAuthModal, login, openAuthModal } =
     useAuth();
   const { status: platformStatus } = usePlatformStatus();
@@ -51,6 +53,9 @@ export const AuthModal: React.FC = () => {
       if (data.token) {
         login(data.token, data.user);
         closeAuthModal();
+        if (data.user?.role === 'ROLE_ADMIN' || data.user?.role === 'ROLE_COLLABORATOR') {
+          navigate('/admin', { replace: true });
+        }
       } else {
         setPhoneForOtp(identifier);
         setMode('otp');
@@ -90,6 +95,9 @@ export const AuthModal: React.FC = () => {
       const data = res.data.data;
       login(data.token, data.user);
       closeAuthModal();
+      if (data.user?.role === 'ROLE_ADMIN' || data.user?.role === 'ROLE_COLLABORATOR') {
+        navigate('/admin', { replace: true });
+      }
     } catch (err: any) {
       setError(err.response?.data?.message || 'Code OTP invalide.');
     } finally {

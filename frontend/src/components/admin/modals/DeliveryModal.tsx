@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Order, DeliveryStatus } from '../../../types';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
@@ -31,14 +32,14 @@ export const DeliveryModal: React.FC<DeliveryModalProps> = ({
   onSave,
 }) => {
   useModalDismiss(Boolean(order), onClose);
-  if (!order) return null;
+  if (!order || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -104,6 +105,7 @@ export const DeliveryModal: React.FC<DeliveryModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

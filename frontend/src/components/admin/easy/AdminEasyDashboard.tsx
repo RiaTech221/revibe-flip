@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -197,7 +198,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="h-8.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors shrink-0"
+              className="h-9 px-3.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors shrink-0"
               title="Retourner à la page d'accueil du site"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -356,9 +357,15 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       />
 
       {/* 4. MODALE CODE MAINTENANCIER */}
-      {isMaintenanceModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border border-gray-150 shadow-2xl space-y-5 relative">
+      {isMaintenanceModalOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
+          onClick={closeMaintenancePrompt}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border border-gray-150 shadow-2xl space-y-5 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={closeMaintenancePrompt}
@@ -440,7 +447,8 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -264,7 +264,7 @@ export const Navbar: React.FC = () => {
               className="p-1.5 sm:p-2.5 rounded-full hover:bg-slate-100 text-slate-700 hover:text-purple-700 transition-colors relative"
               title="Messagerie & Discussions"
             >
-              <MessageSquare className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+              <MessageSquare className="w-5 h-5" />
               {isAuthenticated && unreadMessages > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-purple-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
                   {unreadMessages > 99 ? '99+' : unreadMessages}
@@ -283,7 +283,7 @@ export const Navbar: React.FC = () => {
                   aria-label="Ouvrir les notifications"
                   aria-expanded={isNotificationsOpen}
                 >
-                  <Bell className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+                  <Bell className="w-5 h-5" />
                   {unreadNotifications > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
                       {unreadNotifications > 99 ? '99+' : unreadNotifications}
@@ -310,7 +310,7 @@ export const Navbar: React.FC = () => {
                   />
                 ) : (
                   <div className="w-8 h-8 rounded-full bg-slate-100 hover:bg-purple-50 flex items-center justify-center text-slate-700 hover:text-purple-700 transition-colors">
-                    <UserIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+                    <UserIcon className="w-5 h-5" />
                   </div>
                 )}
               </button>

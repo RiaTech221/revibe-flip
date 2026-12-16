@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   HardDrive,
   Save,
@@ -526,8 +527,8 @@ export const AdminBackupsAndTasksCard: React.FC<AdminBackupsAndTasksCardProps> =
       />
 
       {/* CONFIRMATION 2 / 2 (FINALE) POUR RESTAURATION */}
-      {restoreStep2Target && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      {restoreStep2Target && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-rose-300 overflow-hidden">
             <div className="px-6 py-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-rose-900">
@@ -609,7 +610,8 @@ export const AdminBackupsAndTasksCard: React.FC<AdminBackupsAndTasksCardProps> =
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -239,6 +239,9 @@ export interface Conversation {
   referencedProducts?: Product[];
   buyer?: User;
   seller?: User;
+  sellerPhoneUnlocked?: boolean;
+  sellerPhone?: string | null;
+  phoneUnlockFee?: number;
   otherUserId?: number;
   otherUserName?: string;
   lastMessagePreview?: string;
@@ -275,4 +278,29 @@ export interface AppNotification {
   link?: string | null;
   isRead: boolean;
   createdAt: string;
+}
+
+export interface ContactUnlockStatus {
+  sellerId: number;
+  sellerName?: string;
+  unlocked: boolean;
+  sellerPhone?: string | null;
+  feeAmount: number;
+  currency: string;
+  pendingReference?: string | null;
+  status?: 'INITIATED' | 'UNLOCKED' | 'FAILED' | null;
+  unlockedAt?: string | null;
+}
+
+export interface ContactUnlockInitiation {
+  alreadyUnlocked: boolean;
+  unlocked: boolean;
+  sellerId: number;
+  sellerPhone?: string | null;
+  unlockId?: number;
+  reference?: string;
+  token?: string;
+  redirectUrl?: string;
+  amount: number;
+  currency: string;
 }
