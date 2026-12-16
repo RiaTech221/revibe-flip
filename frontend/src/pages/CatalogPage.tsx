@@ -453,7 +453,7 @@ export const CatalogPage: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Filtres du catalogue"
-          className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm lg:hidden"
         >
           <div className="w-5/6 max-w-sm bg-white h-full overflow-y-auto p-4">
             <CatalogFilterSidebar

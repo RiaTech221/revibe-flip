@@ -59,6 +59,9 @@ public class PaymentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private MaintainerAlertService maintainerAlertService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactUnlockService contactUnlockService;
+
     /**
      * Initie un paiement PayTech pour une commande.
      * Le montant est exclusivement recalculé/lu depuis la base côté serveur.
@@ -197,7 +200,13 @@ public class PaymentService {
             throw new IllegalArgumentException("Référence commande manquante dans l'IPN.");
         }
 
-        Order order = orderRepository.findByOrderNumberForUpdate(payload.getRefCommand().trim())
+        String refCommand = payload.getRefCommand().trim();
+        if (refCommand.startsWith(ContactUnlockService.REFERENCE_PREFIX) && contactUnlockService != null) {
+            contactUnlockService.handlePayTechIpn(payload);
+            return;
+        }
+
+        Order order = orderRepository.findByOrderNumberForUpdate(refCommand)
                 .orElseThrow(() -> new IllegalArgumentException("Commande introuvable pour référence IPN."));
 
         Payment payment = paymentRepository.findByOrderId(order.getId())

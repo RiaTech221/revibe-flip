@@ -23,6 +23,8 @@ public class PlatformStatusDto {
     private boolean messagingEnabled;
     private boolean messageRetentionEnabled;
     private int messageRetentionDays;
+    private boolean contactMaskingBotEnabled;
+    private java.math.BigDecimal sellerPhoneUnlockFee;
 
     public static PlatformStatusDto allEnabled() {
         return PlatformStatusDto.builder()
@@ -34,6 +36,8 @@ public class PlatformStatusDto {
                 .messagingEnabled(true)
                 .messageRetentionEnabled(false)
                 .messageRetentionDays(90)
+                .contactMaskingBotEnabled(true)
+                .sellerPhoneUnlockFee(java.math.BigDecimal.valueOf(500))
                 .build();
     }
 
@@ -50,6 +54,8 @@ public class PlatformStatusDto {
                 .messagingEnabled(!Boolean.FALSE.equals(setting.getMessagingEnabled()))
                 .messageRetentionEnabled(Boolean.TRUE.equals(setting.getMessageRetentionEnabled()))
                 .messageRetentionDays(setting.getMessageRetentionDays() != null ? setting.getMessageRetentionDays() : 90)
+                .contactMaskingBotEnabled(!Boolean.FALSE.equals(setting.getContactMaskingBotEnabled()))
+                .sellerPhoneUnlockFee(setting.getSellerPhoneUnlockFee() != null ? setting.getSellerPhoneUnlockFee() : java.math.BigDecimal.valueOf(500))
                 .build();
     }
 }

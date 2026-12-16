@@ -18,9 +18,16 @@ public class SmsProperties {
     private String apiUrl = "";
     private String apiKey = "";
     private String senderId = "ReVibeFliP";
+    private String twilioAccountSid = "";
+    private String twilioAuthToken = "";
+    private String twilioFromNumber = "";
 
     public boolean isConfigured() {
-        return apiUrl != null && !apiUrl.isBlank()
+        boolean intechOk = apiUrl != null && !apiUrl.isBlank()
                 && apiKey != null && !apiKey.isBlank();
+        boolean twilioOk = twilioAccountSid != null && !twilioAccountSid.isBlank()
+                && twilioAuthToken != null && !twilioAuthToken.isBlank()
+                && twilioFromNumber != null && !twilioFromNumber.isBlank();
+        return intechOk || twilioOk;
     }
 }

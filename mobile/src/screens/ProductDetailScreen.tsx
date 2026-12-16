@@ -18,17 +18,22 @@ import {
   SafeAreaView,
   ActivityIndicator,
   Dimensions,
+  Linking,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
-import { Product } from '../types';
+import { ContactUnlockStatus, Product } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { EscrowBadge } from '../components/common/EscrowBadge';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
-import { productService } from '../services';
+import { SellerPhoneUnlockModal } from '../components/chat';
+import { productService, contactUnlockService } from '../services';
+import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { getProductDiscountPercent, isProductAvailableForPurchase } from '../utils/catalogHelpers';
-import { Heart, MessageCircle, ShoppingBag, ShieldCheck, MapPin } from 'lucide-react-native';
+import { featureBlocked } from '../utils/platformStatus';
+import { Heart, MessageCircle, ShoppingBag, ShieldCheck, MapPin, Phone, Lock } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
 const CONDITION_LABELS: Record<string, string> = {
@@ -46,8 +51,13 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
   const [loading, setLoading] = useState(!route.params.product);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryRef = useRef<ScrollViewInstance | null>(null);
+  const { user, isAuthenticated } = useAuth();
+  const { status: platformStatus } = usePlatformStatus();
+  const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
   const { isFavorite, toggleFavorite } = useFavorites();
   const isLiked = product ? isFavorite(product.id) : false;
+  const [unlockStatus, setUnlockStatus] = useState<ContactUnlockStatus | null>(null);
+  const [showUnlockModal, setShowUnlockModal] = useState(false);
 
   useEffect(() => {
     if (productId) {
@@ -60,6 +70,18 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
         .finally(() => setLoading(false));
     }
   }, [productId]);
+
+  useEffect(() => {
+    const sellerId = product?.seller?.id;
+    if (!isAuthenticated || !sellerId || user?.id === sellerId) {
+      setUnlockStatus(null);
+      return;
+    }
+    contactUnlockService
+      .getSellerStatus(sellerId)
+      .then((res) => setUnlockStatus(res))
+      .catch(() => {});
+  }, [isAuthenticated, product?.seller?.id, user?.id]);
 
   useEffect(() => {
     setActiveImageIndex(0);
@@ -212,21 +234,60 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
           </View>
 
           {/* Location & Seller */}
-          <View style={styles.sellerRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {product.seller?.fullName?.[0]?.toUpperCase() || 'V'}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sellerName}>
-                {product.seller?.fullName || 'Vendeur vérifié ReVibe'}
-              </Text>
-              <View style={styles.locationRow}>
-                <MapPin size={12} color={colors.textSecondary} />
-                <Text style={styles.sellerCity}>{product.locationCity || product.city || 'Dakar, Sénégal'}</Text>
+          <View style={styles.sellerCard}>
+            <View style={styles.sellerRowInner}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {product.seller?.fullName?.[0]?.toUpperCase() || 'V'}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sellerName}>
+                  {product.seller?.fullName || 'Vendeur vérifié ReVibe'}
+                </Text>
+                <View style={styles.locationRow}>
+                  <MapPin size={12} color={colors.textSecondary} />
+                  <Text style={styles.sellerCity}>{product.locationCity || product.city || 'Dakar, Sénégal'}</Text>
+                </View>
               </View>
             </View>
+
+            {product.seller?.id && user?.id !== product.seller.id && (
+              <View style={styles.phoneUnlockRow}>
+                {unlockStatus?.unlocked && unlockStatus.sellerPhone ? (
+                  <TouchableOpacity
+                    style={styles.phoneRevealedBtn}
+                    onPress={() => Linking.openURL(`tel:${unlockStatus.sellerPhone}`)}
+                  >
+                    <Phone size={14} color="#047857" />
+                    <Text style={styles.phoneRevealedText}>{unlockStatus.sellerPhone}</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <>
+                    <View style={styles.phoneMaskedBadge}>
+                      <Lock size={13} color={colors.textSecondary} />
+                      <Text style={styles.phoneMaskedText}>Numéro masqué</Text>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.unlockBtn, paymentDisabled && { opacity: 0.5 }]}
+                      disabled={paymentDisabled}
+                      onPress={() => {
+                        if (!isAuthenticated) {
+                          navigation.navigate('Login');
+                          return;
+                        }
+                        setShowUnlockModal(true);
+                      }}
+                    >
+                      <Phone size={13} color="#ffffff" />
+                      <Text style={styles.unlockBtnText}>
+                        Voir ({Math.round(unlockStatus?.feeAmount ?? platformStatus.sellerPhoneUnlockFee ?? 500).toLocaleString('fr-FR')} FCFA)
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            )}
           </View>
 
           {/* Description */}
@@ -276,6 +337,28 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {product.seller?.id && (
+        <SellerPhoneUnlockModal
+          visible={showUnlockModal}
+          onClose={() => setShowUnlockModal(false)}
+          sellerId={product.seller.id}
+          sellerName={product.seller.fullName}
+          productId={product.id}
+          feeAmount={unlockStatus?.feeAmount ?? platformStatus.sellerPhoneUnlockFee ?? 500}
+          defaultPhone={user?.phone || user?.phoneNumber || ''}
+          onUnlocked={(phone) => {
+            setUnlockStatus((prev) => ({
+              sellerId: product.seller!.id,
+              sellerName: product.seller!.fullName,
+              unlocked: true,
+              sellerPhone: phone,
+              feeAmount: prev?.feeAmount ?? 500,
+              currency: 'FCFA',
+            }));
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -402,16 +485,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textSecondary,
   },
-  sellerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+  sellerCard: {
     backgroundColor: colors.surface,
     padding: 12,
     borderRadius: 12,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: colors.border,
+    gap: 10,
+  },
+  sellerRowInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  phoneUnlockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 8,
+  },
+  phoneMaskedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  phoneMaskedText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  unlockBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  unlockBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  phoneRevealedBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  phoneRevealedText: {
+    color: '#065f46',
+    fontSize: 13,
+    fontWeight: '800',
   },
   avatar: {
     width: 40,

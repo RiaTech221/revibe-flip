@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { ReportStatus } from '../../../types';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
@@ -35,14 +36,14 @@ export const ReportResolutionModal: React.FC<ReportResolutionModalProps> = ({
   onSave,
 }) => {
   useModalDismiss(Boolean(report), onClose);
-  if (!report) return null;
+  if (!report || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -121,6 +122,7 @@ export const ReportResolutionModal: React.FC<ReportResolutionModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
