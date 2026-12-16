@@ -142,11 +142,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ products, navigation
   };
 
   const handleCta = (slide: HeroSlide) => {
-    if (slide.categoryId) {
-      navigation.navigate('Catalogue', { categoryId: slide.categoryId });
-    } else {
-      navigation.navigate('Catalogue');
-    }
+    // categoryId null explicite = réinitialise un éventuel filtre précédent
+    navigation.navigate('Catalogue', { categoryId: slide.categoryId ?? null });
   };
 
   return (

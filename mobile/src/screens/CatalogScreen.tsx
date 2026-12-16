@@ -36,12 +36,13 @@ export const CatalogScreen = ({ route, navigation }: any) => {
   const [conditionFilter, setConditionFilter] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchCatalog = async () => {
+  const fetchCatalog = async (queryOverride?: string) => {
     setLoading(true);
     try {
+      const effectiveQuery = queryOverride !== undefined ? queryOverride : searchQuery;
       const params: Record<string, any> = { limit: 24 };
       if (selectedCategory) params.categoryId = selectedCategory;
-      if (searchQuery.trim()) params.query = searchQuery.trim();
+      if (effectiveQuery.trim()) params.query = effectiveQuery.trim();
       if (conditionFilter) params.condition = conditionFilter;
 
       const [prodList, catList] = await Promise.all([
@@ -57,6 +58,24 @@ export const CatalogScreen = ({ route, navigation }: any) => {
       setLoading(false);
     }
   };
+
+  const routeCategoryId = route.params?.categoryId;
+  const routeQuery = route.params?.query;
+
+  // Synchronise les filtres quand on navigue vers cet onglet
+  // déjà monté (ex : carrousel hero, rangée catégories, liens d'annonce)
+  useEffect(() => {
+    if (routeCategoryId !== undefined) {
+      setSelectedCategory(routeCategoryId || null);
+    }
+  }, [routeCategoryId]);
+
+  useEffect(() => {
+    if (routeQuery !== undefined) {
+      setSearchQuery(routeQuery || '');
+      fetchCatalog(routeQuery || '');
+    }
+  }, [routeQuery]);
 
   useEffect(() => {
     fetchCatalog();
