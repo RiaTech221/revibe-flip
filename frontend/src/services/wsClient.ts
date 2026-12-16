@@ -3,7 +3,9 @@ import SockJS from 'sockjs-client';
 import { API_BASE_URL, getAccessToken } from './httpClient';
 
 export const getWsUrl = (): string => {
-  const base = API_BASE_URL.replace(/\/api\/?$/, '');
+  // API_BASE_URL peut être relative (« /api ») en dev via le proxy Vite :
+  // dans ce cas on préfixe par l'origine de la page pour obtenir une URL WS absolue.
+  const base = API_BASE_URL.replace(/\/api\/?$/, '') || window.location.origin;
   return `${base}/ws`;
 };
 

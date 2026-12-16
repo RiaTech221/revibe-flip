@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { Lock, AlertCircle, Eye, EyeOff, CheckCircle2, Loader2 } from 'lucide-react';
 
+/**
+ * Permet de passer l'étape « mot de passe » sans en définir un.
+ * À remettre à `true` si un login par OTP (sans mot de passe) est introduit.
+ */
+const ALLOW_SKIP_PASSWORD = false;
+
 interface AuthSetPasswordFormProps {
   loading: boolean;
   error: string | null;
@@ -114,14 +120,16 @@ export const AuthSetPasswordForm: React.FC<AuthSetPasswordFormProps> = ({
         <span>{loading ? 'Enregistrement...' : 'Enregistrer et continuer'}</span>
       </button>
 
-      <button
-        type="button"
-        onClick={onSkip}
-        disabled={loading}
-        className="w-full py-2.5 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
-      >
-        Passer pour le moment
-      </button>
+      {ALLOW_SKIP_PASSWORD && (
+        <button
+          type="button"
+          onClick={onSkip}
+          disabled={loading}
+          className="w-full py-2.5 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
+        >
+          Passer pour le moment
+        </button>
+      )}
     </form>
   );
 };

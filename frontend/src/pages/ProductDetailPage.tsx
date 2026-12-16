@@ -7,7 +7,7 @@
  *  * - Bloc d'achat direct avec protection séquestre, bouton de négociation/offre et chat
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { productApi, chatApi, reportApi, contactUnlockApi } from '../services/api';
 import { ContactUnlockStatus, Product, ReportReason } from '../types';
@@ -20,6 +20,7 @@ import { EscrowShield } from '../components/EscrowShield';
 import { Modal } from '../components/common/Modal';
 import { SellerPhoneUnlockModal } from '../components/common/SellerPhoneUnlockModal';
 import { formatImageUrl } from '../utils/imageUrl';
+import { getProductDiscountPercent } from '../utils/catalogSearchHelpers';
 import {
   ShieldCheck,
   MapPin,
@@ -53,6 +54,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const mobileGalleryRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -171,6 +173,19 @@ export const ProductDetailPage: React.FC = () => {
     }
   };
 
+  const handleMobileGalleryScroll = () => {
+    const el = mobileGalleryRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx !== activeImageIndex) setActiveImageIndex(idx);
+  };
+
+  const scrollMobileGalleryTo = (idx: number) => {
+    const el = mobileGalleryRef.current;
+    if (!el) return;
+    el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+  };
+
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!product) return;
@@ -274,9 +289,215 @@ export const ProductDetailPage: React.FC = () => {
   const isUnavailable = isSold || isReserved || product.status === 'INACTIVE';
   const validationFee = Math.round(product.price * 0.01);
   const images = product.images && product.images.length > 0 ? product.images : ['/placeholder-product.svg'];
+  const discount = getProductDiscountPercent(product.price, product.originalPrice);
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8">
+      {/* ============ MOBILE : fiche identique à ProductDetailScreen natif ============ */}
+      <div className="sm:hidden -mx-4">
+        {/* Galerie plein cadre, défilable au doigt */}
+        <div className="relative w-full bg-slate-100 aspect-[10/9]">
+          <div
+            ref={mobileGalleryRef}
+            onScroll={handleMobileGalleryScroll}
+            className="flex h-full overflow-x-auto snap-x snap-mandatory scrollbar-none"
+          >
+            {images.map((img, idx) => (
+              <img
+                key={idx}
+                src={formatImageUrl(img)}
+                alt={product.title}
+                draggable={false}
+                className="w-full h-full object-cover shrink-0 snap-center"
+              />
+            ))}
+          </div>
+
+          {(isSold || isReserved) && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center">
+              <span className="bg-purple-700 text-white font-black text-lg uppercase tracking-widest px-6 py-2.5 rounded-2xl shadow-2xl transform -rotate-6">
+                {isSold ? 'Article Vendu' : 'Article Réservé'}
+              </span>
+            </div>
+          )}
+
+          {images.length > 1 && (
+            <span className="absolute right-3.5 bottom-3.5 bg-slate-900/70 text-white text-xs font-bold rounded-lg px-2.5 py-1.5">
+              {activeImageIndex + 1}/{images.length}
+            </span>
+          )}
+        </div>
+
+        {/* Miniatures */}
+        {images.length > 1 && (
+          <div className="flex gap-2.5 overflow-x-auto px-4 py-3 scrollbar-none">
+            {images.map((img, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => scrollMobileGalleryTo(idx)}
+                aria-label={`Afficher la photo ${idx + 1}`}
+                className={`w-[62px] h-[62px] rounded-[10px] overflow-hidden shrink-0 border-2 transition-all ${
+                  idx === activeImageIndex ? 'border-purple-700 opacity-100' : 'border-slate-200 opacity-70'
+                }`}
+              >
+                <img src={formatImageUrl(img)} alt="" loading="lazy" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Contenu */}
+        <div className="px-4 pb-28 space-y-4">
+          {!isOwner && !isUnavailable && (paymentDisabled || messagingDisabled) && (
+            <div
+              role="status"
+              className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                {paymentDisabled && messagingDisabled
+                  ? 'Les paiements et la messagerie sont temporairement indisponibles.'
+                  : paymentDisabled
+                    ? 'Les paiements sont temporairement indisponibles. Veuillez réessayer plus tard.'
+                    : 'La messagerie est temporairement indisponible. Vous pouvez consulter l’article normalement.'}
+              </span>
+            </div>
+          )}
+
+          {/* Prix + badge séquestre */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-extrabold text-slate-900">
+                  {formatPrice(product.price)}
+                </span>
+                {discount && (
+                  <span className="bg-rose-600 text-white text-[11px] font-extrabold rounded-lg px-2 py-0.5">
+                    -{discount} %
+                  </span>
+                )}
+              </div>
+              {product.originalPrice && product.originalPrice > product.price && (
+                <span className="text-[13px] text-slate-400 line-through mt-0.5 block">
+                  {formatPrice(product.originalPrice)}
+                </span>
+              )}
+            </div>
+            <span className="inline-flex items-center gap-1 bg-purple-50 text-purple-700 text-[11px] font-bold rounded-lg px-2 py-1 shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Paiement protégé 1%
+            </span>
+          </div>
+
+          {isUnavailable && (
+            <div className="bg-red-50 border border-red-600 rounded-xl p-3">
+              <p className="text-[13px] font-semibold text-red-600">
+                {isSold
+                  ? 'Cet article est vendu — il ne peut plus être acheté.'
+                  : isReserved
+                    ? 'Cet article est réservé — il ne peut plus être acheté.'
+                    : 'Cet article est indisponible — il ne peut plus être acheté.'}
+              </p>
+            </div>
+          )}
+
+          <h1 className="text-xl font-bold text-slate-900 leading-snug">
+            {product.title}
+          </h1>
+
+          {/* Tags : marque, taille, état */}
+          <div className="flex flex-wrap gap-2">
+            {product.brand && (
+              <span className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+                {product.brand}
+              </span>
+            )}
+            {product.size && (
+              <span className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+                Taille {product.size}
+              </span>
+            )}
+            <span className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+              {product.conditionLabel}
+            </span>
+          </div>
+
+          {/* Vendeur + localisation */}
+          <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-3">
+            <div className="w-10 h-10 rounded-full bg-purple-700 text-white flex items-center justify-center text-base font-bold shrink-0">
+              {product.seller?.fullName?.[0]?.toUpperCase() || 'V'}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-slate-900 truncate">
+                {product.seller?.fullName || 'Vendeur vérifié ReVibe'}
+              </p>
+              <p className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
+                <MapPin className="w-3 h-3 shrink-0" />
+                <span className="truncate">{product.locationCity || 'Dakar, Sénégal'}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Description */}
+          <div>
+            <h2 className="text-base font-bold text-slate-900 mb-1.5">Description</h2>
+            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+              {product.description || 'Aucune description fournie.'}
+            </p>
+          </div>
+
+          {/* État détaillé : défauts & mesures */}
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-purple-700" />
+              <span>État détaillé de l'article</span>
+            </h3>
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-purple-800 block mb-1">
+                Défauts éventuels
+              </span>
+              <p className="text-xs text-slate-700 font-medium">
+                {product.defects && product.defects.trim().length > 0
+                  ? product.defects
+                  : 'Aucun défaut signalé par le vendeur'}
+              </p>
+            </div>
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block mb-1">
+                Mesures
+              </span>
+              <p className="text-xs text-slate-700 font-medium">
+                {product.measurements && product.measurements.trim().length > 0
+                  ? product.measurements
+                  : 'Non spécifiées (consultez le vendeur en discussion)'}
+              </p>
+            </div>
+          </div>
+
+          {/* Carte garantie séquestre */}
+          <div className="flex items-start gap-2.5 bg-purple-50 border border-purple-200 rounded-xl p-3.5">
+            <ShieldCheck className="w-5 h-5 text-purple-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-[13px] font-bold text-purple-700 mb-0.5">
+                Achetez l'esprit tranquille
+              </p>
+              <p className="text-xs leading-relaxed text-purple-700/80">
+                Votre paiement est conservé par ReVibe FliP jusqu'à la confirmation de réception. Le vendeur n'est payé que lorsque vous validez votre article.
+              </p>
+            </div>
+          </div>
+
+          {isOwner && (
+            <div className="p-3.5 bg-purple-50 border border-purple-200 rounded-xl text-center">
+              <p className="text-xs font-bold text-purple-800">Ceci est votre annonce</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ============ DESKTOP / TABLETTE : layout existant ============ */}
+      <div className="hidden sm:block">
       {/* Navigation retour & Catégorie moderne */}
       <div className="mb-6 flex items-center justify-between gap-4">
         <button
@@ -312,7 +533,6 @@ export const ProductDetailPage: React.FC = () => {
               src={formatImageUrl(images[activeImageIndex])}
               alt={product.title}
               decoding="async"
-              fetchPriority="high"
               className="w-full h-full object-cover"
             />
 
@@ -641,6 +861,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+      </div>
 
       {/* REPORT MODAL (unifiée sur Modal.tsx — US-43) */}
       <Modal
@@ -702,7 +923,6 @@ export const ProductDetailPage: React.FC = () => {
           </form>
         )}
       </Modal>
-
       {product.seller?.id && (
         <SellerPhoneUnlockModal
           isOpen={isUnlockModalOpen}
@@ -728,16 +948,19 @@ export const ProductDetailPage: React.FC = () => {
         />
       )}
 
-      {/* Barre d'actions fixe mobile : Acheter et Discuter visibles sans défiler */}
-      {!isOwner && !isUnavailable && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg">
+      {/* Barre d'actions fixe mobile : Discuter + Acheter protégé (comme le natif) */}
+      {!isOwner && (
+        <div
+          className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-4 pt-3.5 flex gap-2"
+          style={{ paddingBottom: 'calc(0.875rem + env(safe-area-inset-bottom, 0px))' }}
+        >
           <button
             type="button"
             onClick={handleContactSeller}
             disabled={messagingDisabled || chatLoading}
-            className="flex-1 py-3 px-3 rounded-2xl bg-white border border-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="flex-1 min-w-0 py-3.5 rounded-xl bg-purple-50 text-purple-700 font-bold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <MessageSquare className="w-4 h-4 text-purple-700 shrink-0" />
+            <MessageSquare className="w-4 h-4 shrink-0" />
             <span className="truncate">
               {messagingDisabled ? 'Indisponible' : chatLoading ? 'Ouverture...' : 'Discuter'}
             </span>
@@ -745,12 +968,18 @@ export const ProductDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={handleBuyNow}
-            disabled={paymentDisabled}
-            className="flex-[1.3] py-3 px-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-purple-700/20 cursor-pointer disabled:opacity-50"
+            disabled={isUnavailable || paymentDisabled}
+            className="flex-1 min-w-0 py-3.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <CreditCard className="w-4 h-4 shrink-0" />
+            <ShoppingBag className="w-4 h-4 shrink-0" />
             <span className="truncate">
-              {paymentDisabled ? 'Paiements coupés' : `Acheter • ${formatPrice(product.price)}`}
+              {paymentDisabled
+                ? 'Paiements coupés'
+                : isSold
+                  ? 'Vendu'
+                  : isReserved
+                    ? 'Réservé'
+                    : 'Acheter protégé'}
             </span>
           </button>
         </div>

@@ -49,7 +49,7 @@ const formatSenegalPhone = (raw: string): string => {
 };
 
 export const RegisterScreen = ({ navigation }: any) => {
-  const { login, token: currentToken } = useAuth();
+  const { login } = useAuth();
   const { status: platformStatus } = usePlatformStatus();
   const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
   const [phoneDisplay, setPhoneDisplay] = useState('');
@@ -59,7 +59,7 @@ export const RegisterScreen = ({ navigation }: any) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [registrationToken, setRegistrationToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -126,12 +126,40 @@ export const RegisterScreen = ({ navigation }: any) => {
       );
       setFullPhoneForOtp(fullPhone);
       resetTurnstile();
+
+      // Contournement OTP automatique (autorisé hors production) :
+      // on passe directement à l'étape mot de passe. Si le serveur
+      // refuse (profil prod), on affiche l'écran de validation OTP.
+      try {
+        const skipped = await authService.skipOtp(fullPhone);
+        if (skipped?.token) {
+          applyVerifiedOtpResponse(skipped);
+          return;
+        }
+      } catch {
+        // OTP requis par le serveur : fallback sur l'écran de saisie du code
+      }
       setStep('otp');
     } catch (err: any) {
       resetTurnstile();
       showError('Erreur', extractTurnstileErrorMessage(err, "L'inscription a échoué."));
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Après validation OTP : compte existant -> session directe ; sinon on
+  // reçoit un jeton de finalisation et le compte n'est créé qu'à l'envoi
+  // du mot de passe via /auth/complete-registration.
+  const applyVerifiedOtpResponse = (data: any) => {
+    if (data?.user) {
+      login(data.token, data.user, data.refreshToken);
+      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+      return;
+    }
+    if (data?.token) {
+      setRegistrationToken(data.token);
+      setStep('password');
     }
   };
 
@@ -150,11 +178,7 @@ export const RegisterScreen = ({ navigation }: any) => {
         phone: fullPhoneForOtp,
         otpCode: cleanOtp,
       });
-      if (data?.token && data?.user) {
-        login(data.token, data.user, data.refreshToken);
-        setSessionToken(data.token);
-      }
-      setStep('password');
+      applyVerifiedOtpResponse(data);
     } catch (err: any) {
       showError('Erreur', err.response?.data?.message || 'Code OTP invalide ou expiré.');
     } finally {
@@ -168,11 +192,7 @@ export const RegisterScreen = ({ navigation }: any) => {
     setLoading(true);
     try {
       const data = await authService.skipOtp(fullPhoneForOtp);
-      if (data?.token && data?.user) {
-        login(data.token, data.user, data.refreshToken);
-        setSessionToken(data.token);
-      }
-      setStep('password');
+      applyVerifiedOtpResponse(data);
     } catch (err: any) {
       showError('Erreur', err.response?.data?.message || 'Impossible de passer la vérification OTP.');
     } finally {
@@ -190,13 +210,19 @@ export const RegisterScreen = ({ navigation }: any) => {
       return;
     }
 
+    if (!registrationToken) {
+      showError('Session expirée', 'La session d’inscription a expiré. Veuillez recommencer.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const updatedUser = await authService.setPassword({ password });
-      const activeToken = sessionToken || currentToken;
-      if (activeToken && updatedUser) {
-        // Le backend révoque les anciens refresh tokens lors de setPassword
-        login(activeToken, updatedUser, null);
+      const data = await authService.completeRegistration({
+        registrationToken,
+        password,
+      });
+      if (data?.token && data?.user) {
+        login(data.token, data.user, data.refreshToken);
       }
       navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err: any) {

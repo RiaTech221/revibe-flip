@@ -62,7 +62,19 @@ public class AuthController {
         AuthResponse response = authService.verifyOtp(request, extractClientIp(httpRequest));
         attachRefreshCookie(httpRequest, httpResponse, response.getRefreshToken());
         stripRefreshTokenForWeb(httpRequest, response);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Numéro vérifié et compte activé avec succès !"));
+        return ResponseEntity.ok(ApiResponse.ok(response, "Numéro vérifié. Veuillez définir votre mot de passe pour activer le compte."));
+    }
+
+    @PostMapping("/complete-registration")
+    @Operation(summary = "Finaliser l'inscription avec le mot de passe", description = "Crée le compte après validation OTP à l'aide du jeton de finalisation")
+    public ResponseEntity<ApiResponse<AuthResponse>> completeRegistration(
+            @Valid @RequestBody CompleteRegistrationRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        AuthResponse response = authService.completeRegistration(request);
+        attachRefreshCookie(httpRequest, httpResponse, response.getRefreshToken());
+        stripRefreshTokenForWeb(httpRequest, response);
+        return ResponseEntity.ok(ApiResponse.ok(response, "Compte créé avec succès. Bienvenue sur ReVibe FliP !"));
     }
 
     @PostMapping("/resend-otp")
@@ -83,7 +95,7 @@ public class AuthController {
         AuthResponse response = authService.skipOtpForDevTest(phone);
         attachRefreshCookie(httpRequest, httpResponse, response.getRefreshToken());
         stripRefreshTokenForWeb(httpRequest, response);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Compte activé en mode test."));
+        return ResponseEntity.ok(ApiResponse.ok(response, "Numéro vérifié en mode test. Veuillez définir votre mot de passe."));
     }
 
     @PostMapping("/forgot-password")

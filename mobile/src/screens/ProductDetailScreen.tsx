@@ -31,9 +31,10 @@ import { productService, contactUnlockService } from '../services';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
+import { useCart } from '../context/CartContext';
 import { getProductDiscountPercent, isProductAvailableForPurchase } from '../utils/catalogHelpers';
 import { featureBlocked } from '../utils/platformStatus';
-import { Heart, MessageCircle, ShoppingBag, ShieldCheck, MapPin, Phone, Lock } from 'lucide-react-native';
+import { Heart, MessageCircle, ShoppingBag, ShieldCheck, MapPin, Phone, Lock, Plus, Check } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
 const CONDITION_LABELS: Record<string, string> = {
@@ -55,6 +56,8 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
   const { status: platformStatus } = usePlatformStatus();
   const paymentDisabled = featureBlocked(platformStatus, 'PAYMENT');
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { addToCart } = useCart();
+  const [addedToCart, setAddedToCart] = useState(false);
   const isLiked = product ? isFavorite(product.id) : false;
   const [unlockStatus, setUnlockStatus] = useState<ContactUnlockStatus | null>(null);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
@@ -311,6 +314,25 @@ export const ProductDetailScreen = ({ route, navigation }: any) => {
 
       {/* Action Footer */}
       <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.cartBtn, addedToCart && styles.cartBtnAdded]}
+          disabled={!available || addedToCart}
+          onPress={async () => {
+            if (!product || !available) return;
+            const ok = await addToCart(product);
+            if (ok) {
+              setAddedToCart(true);
+              setTimeout(() => setAddedToCart(false), 2000);
+            }
+          }}
+          accessibilityLabel="Ajouter au panier"
+        >
+          {addedToCart ? (
+            <Check size={20} color={colors.success} />
+          ) : (
+            <Plus size={22} color={colors.primary} />
+          )}
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.chatBtn}
           onPress={() =>
@@ -620,6 +642,19 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     gap: 8,
+  },
+  cartBtn: {
+    width: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+  },
+  cartBtnAdded: {
+    backgroundColor: colors.successLight,
+    borderColor: '#A7F3D0',
   },
   chatBtn: {
     flex: 1,

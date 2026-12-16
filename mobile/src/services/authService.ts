@@ -58,6 +58,14 @@ export const authService = {
     return res.data?.data;
   },
 
+  completeRegistration: async (payload: {
+    registrationToken: string;
+    password: string;
+  }): Promise<AuthResponse> => {
+    const res = await api.post('/auth/complete-registration', payload);
+    return res.data?.data;
+  },
+
   resendOtp: async (phone: string, turnstileToken?: string): Promise<void> => {
     await api.post(
       `/auth/resend-otp?phone=${encodeURIComponent(phone)}`,
