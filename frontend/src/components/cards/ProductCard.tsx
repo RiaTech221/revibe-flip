@@ -84,11 +84,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             </span>
           )}
           {conditionShort && (
-            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-900/75 backdrop-blur-xs text-white">
+            <span className="hidden sm:block px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-900/75 backdrop-blur-xs text-white">
               {conditionShort}
             </span>
           )}
         </div>
+
+        {/* État en bas à gauche sur mobile, comme l'app native */}
+        {conditionShort && (
+          <span className="sm:hidden absolute bottom-2 left-2 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-900/80 text-white">
+            {conditionShort}
+          </span>
+        )}
 
         {/* Bouton Like Flottant Minimaliste */}
         <button
@@ -115,7 +122,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
                 onQuickView(product);
               }}
               aria-label={`Aperçu rapide de ${product.title}`}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/92 hover:bg-white text-slate-800 hover:text-purple-700 text-[11px] font-bold shadow-md transition-all cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/92 hover:bg-white text-slate-800 hover:text-purple-700 text-[11px] font-bold shadow-md transition-all cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Aperçu</span>
@@ -128,7 +135,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             type="button"
             onClick={handleAdd}
             aria-label="Ajouter au panier"
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-md cursor-pointer ${
+            className={`ml-auto w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-md cursor-pointer ${
               justAdded
                 ? 'bg-emerald-600 text-white scale-105'
                 : 'bg-purple-700 hover:bg-purple-800 text-white hover:scale-105'
@@ -170,7 +177,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             )}
           </div>
 
-          <div className="text-[10px] text-slate-400 truncate max-w-[80px]">
+          <div className="hidden sm:block text-[10px] text-slate-400 truncate max-w-[80px]">
             {product.seller?.fullName || 'Vendeur'}
           </div>
         </div>
