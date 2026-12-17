@@ -19,7 +19,6 @@ import {
   CONDITION_OPTIONS,
   FABRICS_LIST,
   SIZES_LIST,
-  SORT_OPTIONS,
   CATEGORY_SUBCATEGORIES,
   CatalogFilters,
 } from '../../utils/catalogFilters';
@@ -119,23 +118,6 @@ export const CatalogFilterSheet: React.FC<CatalogFilterSheetProps> = ({
             onPress={() => onSelectCategory(selectedCategoryId === cat.id ? null : cat.id)}
           />
         ))}
-      </View>
-
-      {/* Tri */}
-      <SectionTitle>Tri</SectionTitle>
-      <View style={styles.sectionBody}>
-        {SORT_OPTIONS.map((opt) => {
-          const [sb, sd] = opt.value.split('-');
-          const active = filters.sortBy === sb && filters.sortDir === sd;
-          return (
-            <OptionRow
-              key={opt.value}
-              label={opt.label}
-              active={active}
-              onPress={() => onChange({ sortBy: sb, sortDir: sd as 'asc' | 'desc' })}
-            />
-          );
-        })}
       </View>
 
       {/* Prix */}

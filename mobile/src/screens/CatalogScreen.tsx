@@ -20,8 +20,10 @@ import {
   ActivityIndicator,
   SafeAreaView,
   FlatList,
+  Modal,
+  Pressable,
 } from 'react-native';
-import { Filter, MapPin, Sparkles, X, Zap } from 'lucide-react-native';
+import { Check, ChevronDown, Filter, MapPin, Sparkles, X, Zap } from 'lucide-react-native';
 import { Product, Category } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
@@ -32,6 +34,7 @@ import { productService } from '../services';
 import {
   CatalogFilters,
   EMPTY_CATALOG_FILTERS,
+  SORT_OPTIONS,
   applyClientFilters,
   countActiveFilters,
   toSearchParams,
@@ -53,6 +56,7 @@ export const CatalogScreen = ({ route, navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<CatalogFilters>(EMPTY_CATALOG_FILTERS);
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
+  const [sortModalVisible, setSortModalVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const requestSeq = useRef(0);
 
@@ -212,7 +216,10 @@ export const CatalogScreen = ({ route, navigation }: any) => {
       activeOpacity={0.8}
     >
       {icon}
-      <Text style={[styles.quickPillText, active && styles.quickPillTextActive]}>
+      <Text
+        style={[styles.quickPillText, active && styles.quickPillTextActive]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </TouchableOpacity>
@@ -233,7 +240,55 @@ export const CatalogScreen = ({ route, navigation }: any) => {
         }}
       />
 
-      {/* Pills rapides + bouton Filtres (miroir CatalogQuickPills + SortBar web) */}
+      {/* SortBar — miroir du web mobile : titre + compteur, Filtres + Trier par */}
+      <View style={styles.sortBar}>
+        <View style={styles.sortBarTitleRow}>
+          <Text style={styles.catalogTitle}>Catalogue ReVibe FliP</Text>
+          <Text style={styles.countBadge}>
+            {loading ? '…' : `${products.length} articles`}
+          </Text>
+        </View>
+        <View style={styles.sortBarActions}>
+          <TouchableOpacity
+            onPress={() => setFilterSheetVisible(true)}
+            style={[styles.filterButton, activeFilterCount > 0 && styles.filterButtonActive]}
+            activeOpacity={0.85}
+          >
+            <Filter size={14} color={activeFilterCount > 0 ? '#ffffff' : colors.primary} />
+            <Text
+              style={[
+                styles.filterButtonText,
+                activeFilterCount > 0 && styles.filterButtonTextActive,
+              ]}
+            >
+              Filtres
+            </Text>
+            {activeFilterCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.sortSelectWrap}>
+            <Text style={styles.sortLabel}>Trier par :</Text>
+            <TouchableOpacity
+              onPress={() => setSortModalVisible(true)}
+              style={styles.sortSelect}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.sortSelectText} numberOfLines={1}>
+                {SORT_OPTIONS.find(
+                  (o) => o.value === `${filters.sortBy}-${filters.sortDir}`
+                )?.label || 'Plus récents'}
+              </Text>
+              <ChevronDown size={13} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* Pills rapides (CatalogQuickPills web) */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -264,26 +319,6 @@ export const CatalogScreen = ({ route, navigation }: any) => {
           <Sparkles size={13} color={filters.topCondition ? '#c4b5fd' : '#9333ea'} />,
           'Comme neuf & Neuf'
         )}
-        <TouchableOpacity
-          onPress={() => setFilterSheetVisible(true)}
-          style={[styles.filterButton, activeFilterCount > 0 && styles.filterButtonActive]}
-          activeOpacity={0.85}
-        >
-          <Filter size={14} color={activeFilterCount > 0 ? '#ffffff' : colors.primary} />
-          <Text
-            style={[
-              styles.filterButtonText,
-              activeFilterCount > 0 && styles.filterButtonTextActive,
-            ]}
-          >
-            Filtres
-          </Text>
-          {activeFilterCount > 0 && (
-            <View style={styles.filterBadge}>
-              <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
       </ScrollView>
 
       {/* Chips de filtres actifs */}
@@ -359,6 +394,44 @@ export const CatalogScreen = ({ route, navigation }: any) => {
           if (id !== selectedCategory) patchFilters({ subcategory: '' });
         }}
       />
+
+      {/* Sélecteur de tri (miroir du <select> web) */}
+      <Modal
+        visible={sortModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSortModalVisible(false)}
+      >
+        <Pressable
+          style={styles.sortModalOverlay}
+          onPress={() => setSortModalVisible(false)}
+        >
+          <View style={styles.sortModalCard}>
+            {SORT_OPTIONS.map((opt) => {
+              const [sb, sd] = opt.value.split('-');
+              const active = filters.sortBy === sb && filters.sortDir === sd;
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  style={styles.sortOption}
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    patchFilters({ sortBy: sb, sortDir: sd as 'asc' | 'desc' });
+                    setSortModalVisible(false);
+                  }}
+                >
+                  <Text
+                    style={[styles.sortOptionText, active && styles.sortOptionTextActive]}
+                  >
+                    {opt.label}
+                  </Text>
+                  {active && <Check size={16} color={colors.primary} />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -367,6 +440,100 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  sortBar: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 8,
+    gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  sortBarTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  catalogTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    letterSpacing: -0.3,
+  },
+  countBadge: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    backgroundColor: colors.surfaceSubtle,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  sortBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  sortSelectWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  sortLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  sortSelect: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    maxWidth: 190,
+  },
+  sortSelectText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    flexShrink: 1,
+  },
+  sortModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  sortModalCard: {
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 32,
+  },
+  sortOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  sortOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  sortOptionTextActive: {
+    color: colors.primary,
+    fontWeight: '800',
   },
   quickFiltersRow: {
     paddingHorizontal: 16,
@@ -393,6 +560,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: colors.textPrimary,
+    flexShrink: 1,
   },
   quickPillTextActive: {
     color: '#ffffff',
