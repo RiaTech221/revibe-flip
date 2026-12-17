@@ -271,11 +271,7 @@ export const CatalogScreen = ({ route, navigation }: any) => {
 
       {/* Chips de filtres actifs */}
       {chips.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.activeChipsRow}
-        >
+        <View style={styles.activeChipsRow}>
           {chips.map((chip) => (
             <TouchableOpacity
               key={chip.key}
@@ -292,7 +288,7 @@ export const CatalogScreen = ({ route, navigation }: any) => {
           <TouchableOpacity onPress={clearAllFilters} style={styles.resetAllBtn} activeOpacity={0.8}>
             <Text style={styles.resetAllText}>Tout effacer</Text>
           </TouchableOpacity>
-        </ScrollView>
+        </View>
       )}
 
       {/* Products Grid */}
@@ -521,10 +517,12 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   activeChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
     gap: 8,
-    alignItems: 'center',
   },
   activeChip: {
     flexDirection: 'row',
