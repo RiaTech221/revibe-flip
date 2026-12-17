@@ -5,12 +5,11 @@
  *  - « Dakar uniquement » (MapPin)
  *  - « Comme neuf & Neuf » (Sparkles)
  *
- * Rendu en flexWrap (pas de ScrollView horizontal) : tout reste visible
- * et les textes s'affichent correctement.
+ * Défilement horizontal de pills (comme le web).
  */
 
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MapPin, Sparkles, Zap } from 'lucide-react-native';
 import { CatalogFilters } from '../../utils/catalogFilters';
 
@@ -40,47 +39,54 @@ const QuickPill: React.FC<QuickPillProps> = ({ active, onPress, icon, label }) =
 export const CatalogQuickPills: React.FC<CatalogQuickPillsProps> = ({ filters, onPatch }) => {
   return (
     <View style={styles.container}>
-      <QuickPill
-        active={filters.under10k}
-        onPress={() => onPatch({ under10k: !filters.under10k, maxPrice: '' })}
-        icon={<Zap size={13} color={filters.under10k ? '#fbbf24' : '#f59e0b'} />}
-        label="Moins de 10 000 FCFA"
-      />
-      <QuickPill
-        active={filters.dakarOnly}
-        onPress={() => onPatch({ dakarOnly: !filters.dakarOnly, city: '' })}
-        icon={<MapPin size={13} color={filters.dakarOnly ? '#fda4af' : '#f43f5e'} />}
-        label="Dakar uniquement"
-      />
-      <QuickPill
-        active={filters.topCondition}
-        onPress={() =>
-          onPatch({
-            topCondition: !filters.topCondition,
-            condition: filters.topCondition ? filters.condition : '',
-          })
-        }
-        icon={
-          <Sparkles size={13} color={filters.topCondition ? '#c4b5fd' : '#9333ea'} />
-        }
-        label="Comme neuf & Neuf"
-      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
+        <QuickPill
+          active={filters.under10k}
+          onPress={() => onPatch({ under10k: !filters.under10k, maxPrice: '' })}
+          icon={<Zap size={13} color={filters.under10k ? '#fbbf24' : '#f59e0b'} />}
+          label="Moins de 10 000 FCFA"
+        />
+        <QuickPill
+          active={filters.dakarOnly}
+          onPress={() => onPatch({ dakarOnly: !filters.dakarOnly, city: '' })}
+          icon={<MapPin size={13} color={filters.dakarOnly ? '#fda4af' : '#f43f5e'} />}
+          label="Dakar uniquement"
+        />
+        <QuickPill
+          active={filters.topCondition}
+          onPress={() =>
+            onPatch({
+              topCondition: !filters.topCondition,
+              condition: filters.topCondition ? filters.condition : '',
+            })
+          }
+          icon={
+            <Sparkles size={13} color={filters.topCondition ? '#c4b5fd' : '#9333ea'} />
+          }
+          label="Comme neuf & Neuf"
+        />
+      </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    paddingVertical: 8,
+  },
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 8,
   },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginRight: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 18,
