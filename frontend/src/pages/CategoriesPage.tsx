@@ -15,7 +15,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { categoryApi } from '../services/api';
 import { Category } from '../types';
-import { getCategoryIcon } from '../utils/categoryIcons';
+import { CategoryAvatar } from '../components/home/MobileCategoryRow';
 import { buildCatalogSearchUrl } from '../utils/catalogSearchHelpers';
 
 export const CategoriesPage: React.FC = () => {
@@ -50,16 +50,13 @@ export const CategoriesPage: React.FC = () => {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {sorted.map((cat) => {
-              const Icon = getCategoryIcon(cat.icon);
               return (
                 <Link
                   key={cat.id}
                   to={buildCatalogSearchUrl({ categoryId: cat.id })}
                   className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col items-center text-center shadow-sm hover:border-purple-300 hover:shadow-md transition-all"
                 >
-                  <span className="w-[60px] h-[60px] rounded-full bg-purple-50 border border-purple-200 flex items-center justify-center mb-3">
-                    <Icon size={26} color="#7e22ce" />
-                  </span>
+                  <CategoryAvatar category={cat} sizeClass="w-[60px] h-[60px] mb-3" iconSize={26} />
                   <span className="text-[15px] font-extrabold text-slate-900 leading-5 line-clamp-2 mb-1">
                     {cat.name}
                   </span>
