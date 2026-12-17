@@ -67,7 +67,13 @@ const renderCategoryAvatar = (cat: VisualCategory) => {
     <img
       src={cat.visual}
       alt={cat.name}
-      className="w-full h-full rounded-full aspect-square object-cover"
+      loading="lazy"
+      decoding="async"
+      onError={(e) => {
+        e.currentTarget.onerror = null;
+        e.currentTarget.src = '/placeholder-product.svg';
+      }}
+      className="w-full h-full rounded-full aspect-square object-cover object-top"
     />
   );
 };
@@ -126,17 +132,17 @@ export const HomeCategoryScroll: React.FC<HomeCategoryScrollProps> = ({ row1, ro
             className="flex flex-col gap-4 sm:gap-6 overflow-x-auto scroll-smooth hide-category-scrollbar no-scrollbar scrollbar-none py-3 px-8 sm:px-12 w-full"
           >
             {/* LIGNE 1 */}
-            <div className="flex items-center gap-5 sm:gap-7 shrink-0">
+            <div className="flex items-center gap-4 sm:gap-6 shrink-0">
               {row1.map((cat) => (
                 <Link
                   key={cat.id}
                   to={cat.link}
-                  className="group flex flex-col items-center shrink-0 w-[84px] sm:w-[96px] transition-transform active:scale-95"
+                  className="group flex flex-col items-center shrink-0 w-[80px] sm:w-[90px] transition-transform active:scale-95"
                 >
-                  <div className="w-[66px] h-[66px] sm:w-[78px] sm:h-[78px] rounded-full aspect-square overflow-hidden border-2 border-white bg-slate-50 hover:border-purple-400 group-hover:scale-105 transition-all p-0.5 shadow-xs">
+                  <div className="w-[62px] h-[62px] sm:w-[72px] sm:h-[72px] rounded-full aspect-square overflow-hidden border-2 border-white ring-1 ring-slate-200/80 bg-slate-50 group-hover:ring-purple-400 group-hover:scale-105 transition-all shadow-xs">
                     {renderCategoryAvatar(cat)}
                   </div>
-                  <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-700 mt-2 text-center line-clamp-1">
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-700 mt-1.5 text-center line-clamp-1">
                     {cat.name}
                   </span>
                 </Link>
@@ -144,17 +150,17 @@ export const HomeCategoryScroll: React.FC<HomeCategoryScrollProps> = ({ row1, ro
             </div>
 
             {/* LIGNE 2 */}
-            <div className="flex items-center gap-5 sm:gap-7 shrink-0">
+            <div className="flex items-center gap-4 sm:gap-6 shrink-0">
               {row2.map((cat) => (
                 <Link
                   key={cat.id}
                   to={cat.link}
-                  className="group flex flex-col items-center shrink-0 w-[84px] sm:w-[96px] transition-transform active:scale-95"
+                  className="group flex flex-col items-center shrink-0 w-[80px] sm:w-[90px] transition-transform active:scale-95"
                 >
-                  <div className="w-[66px] h-[66px] sm:w-[78px] sm:h-[78px] rounded-full aspect-square overflow-hidden border-2 border-white bg-slate-50 hover:border-purple-400 group-hover:scale-105 transition-all p-0.5 shadow-xs">
+                  <div className="w-[62px] h-[62px] sm:w-[72px] sm:h-[72px] rounded-full aspect-square overflow-hidden border-2 border-white ring-1 ring-slate-200/80 bg-slate-50 group-hover:ring-purple-400 group-hover:scale-105 transition-all shadow-xs">
                     {renderCategoryAvatar(cat)}
                   </div>
-                  <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-700 mt-2 text-center line-clamp-1">
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-700 mt-1.5 text-center line-clamp-1">
                     {cat.name}
                   </span>
                 </Link>
