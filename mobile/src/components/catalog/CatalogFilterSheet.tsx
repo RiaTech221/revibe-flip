@@ -12,6 +12,7 @@ import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-nativ
 import { Check, RotateCcw } from 'lucide-react-native';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { colors } from '../../theme/colors';
+import { Category } from '../../types';
 import {
   CITIES_LIST,
   COLOR_OPTIONS,
@@ -29,7 +30,9 @@ interface CatalogFilterSheetProps {
   filters: CatalogFilters;
   onChange: (patch: Partial<CatalogFilters>) => void;
   onReset: () => void;
+  categories: Category[];
   selectedCategoryId: number | null;
+  onSelectCategory: (id: number | null) => void;
 }
 
 const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -74,7 +77,9 @@ export const CatalogFilterSheet: React.FC<CatalogFilterSheetProps> = ({
   filters,
   onChange,
   onReset,
+  categories,
   selectedCategoryId,
+  onSelectCategory,
 }: CatalogFilterSheetProps) => {
   const subcategories = selectedCategoryId
     ? CATEGORY_SUBCATEGORIES[String(selectedCategoryId)] || []
@@ -98,6 +103,24 @@ export const CatalogFilterSheet: React.FC<CatalogFilterSheetProps> = ({
         </View>
       }
     >
+      {/* Catégories */}
+      <SectionTitle>Catégories</SectionTitle>
+      <View style={styles.sectionBody}>
+        <OptionRow
+          label="Tous les rayons"
+          active={selectedCategoryId === null}
+          onPress={() => onSelectCategory(null)}
+        />
+        {categories.map((cat) => (
+          <OptionRow
+            key={cat.id}
+            label={cat.name}
+            active={selectedCategoryId === cat.id}
+            onPress={() => onSelectCategory(selectedCategoryId === cat.id ? null : cat.id)}
+          />
+        ))}
+      </View>
+
       {/* Tri */}
       <SectionTitle>Tri</SectionTitle>
       <View style={styles.sectionBody}>

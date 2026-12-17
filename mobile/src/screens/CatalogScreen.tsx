@@ -7,7 +7,7 @@
  *  * - Bouton « Filtres » -> bottom-sheet (prix, état, taille, couleur,
  *    matière, ville, sous-rayons, tri) — miroir de CatalogFilterSidebar
  *  * - Chips de filtres actifs + réinitialisation
- *  * - Pills de catégories + grille deux colonnes
+ *  * - Catégorie sélectionnable dans le bottom-sheet + grille deux colonnes
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -20,7 +20,6 @@ import {
   ActivityIndicator,
   SafeAreaView,
   FlatList,
-  type ScrollViewInstance,
 } from 'react-native';
 import { Filter, MapPin, Sparkles, X, Zap } from 'lucide-react-native';
 import { Product, Category } from '../types';
@@ -55,8 +54,7 @@ export const CatalogScreen = ({ route, navigation }: any) => {
   const [filters, setFilters] = useState<CatalogFilters>(EMPTY_CATALOG_FILTERS);
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
   const [loading, setLoading] = useState(true);
-  const filterScrollRef = useRef<ScrollViewInstance | null>(null);
-  const pillLayouts = useRef<Record<string, { x: number; width: number }>>({});
+  const requestSeq = useRef(0);
 
   const patchFilters = useCallback((patch: Partial<CatalogFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
@@ -64,6 +62,8 @@ export const CatalogScreen = ({ route, navigation }: any) => {
 
   const fetchCatalog = useCallback(
     async (queryOverride?: string) => {
+      // Garde-fou anti-scintillement : seule la dernière requête applique ses résultats
+      const seq = ++requestSeq.current;
       setLoading(true);
       try {
         const effectiveQuery = queryOverride !== undefined ? queryOverride : searchQuery;
@@ -76,12 +76,13 @@ export const CatalogScreen = ({ route, navigation }: any) => {
           categories.length === 0 ? productService.getCategories() : Promise.resolve(categories),
         ]);
 
+        if (seq !== requestSeq.current) return;
         setProducts(applyClientFilters(prodList, filters));
         if (categories.length === 0) setCategories(catList);
       } catch (err) {
-        console.warn('Error fetching catalog', err);
+        if (seq === requestSeq.current) console.warn('Error fetching catalog', err);
       } finally {
-        setLoading(false);
+        if (seq === requestSeq.current) setLoading(false);
       }
     },
     [searchQuery, filters, selectedCategory, categories.length]
@@ -108,19 +109,6 @@ export const CatalogScreen = ({ route, navigation }: any) => {
   useEffect(() => {
     fetchCatalog();
   }, [selectedCategory, filters]);
-
-  // Fait défiler la pill de la catégorie sélectionnée dans la zone visible
-  useEffect(() => {
-    const key = selectedCategory === null ? 'all' : `cat-${selectedCategory}`;
-    const layout = pillLayouts.current[key];
-    if (layout && filterScrollRef.current) {
-      // +16 = paddingHorizontal du contentContainer
-      filterScrollRef.current.scrollTo({
-        x: Math.max(0, layout.x + 16 - 24),
-        animated: true,
-      });
-    }
-  }, [selectedCategory, categories.length]);
 
   const activeFilterCount = countActiveFilters(filters);
 
@@ -298,53 +286,6 @@ export const CatalogScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Category Pills */}
-      <View style={styles.filterSection}>
-        <ScrollView
-          ref={filterScrollRef}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
-        >
-          <TouchableOpacity
-            style={[styles.filterPill, selectedCategory === null && styles.filterPillActive]}
-            onPress={() => {
-              setSelectedCategory(null);
-              patchFilters({ subcategory: '' });
-            }}
-            onLayout={(e) => {
-              const { x, width } = e.nativeEvent.layout;
-              pillLayouts.current['all'] = { x, width };
-            }}
-          >
-            <Text style={[styles.filterText, selectedCategory === null && styles.filterTextActive]}>
-              Tous
-            </Text>
-          </TouchableOpacity>
-          {categories.map((c) => {
-            const isSelected = selectedCategory === c.id;
-            return (
-              <TouchableOpacity
-                key={c.id}
-                style={[styles.filterPill, isSelected && styles.filterPillActive]}
-                onPress={() => {
-                  setSelectedCategory(isSelected ? null : c.id);
-                  if (isSelected) patchFilters({ subcategory: '' });
-                }}
-                onLayout={(e) => {
-                  const { x, width } = e.nativeEvent.layout;
-                  pillLayouts.current[`cat-${c.id}`] = { x, width };
-                }}
-              >
-                <Text style={[styles.filterText, isSelected && styles.filterTextActive]}>
-                  {c.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
       {/* Chips de filtres actifs */}
       {chips.length > 0 && (
         <ScrollView
@@ -411,7 +352,12 @@ export const CatalogScreen = ({ route, navigation }: any) => {
           setFilters(EMPTY_CATALOG_FILTERS);
           setSelectedCategory(null);
         }}
+        categories={categories}
         selectedCategoryId={selectedCategory}
+        onSelectCategory={(id) => {
+          setSelectedCategory(id);
+          if (id !== selectedCategory) patchFilters({ subcategory: '' });
+        }}
       />
     </SafeAreaView>
   );
@@ -487,35 +433,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: colors.primary,
-  },
-  filterSection: {
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  filterScroll: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  filterPillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  filterText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  filterTextActive: {
-    color: '#ffffff',
   },
   activeChipsRow: {
     paddingHorizontal: 16,
