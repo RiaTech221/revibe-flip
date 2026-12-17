@@ -18,6 +18,12 @@ export const createStompClient = (onConnectCallback: (client: Client) => void): 
     connectHeaders: {
       Authorization: `Bearer ${token}`,
     },
+    beforeConnect: () => {
+      const freshToken = getAccessToken();
+      if (freshToken) {
+        client.connectHeaders = { Authorization: `Bearer ${freshToken}` };
+      }
+    },
     reconnectDelay: 5000,
     onConnect: () => {
       onConnectCallback(client);

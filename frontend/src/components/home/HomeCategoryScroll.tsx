@@ -7,14 +7,70 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { getCategoryIcon } from '../../utils/categoryIcons';
 
 export interface VisualCategory {
   id: string;
   name: string;
   link: string;
   visual: string;
+  iconName?: string;
   isSpecial?: boolean;
 }
+
+const ICON_BY_CATEGORY_ID: Record<string, { icon: string; bg: string; color: string }> = {
+  '1': { icon: 'sparkles', bg: 'from-fuchsia-50 to-purple-100', color: 'text-purple-700' },
+  '2': { icon: 'shirt', bg: 'from-indigo-50 to-blue-100', color: 'text-indigo-700' },
+  '3': { icon: 'palette', bg: 'from-amber-50 to-orange-100', color: 'text-amber-700' },
+  '4': { icon: 'footprints', bg: 'from-sky-50 to-cyan-100', color: 'text-sky-700' },
+  '5': { icon: 'watch', bg: 'from-rose-50 to-pink-100', color: 'text-rose-700' },
+  '6': { icon: 'baby', bg: 'from-emerald-50 to-teal-100', color: 'text-emerald-700' },
+  '7': { icon: 'gem', bg: 'from-yellow-50 to-amber-100', color: 'text-amber-600' },
+  '8': { icon: 'heart', bg: 'from-pink-50 to-rose-100', color: 'text-pink-700' },
+  '9': { icon: 'shirt', bg: 'from-violet-50 to-purple-100', color: 'text-violet-700' },
+  '10': { icon: 'moon', bg: 'from-indigo-50 to-violet-100', color: 'text-indigo-600' },
+  '11': { icon: 'layers', bg: 'from-blue-50 to-sky-100', color: 'text-blue-700' },
+  '12': { icon: 'shield', bg: 'from-slate-100 to-gray-200', color: 'text-slate-700' },
+  '13': { icon: 'smile', bg: 'from-orange-50 to-rose-100', color: 'text-orange-700' },
+  '14': { icon: 'home', bg: 'from-teal-50 to-emerald-100', color: 'text-teal-700' },
+  '15': { icon: 'feather', bg: 'from-pink-50 to-fuchsia-100', color: 'text-fuchsia-700' },
+  '16': { icon: 'watch', bg: 'from-cyan-50 to-sky-100', color: 'text-cyan-700' },
+  '17': { icon: 'footprints', bg: 'from-amber-50 to-yellow-100', color: 'text-amber-700' },
+  '18': { icon: 'baby', bg: 'from-lime-50 to-emerald-100', color: 'text-emerald-700' },
+  '19': { icon: 'activity', bg: 'from-green-50 to-teal-100', color: 'text-green-700' },
+  '20': { icon: 'tag', bg: 'from-emerald-50 to-green-100', color: 'text-emerald-700' },
+  '21': { icon: 'award', bg: 'from-purple-50 to-amber-100', color: 'text-purple-700' },
+};
+
+const renderCategoryAvatar = (cat: VisualCategory) => {
+  if (cat.isSpecial) {
+    return (
+      <div className="w-full h-full rounded-full aspect-square bg-gradient-to-tr from-purple-700 to-indigo-600 flex items-center justify-center text-white shadow-inner">
+        <Sparkles className="w-7 h-7" />
+      </div>
+    );
+  }
+  if (!cat.visual || cat.visual === '/placeholder-product.svg') {
+    const meta = ICON_BY_CATEGORY_ID[cat.id] || {
+      icon: cat.iconName || 'tag',
+      bg: 'from-purple-50 to-slate-100',
+      color: 'text-purple-700',
+    };
+    const Icon = getCategoryIcon(cat.iconName || meta.icon);
+    return (
+      <div className={`w-full h-full rounded-full aspect-square bg-gradient-to-br ${meta.bg} flex items-center justify-center ${meta.color}`}>
+        <Icon className="w-7 h-7" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={cat.visual}
+      alt={cat.name}
+      className="w-full h-full rounded-full aspect-square object-cover"
+    />
+  );
+};
 
 interface HomeCategoryScrollProps {
   row1: VisualCategory[];
@@ -78,17 +134,7 @@ export const HomeCategoryScroll: React.FC<HomeCategoryScrollProps> = ({ row1, ro
                   className="group flex flex-col items-center shrink-0 w-[84px] sm:w-[96px] transition-transform active:scale-95"
                 >
                   <div className="w-[66px] h-[66px] sm:w-[78px] sm:h-[78px] rounded-full aspect-square overflow-hidden border-2 border-white bg-slate-50 hover:border-purple-400 group-hover:scale-105 transition-all p-0.5 shadow-xs">
-                    {cat.isSpecial ? (
-                      <div className="w-full h-full rounded-full aspect-square bg-gradient-to-tr from-purple-700 to-indigo-600 flex items-center justify-center text-white shadow-inner">
-                        <Sparkles className="w-7 h-7" />
-                      </div>
-                    ) : (
-                      <img
-                        src={cat.visual}
-                        alt={cat.name}
-                        className="w-full h-full rounded-full aspect-square object-cover"
-                      />
-                    )}
+                    {renderCategoryAvatar(cat)}
                   </div>
                   <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-700 mt-2 text-center line-clamp-1">
                     {cat.name}
@@ -106,11 +152,7 @@ export const HomeCategoryScroll: React.FC<HomeCategoryScrollProps> = ({ row1, ro
                   className="group flex flex-col items-center shrink-0 w-[84px] sm:w-[96px] transition-transform active:scale-95"
                 >
                   <div className="w-[66px] h-[66px] sm:w-[78px] sm:h-[78px] rounded-full aspect-square overflow-hidden border-2 border-white bg-slate-50 hover:border-purple-400 group-hover:scale-105 transition-all p-0.5 shadow-xs">
-                    <img
-                      src={cat.visual}
-                      alt={cat.name}
-                      className="w-full h-full rounded-full aspect-square object-cover"
-                    />
+                    {renderCategoryAvatar(cat)}
                   </div>
                   <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-700 mt-2 text-center line-clamp-1">
                     {cat.name}

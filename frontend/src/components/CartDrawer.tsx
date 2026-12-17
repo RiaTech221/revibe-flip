@@ -84,14 +84,16 @@ export const CartDrawer: React.FC = () => {
       const conv = res.data?.data;
       if (conv?.id) {
         navigate(`/messages?conversationId=${conv.id}`);
+      } else if (firstItem?.id) {
+        navigate(`/messages?productId=${firstItem.id}`);
       } else {
-        navigate(`/messages?productId=${firstItem?.id || 18}`);
+        navigate('/messages');
       }
     } catch (err: any) {
       // Redirection fluide vers les messages avec le contexte du produit
       const firstItem = items[0]?.product;
       closeCart();
-      navigate(`/messages?productId=${firstItem?.id || 18}`);
+      navigate(firstItem?.id ? `/messages?productId=${firstItem.id}` : '/messages');
     } finally {
       setLoading(false);
     }

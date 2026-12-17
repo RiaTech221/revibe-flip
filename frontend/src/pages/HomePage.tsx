@@ -190,13 +190,13 @@ export const HomePage: React.FC = () => {
   const currentTab = showcaseTabs.find((t) => t.id === activeShowcaseTab) || showcaseTabs[0];
   const displayedProducts = products.filter((prod) => {
     if (currentTab.id === 'all') return true;
+    if (currentTab.maxPrice !== undefined) return prod.price <= currentTab.maxPrice;
     if (currentTab.categoryId && (prod as any).categoryId === currentTab.categoryId) return true;
-    if (currentTab.maxPrice && prod.price <= currentTab.maxPrice) return true;
     if (currentTab.keywords && currentTab.keywords.length > 0) {
       const searchTarget = `${prod.title} ${prod.description || ''} ${prod.brand || ''}`.toLowerCase();
       return currentTab.keywords.some((kw) => searchTarget.includes(kw.toLowerCase()));
     }
-    return true;
+    return false;
   });
 
   const quickCategories =

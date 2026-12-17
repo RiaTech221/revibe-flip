@@ -198,10 +198,10 @@ export const AdminUsersSection: React.FC<AdminUsersSectionProps> = ({
                         <td className="p-4">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-full bg-purple-100 text-purple-700 font-bold flex items-center justify-center shrink-0">
-                              {u.fullName.charAt(0)}
+                              {(u.fullName || u.phone || 'U').charAt(0).toUpperCase()}
                             </div>
                             <div>
-                              <h4 className="font-bold text-gray-900">{u.fullName}</h4>
+                              <h4 className="font-bold text-gray-900">{u.fullName || u.phone}</h4>
                               <span className="text-[11px] text-gray-400">{u.email || 'Sans email'}</span>
                             </div>
                           </div>

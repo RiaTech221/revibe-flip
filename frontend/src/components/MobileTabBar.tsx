@@ -16,6 +16,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { Home, Search, PlusCircle, MessageCircle, User } from 'lucide-react';
 import { chatApi } from '../services/api';
 
@@ -51,11 +52,16 @@ const INACTIVE_COLOR = '#64748b'; // colors.textMuted
 const SELL_COLOR = '#db2777'; // colors.secondary
 
 export const MobileTabBar: React.FC = () => {
+  const { isAuthenticated } = useAuth();
   const location = useLocation();
   const activeTab = resolveActiveTab(location.pathname);
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadMessages(0);
+      return;
+    }
     let cancelled = false;
     const refresh = () => {
       chatApi
@@ -71,7 +77,7 @@ export const MobileTabBar: React.FC = () => {
       cancelled = true;
       window.removeEventListener('revibe:messages-read', refresh);
     };
-  }, [location.pathname]);
+  }, [isAuthenticated, location.pathname]);
 
   return (
     <nav

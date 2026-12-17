@@ -252,7 +252,7 @@ public class CartService {
                 .orElse(24);
         LocalDateTime reservationExpiresAt = LocalDateTime.now().plusHours(reservationHours);
 
-        String orderNumber = "RF-2026-" + String.format("%05d", 10000 + random.nextInt(90000));
+        String orderNumber = "RF-" + java.time.LocalDate.now().getYear() + "-" + String.format("%05d", 10000 + random.nextInt(90000));
         Product primaryProduct = products.get(0);
 
         Order order = Order.builder()
@@ -260,6 +260,8 @@ public class CartService {
                 .buyer(buyer)
                 .seller(seller)
                 .product(primaryProduct)
+                .originalPrice(itemPriceSum)
+                .agreedPrice(itemPriceSum)
                 .itemPrice(itemPriceSum)
                 .validationFee(validationFee)
                 .deliveryFee(deliveryFee)

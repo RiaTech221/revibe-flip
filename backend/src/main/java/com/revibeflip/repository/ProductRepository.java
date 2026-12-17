@@ -35,7 +35,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     List<Product> findByStatusOrderByCreatedAtDesc(ProductStatus status);
 
-    @Query("SELECT p FROM Product p WHERE p.status = 'ACTIVE' AND " +
+    @Query("SELECT p FROM Product p LEFT JOIN p.country c WHERE p.status = 'ACTIVE' AND " +
            "NOT EXISTS (SELECT 1 FROM Order o WHERE o.product.id = p.id AND o.status IN (" +
            "com.revibeflip.entity.enums.OrderStatus.PAID_ESCROW_LOCKED, " +
            "com.revibeflip.entity.enums.OrderStatus.SHIPPED, " +
@@ -47,7 +47,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
            "(:maxPrice IS NULL OR p.price <= :maxPrice) AND " +
            "(:size IS NULL OR LOWER(p.size) = LOWER(:size)) AND " +
            "(:city IS NULL OR LOWER(p.locationCity) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
-           "(:countryCode IS NULL OR p.country.code = :countryCode) AND " +
+           "(:countryCode IS NULL OR c.code = :countryCode) AND " +
            "(:query IS NULL OR (LOWER(p.title) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "                    LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "                    LOWER(p.brand) LIKE LOWER(CONCAT('%', :query, '%')))) " +

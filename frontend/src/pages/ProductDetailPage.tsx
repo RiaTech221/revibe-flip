@@ -432,11 +432,38 @@ export const ProductDetailPage: React.FC = () => {
               <p className="text-sm font-semibold text-slate-900 truncate">
                 {product.seller?.fullName || 'Vendeur vérifié ReVibe'}
               </p>
-              <p className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
-                <MapPin className="w-3 h-3 shrink-0" />
-                <span className="truncate">{product.locationCity || 'Dakar, Sénégal'}</span>
-              </p>
+              <div className="flex items-center gap-2 mt-0.5 text-xs">
+                <span className="inline-flex items-center gap-1 text-amber-500 font-bold">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  {(product.seller?.reviewCount || 0) > 0 && product.seller?.rating
+                    ? product.seller.rating.toFixed(1)
+                    : 'Nouveau'}
+                  <span className="text-slate-400 font-normal">({product.seller?.reviewCount || 0} avis)</span>
+                </span>
+                <span className="text-slate-300">•</span>
+                <span className="flex items-center gap-1 text-slate-500 truncate">
+                  <MapPin className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{product.locationCity || 'Dakar, Sénégal'}</span>
+                </span>
+              </div>
             </div>
+            {!isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    navigate(`/login?redirect=/product/${product.id}`);
+                    return;
+                  }
+                  setIsReportModalOpen(true);
+                }}
+                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+                title="Signaler cette annonce"
+                aria-label="Signaler cette annonce"
+              >
+                <Flag className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Description */}
@@ -732,7 +759,11 @@ export const ProductDetailPage: React.FC = () => {
                   <h4 className="font-bold text-sm text-gray-900">{product.seller?.fullName}</h4>
                   <div className="flex items-center gap-1.5 text-xs text-amber-500 font-bold mt-0.5">
                     <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{product.seller?.rating ? product.seller.rating.toFixed(1) : '5.0'}</span>
+                    <span>
+                      {(product.seller?.reviewCount || 0) > 0 && product.seller?.rating
+                        ? product.seller.rating.toFixed(1)
+                        : 'Nouveau'}
+                    </span>
                     <span className="text-gray-400 font-normal">({product.seller?.reviewCount || 0} avis)</span>
                   </div>
                 </div>

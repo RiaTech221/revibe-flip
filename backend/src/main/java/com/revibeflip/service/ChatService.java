@@ -284,6 +284,9 @@ public class ChatService {
 
         MessageType type = MessageType.TEXT;
         if (imageUrl != null && !imageUrl.isBlank()) {
+            if (!com.revibeflip.security.SafeMediaService.isAllowedImageUrl(imageUrl)) {
+                throw new IllegalArgumentException("URL d'image non autorisée dans la messagerie.");
+            }
             type = MessageType.IMAGE;
             if (textContent.isBlank()) {
                 textContent = "[Photo de détail]";

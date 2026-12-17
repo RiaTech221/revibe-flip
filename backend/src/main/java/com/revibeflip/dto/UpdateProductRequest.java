@@ -38,6 +38,8 @@ public class UpdateProductRequest {
     private String brand;
     private String size;
     private String color;
+    private String defects;
+    private String measurements;
     private ProductCondition condition;
     private ProductStatus status;
     private Long categoryId;

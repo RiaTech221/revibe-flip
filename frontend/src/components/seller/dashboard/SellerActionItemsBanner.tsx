@@ -141,7 +141,7 @@ export const SellerActionItemsBanner: React.FC<SellerActionItemsBannerProps> = (
               >
                 <div className="min-w-0">
                   <span className="font-semibold text-slate-800 block truncate">
-                    #{dl.id} - {dl.title}
+                    Annonce {dl.id} - {dl.title}
                   </span>
                   <span className="text-[11px] text-amber-900 block">
                     {dl.deactivationReason || 'Annonce nécessitant une vérification de conformité.'}

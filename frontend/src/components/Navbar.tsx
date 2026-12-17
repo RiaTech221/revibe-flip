@@ -144,7 +144,7 @@ export const Navbar: React.FC = () => {
       window.removeEventListener('revibe:seller-eligibility-updated', refreshEligibility);
       client?.deactivate();
     };
-  }, [isAuthenticated, user?.id, location.pathname]);
+  }, [isAuthenticated, user?.id]);
 
   // Titre affiché à gauche sur mobile (comme le Header natif : logo sur
   // l'accueil, titre de page ailleurs). Null = afficher le logo.

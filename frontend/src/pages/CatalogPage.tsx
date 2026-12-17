@@ -44,6 +44,32 @@ export const CatalogPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('createdAt');
   const [sortDir, setSortDir] = useState<string>('desc');
 
+  // Synchronisation lorsque l'URL change depuis la Navbar ou le Footer (déjà sur /catalog)
+  const searchParamsKey = searchParams.toString();
+  useEffect(() => {
+    setQuery(searchParams.get('query') || '');
+    setCategoryId(searchParams.get('categoryId') || '');
+    setSelectedSubcategory(searchParams.get('subcategory') || '');
+    setCondition(searchParams.get('condition') || '');
+    setMinPrice(searchParams.get('minPrice') || '');
+    setMaxPrice(searchParams.get('maxPrice') || '');
+    setSelectedSize(searchParams.get('size') || '');
+    setSelectedColor(searchParams.get('color') || '');
+    setSelectedFabric(searchParams.get('fabric') || '');
+    setCity(searchParams.get('city') || '');
+    const sortParam = searchParams.get('sort');
+    if (sortParam === 'newest') {
+      setSortBy('createdAt');
+      setSortDir('desc');
+    } else if (sortParam === 'price_asc') {
+      setSortBy('price');
+      setSortDir('asc');
+    } else if (sortParam === 'price_desc') {
+      setSortBy('price');
+      setSortDir('desc');
+    }
+  }, [searchParamsKey]);
+
   // Filtres rapides horizontaux
   const [under10kOnly, setUnder10kOnly] = useState<boolean>(false);
   const [dakarOnly, setDakarOnly] = useState<boolean>(false);
@@ -125,6 +151,7 @@ export const CatalogPage: React.FC = () => {
         if (condition) params.condition = condition;
         if (minPrice) params.minPrice = minPrice;
         if (maxPrice) params.maxPrice = maxPrice;
+        if (selectedSize) params.size = selectedSize;
         if (city) params.city = city;
 
         const res = await productApi.search(params);

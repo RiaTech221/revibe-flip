@@ -40,6 +40,10 @@ public class CreateProductRequest {
 
     private String color;
 
+    private String defects;
+
+    private String measurements;
+
     @NotNull(message = "L'état de l'article est obligatoire")
     private ProductCondition condition;
 

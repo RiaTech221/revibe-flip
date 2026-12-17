@@ -93,10 +93,9 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
               </label>
               <textarea
                 rows={3}
-                required
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Article parfaitement conforme, emballage soigné, vendeur réactif..."
+                placeholder="Article parfaitement conforme, emballage soigné, vendeur réactif... (optionnel)"
                 className="w-full p-3 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-purple-600"
               />
             </div>

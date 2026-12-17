@@ -131,7 +131,7 @@ public class OrderService {
         BigDecimal platformCommission = itemPrice.multiply(currentCommissionRate).setScale(0, RoundingMode.HALF_UP);
         BigDecimal sellerPayout = itemPrice.subtract(platformCommission);
 
-        String orderNumber = "RF-2026-" + String.format("%05d", 10000 + random.nextInt(90000));
+        String orderNumber = "RF-" + java.time.LocalDate.now().getYear() + "-" + String.format("%05d", 10000 + random.nextInt(90000));
 
         Order order = Order.builder()
                 .orderNumber(orderNumber)

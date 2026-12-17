@@ -4,9 +4,11 @@ import com.revibeflip.dto.CollaboratorDto;
 import com.revibeflip.dto.CreateCollaboratorRequest;
 import com.revibeflip.dto.PageResponseDto;
 import com.revibeflip.dto.UpdateCollaboratorPermissionsRequest;
+import com.revibeflip.entity.Country;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.AdminPermission;
 import com.revibeflip.entity.enums.Role;
+import com.revibeflip.repository.CountryRepository;
 import com.revibeflip.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +44,9 @@ public class CollaboratorService {
     private final AdminService adminService;
     private final PlatformTransactionManager transactionManager;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CountryRepository countryRepository;
+
     @Transactional(readOnly = true)
     public PageResponseDto<CollaboratorDto> getCollaborators(String query, Boolean isSuspended, Pageable pageable) {
         Page<User> page = userRepository.searchUsersPage(query, Role.ROLE_COLLABORATOR, isSuspended, pageable);
@@ -76,6 +81,10 @@ public class CollaboratorService {
                 ? new HashSet<>(request.getPermissions())
                 : new HashSet<>();
 
+        Country defaultCountry = countryRepository != null
+                ? countryRepository.findByCode("SN").orElse(null)
+                : null;
+
         User collaborator = User.builder()
                 .firstName(request.getFirstName().trim())
                 .lastName(request.getLastName().trim())
@@ -83,6 +92,7 @@ public class CollaboratorService {
                 .email(email)
                 .password(passwordEncoder.encode(rawPassword))
                 .role(Role.ROLE_COLLABORATOR)
+                .country(defaultCountry)
                 .isVerified(true)
                 .isSuspended(false)
                 .mustChangePassword(true)

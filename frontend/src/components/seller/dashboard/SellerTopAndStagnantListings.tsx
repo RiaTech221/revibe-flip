@@ -72,7 +72,7 @@ export const SellerTopAndStagnantListings: React.FC<SellerTopAndStagnantListings
                 className="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-slate-400 font-bold text-[11px] w-4">#{idx + 1}</span>
+                  <span className="text-slate-400 font-bold text-[11px] w-4">{idx + 1}</span>
                   {p.primaryImage ? (
                     <img
                       src={p.primaryImage}

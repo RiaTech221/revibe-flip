@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Section de Gestion Admin : AdminProductsSection
  * 
  * Module de gestion dédié du back-office ReVibe FliP (AdminProductsSection).
@@ -7,6 +7,7 @@
 import React from 'react';
 import { Search, Eye, Trash2 } from 'lucide-react';
 import { Product } from '../../types';
+import { formatImageUrl } from '../../utils/imageUrl';
 
 interface AdminProductsSectionProps {
   products: Product[];
@@ -89,8 +90,7 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
                       <div className="flex items-center gap-3">
                         <img
                           src={
-                            p.primaryImage ||
-                            (p.images && p.images[0]) ||
+                            formatImageUrl(p.primaryImage || (p.images && p.images[0])) ||
                             '/placeholder-product.svg'
                           }
                           alt=""

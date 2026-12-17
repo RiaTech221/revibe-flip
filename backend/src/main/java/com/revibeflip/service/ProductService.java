@@ -4,13 +4,22 @@ import com.revibeflip.dto.CreateProductRequest;
 import com.revibeflip.dto.ProductDto;
 import com.revibeflip.dto.UpdateProductRequest;
 import com.revibeflip.entity.Category;
+import com.revibeflip.entity.Country;
 import com.revibeflip.entity.Product;
 import com.revibeflip.entity.ProductImage;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.ProductCondition;
 import com.revibeflip.entity.enums.ProductStatus;
+import com.revibeflip.repository.CartItemRepository;
 import com.revibeflip.repository.CategoryRepository;
+import com.revibeflip.repository.ChatOfferRepository;
+import com.revibeflip.repository.ConversationRepository;
+import com.revibeflip.repository.CountryRepository;
+import com.revibeflip.repository.OrderItemRepository;
+import com.revibeflip.repository.OrderRepository;
+import com.revibeflip.repository.ProductImageRepository;
 import com.revibeflip.repository.ProductRepository;
+import com.revibeflip.repository.ReportRepository;
 import com.revibeflip.security.SafeMediaService;
 import com.revibeflip.service.storage.ImageCleanupService;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +53,30 @@ public class ProductService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ImageCleanupService imageCleanupService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CountryRepository countryRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OrderRepository orderRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OrderItemRepository orderItemRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CartItemRepository cartItemRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ChatOfferRepository chatOfferRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ConversationRepository conversationRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ReportRepository reportRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductImageRepository productImageRepository;
 
     public Page<ProductDto> searchProducts(
             String query,
@@ -99,6 +132,11 @@ public class ProductService {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("Catégorie non trouvée."));
 
+        Country country = seller.getCountry();
+        if (country == null && countryRepository != null) {
+            country = countryRepository.findByCode("SN").orElse(null);
+        }
+
         Product product = Product.builder()
                 .title(request.getTitle().trim())
                 .description(request.getDescription() != null ? request.getDescription().trim() : "")
@@ -107,11 +145,13 @@ public class ProductService {
                 .brand(request.getBrand() != null ? request.getBrand().trim() : null)
                 .size(request.getSize() != null ? request.getSize().trim() : null)
                 .color(request.getColor() != null ? request.getColor().trim() : null)
+                .defects(request.getDefects() != null && !request.getDefects().isBlank() ? request.getDefects().trim() : null)
+                .measurements(request.getMeasurements() != null && !request.getMeasurements().isBlank() ? request.getMeasurements().trim() : null)
                 .condition(request.getCondition())
                 .status(ProductStatus.ACTIVE)
                 .seller(seller)
                 .category(category)
-                .country(seller.getCountry())
+                .country(country)
                 .locationCity(request.getLocationCity() != null && !request.getLocationCity().isBlank() ?
                         request.getLocationCity().trim() : seller.getCity())
                 .viewCount(0)
@@ -158,6 +198,8 @@ public class ProductService {
         if (request.getBrand() != null) product.setBrand(request.getBrand().trim());
         if (request.getSize() != null) product.setSize(request.getSize().trim());
         if (request.getColor() != null) product.setColor(request.getColor().trim());
+        if (request.getDefects() != null) product.setDefects(request.getDefects().trim());
+        if (request.getMeasurements() != null) product.setMeasurements(request.getMeasurements().trim());
         if (request.getCondition() != null) product.setCondition(request.getCondition());
         if (request.getLocationCity() != null) product.setLocationCity(request.getLocationCity().trim());
 
@@ -193,9 +235,24 @@ public class ProductService {
 
         policyService.validateProductDeletion(product, user);
 
+        if ((orderRepository != null && orderRepository.existsByProductId(id))
+                || (orderItemRepository != null && orderItemRepository.existsByProductId(id))) {
+            throw new IllegalStateException(
+                    "Action impossible : cette annonce est liée à une ou plusieurs commandes. Vous pouvez la désactiver à la place."
+            );
+        }
+
         List<String> imageUrls = product.getImages().stream()
                 .map(ProductImage::getImageUrl)
                 .collect(Collectors.toList());
+        if (cartItemRepository != null) cartItemRepository.deleteByProductId(id);
+        if (chatOfferRepository != null) chatOfferRepository.deleteByProductId(id);
+        if (conversationRepository != null) {
+            conversationRepository.clearProduct(id);
+            conversationRepository.deleteConversationProductRefs(id);
+        }
+        if (reportRepository != null) reportRepository.clearReportedProduct(id);
+        if (productImageRepository != null) productImageRepository.deleteByProductId(id);
         productRepository.delete(product);
         if (imageCleanupService != null) {
             imageCleanupService.scheduleDeleteAll(imageUrls);

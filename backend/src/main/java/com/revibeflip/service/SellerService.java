@@ -67,6 +67,12 @@ public class SellerService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ContactMaskingBotService contactMaskingBotService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DeliveryRepository deliveryRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationService notificationService;
+
     private static class SellerDashboardCacheEntry {
         final SellerDashboardDto data;
         final long expiresAt;
@@ -789,6 +795,9 @@ public class SellerService {
         if (request.getCountryCode() != null && !request.getCountryCode().isBlank()) {
             country = countryRepository.findByCode(request.getCountryCode()).orElse(country);
         }
+        if (country == null) {
+            country = countryRepository.findByCode("SN").orElse(null);
+        }
 
         ProductStatus initialStatus = Boolean.TRUE.equals(request.getIsDraft()) ? ProductStatus.DRAFT : ProductStatus.ACTIVE;
 
@@ -820,9 +829,13 @@ public class SellerService {
             for (int i = 0; i < request.getImages().size(); i++) {
                 String url = request.getImages().get(i);
                 if (url != null && !url.isBlank()) {
+                    String trimmedUrl = url.trim();
+                    if (!com.revibeflip.security.SafeMediaService.isAllowedImageUrl(trimmedUrl)) {
+                        throw new IllegalArgumentException("URL d'image non autorisée : " + trimmedUrl);
+                    }
                     product.getImages().add(ProductImage.builder()
                             .product(product)
-                            .imageUrl(url.trim())
+                            .imageUrl(trimmedUrl)
                             .isPrimary(i == 0)
                             .displayOrder(i)
                             .build());
@@ -874,6 +887,11 @@ public class SellerService {
         } else if (product.getStatus() == ProductStatus.DRAFT) {
             if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
             sellerEligibilityService.assertEligibleToSell(seller);
+            boolean hasIncomingImages = request.getImages() != null && request.getImages().stream().anyMatch(u -> u != null && !u.isBlank());
+            boolean hasExistingImages = product.getImages() != null && !product.getImages().isEmpty();
+            if (!hasIncomingImages && !hasExistingImages) {
+                throw new IllegalArgumentException("Au moins une photo est requise pour publier une annonce active.");
+            }
             product.setStatus(ProductStatus.ACTIVE);
         }
 
@@ -887,9 +905,13 @@ public class SellerService {
             for (int i = 0; i < request.getImages().size(); i++) {
                 String url = request.getImages().get(i);
                 if (url != null && !url.isBlank()) {
+                    String trimmedUrl = url.trim();
+                    if (!com.revibeflip.security.SafeMediaService.isAllowedImageUrl(trimmedUrl)) {
+                        throw new IllegalArgumentException("URL d'image non autorisée : " + trimmedUrl);
+                    }
                     product.getImages().add(ProductImage.builder()
                             .product(product)
-                            .imageUrl(url.trim())
+                            .imageUrl(trimmedUrl)
                             .isPrimary(i == 0)
                             .displayOrder(i)
                             .build());
@@ -915,6 +937,10 @@ public class SellerService {
 
         policyService.validateStatusChange(product, seller, newStatus);
         if (newStatus == ProductStatus.ACTIVE && product.getStatus() != ProductStatus.ACTIVE) {
+            if (product.getDeactivationReason() != null && !product.getDeactivationReason().isBlank()
+                    && seller.getRole() != Role.ROLE_ADMIN) {
+                throw new IllegalStateException("Cette annonce a été désactivée par la modération et ne peut pas être réactivée par le vendeur.");
+            }
             if (featureGuard != null) featureGuard.assertEnabled(com.revibeflip.entity.enums.PlatformFeature.LISTING_PUBLICATION);
             sellerEligibilityService.assertEligibleToSell(seller);
         }
@@ -1054,19 +1080,36 @@ public class SellerService {
 
         // SEC-18 : Validation stricte via DeliveryStateMachine et OrderStateMachine
         DeliveryStatus currentDelivery = order.getDeliveryStatus() != null ? order.getDeliveryStatus() : DeliveryStatus.PENDING;
-        DeliveryStateMachine.validateTransition(currentDelivery, DeliveryStatus.PICKED_UP);
-        OrderStateMachine.validateTransition(order.getStatus(), OrderStatus.SHIPPED);
+        boolean isHandover = order.getDeliveryMode() == DeliveryMode.DIRECT_HANDOVER;
+        DeliveryStatus targetDelivery = isHandover ? DeliveryStatus.DELIVERED : DeliveryStatus.PICKED_UP;
+        OrderStatus targetOrderStatus = isHandover ? OrderStatus.DELIVERED : OrderStatus.SHIPPED;
 
-        // Le vendeur fait progresser : PENDING → PICKED_UP et PAID_ESCROW_LOCKED → SHIPPED
-        order.setDeliveryStatus(DeliveryStatus.PICKED_UP);
-        order.setStatus(OrderStatus.SHIPPED);
+        DeliveryStateMachine.validateTransition(currentDelivery, targetDelivery, order.getDeliveryMode());
+        OrderStateMachine.validateTransition(order.getStatus(), targetOrderStatus);
+
+        order.setDeliveryStatus(targetDelivery);
+        order.setStatus(targetOrderStatus);
+
+        if (deliveryRepository != null) {
+            deliveryRepository.findByOrderId(orderId).ifPresent(delivery -> {
+                delivery.setStatus(targetDelivery);
+                if (isHandover) {
+                    delivery.setDeliveredAt(LocalDateTime.now());
+                } else if (delivery.getPickedUpAt() == null) {
+                    delivery.setPickedUpAt(LocalDateTime.now());
+                }
+                deliveryRepository.save(delivery);
+            });
+        }
 
         createTemplatedNotification(
                 order.getBuyer(),
-                "notif.delivery.picked_up",
+                isHandover ? "notif.delivery.delivered" : "notif.delivery.picked_up",
                 Map.of("orderNumber", order.getOrderNumber()),
-                "Colis pris en charge !",
-                "Votre article pour la commande {orderNumber} a été remis au transporteur.",
+                isHandover ? "Remise en main propre effectuée" : "Colis pris en charge !",
+                isHandover
+                        ? "Le vendeur a confirmé la remise en main propre pour la commande {orderNumber}. Vous pouvez maintenant confirmer la réception."
+                        : "Votre article pour la commande {orderNumber} a été remis au transporteur.",
                 NotificationType.DELIVERY_STATUS_CHANGED,
                 "/orders/" + order.getId()
         );
@@ -1288,10 +1331,21 @@ public class SellerService {
                 .isMe(true)
                 .build();
 
+        ChatMessageDto broadcastDto = ChatMessageDto.builder()
+                .id(saved.getId())
+                .conversationId(conversationId)
+                .senderId(sender.getId())
+                .senderName(sender.getFullName())
+                .content(saved.getContent())
+                .isRead(false)
+                .sentAt(saved.getSentAt())
+                .isMe(false)
+                .build();
+
         // Envoi en temps réel via WebSocket STOMP
         try {
-            messagingTemplate.convertAndSend("/topic/conversations/" + conversationId, dto);
-            messagingTemplate.convertAndSend("/topic/users/" + recipient.getId() + "/messages", dto);
+            messagingTemplate.convertAndSend("/topic/conversations/" + conversationId, broadcastDto);
+            messagingTemplate.convertAndSend("/topic/users/" + recipient.getId() + "/messages", broadcastDto);
 
             // Création d'une notification push
             String preview = sanitizedContent.length() > 100 ? sanitizedContent.substring(0, 100) + "..." : sanitizedContent;
@@ -1351,22 +1405,23 @@ public class SellerService {
             NotificationType type,
             String link
     ) {
-        String title = fallbackTitle;
-        String message = fallbackMessage;
+        String title = AppTextTemplateService.interpolate(fallbackTitle, vars);
+        String message = AppTextTemplateService.interpolate(fallbackMessage, vars);
         if (appTextTemplateService != null) {
             String renderedTitle = appTextTemplateService.renderTitle(templateKey, vars);
             String renderedBody = appTextTemplateService.renderBody(templateKey, vars);
             if (!renderedTitle.isBlank()) title = renderedTitle;
             if (!renderedBody.isBlank()) message = renderedBody;
-        } else {
-            title = AppTextTemplateService.interpolate(fallbackTitle, vars);
-            message = AppTextTemplateService.interpolate(fallbackMessage, vars);
         }
         createNotification(target, title, message, type, link);
     }
 
     private void createNotification(User target, String title, String message, NotificationType type, String link) {
         if (target == null) return;
+        if (notificationService != null) {
+            notificationService.createNotification(target, title, message, type, link);
+            return;
+        }
         Notification n = Notification.builder()
                 .user(target)
                 .title(title)

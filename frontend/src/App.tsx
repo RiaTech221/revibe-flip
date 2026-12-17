@@ -79,7 +79,10 @@ const AppLayout: React.FC = () => {
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isSellerRoute = location.pathname.startsWith('/seller');
   const isMessagesRoute = location.pathname.startsWith('/messages');
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  const isAuthPage =
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/forgot-password';
   const isStorefront = !isAdminRoute && !isSellerRoute && !isAuthPage;
   // Écrans « push » du natif (détail produit, checkout, commandes, paiement) :
   // pas de tab bar — la fiche produit a sa propre barre d'actions fixes.

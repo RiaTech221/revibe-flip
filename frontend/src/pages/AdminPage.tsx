@@ -274,10 +274,20 @@ export const AdminPage: React.FC = () => {
   const fetchUsers = async () => {
     try {
       const isEasyMode = isAdmin && !isMaintainerMode;
+      let roleParam: string | undefined;
+      let isSuspendedParam: boolean | undefined;
+      if (userFilter === 'ACTIVE') {
+        isSuspendedParam = false;
+      } else if (userFilter === 'SUSPENDED') {
+        isSuspendedParam = true;
+      } else if (userFilter === 'ADMIN') {
+        roleParam = 'ROLE_ADMIN';
+      }
       const res = await adminApi.getUsers({
         page: isEasyMode ? 0 : userPage,
         size: isEasyMode ? 100 : 15,
-        role: userFilter === 'ALL' ? undefined : userFilter,
+        role: roleParam,
+        isSuspended: isSuspendedParam,
         query: userSearch || undefined,
       });
       if (res.data?.data) {
@@ -696,7 +706,7 @@ export const AdminPage: React.FC = () => {
     setNewDeliveryStatus(
       (order.delivery?.status || (order as any).deliveryStatus || 'PENDING') as DeliveryStatus
     );
-    setDeliveryNote(order.delivery?.trackingNumber || '');
+    setDeliveryNote(order.delivery?.notes || '');
   };
 
   const handleSaveDeliveryStatus = async (e: React.FormEvent) => {

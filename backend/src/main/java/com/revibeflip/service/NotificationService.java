@@ -40,8 +40,8 @@ public class NotificationService {
             NotificationType type,
             String link
     ) {
-        String title = fallbackTitle;
-        String message = fallbackMessage;
+        String title = AppTextTemplateService.interpolate(fallbackTitle, vars);
+        String message = AppTextTemplateService.interpolate(fallbackMessage, vars);
         if (appTextTemplateService != null) {
             String renderedTitle = appTextTemplateService.renderTitle(templateKey, vars);
             String renderedBody = appTextTemplateService.renderBody(templateKey, vars);
@@ -51,9 +51,6 @@ public class NotificationService {
             if (!renderedBody.isBlank()) {
                 message = renderedBody;
             }
-        } else {
-            title = AppTextTemplateService.interpolate(fallbackTitle, vars);
-            message = AppTextTemplateService.interpolate(fallbackMessage, vars);
         }
         return createNotification(user, title, message, type, link);
     }

@@ -72,8 +72,9 @@ public class DeliveryService {
 
         boolean isBuyer = order.getBuyer() != null && order.getBuyer().getId().equals(currentUser.getId());
         boolean isSeller = order.getSeller() != null && order.getSeller().getId().equals(currentUser.getId());
+        boolean isAdmin = currentUser.getRole() == com.revibeflip.entity.enums.Role.ROLE_ADMIN;
 
-        if (!isBuyer && !isSeller) {
+        if (!isBuyer && !isSeller && !isAdmin) {
             throw new org.springframework.security.access.AccessDeniedException("Accès refusé : cette livraison ne concerne aucune de vos commandes.");
         }
     }
@@ -102,8 +103,8 @@ public class DeliveryService {
             throw new IllegalStateException("Impossible de mettre à jour la livraison d'une commande au statut " + order.getStatus() + ".");
         }
 
-        // SEC-04 : Validation de la machine à états logistique (ordre strict des 5 statuts)
-        DeliveryStateMachine.validateTransition(delivery.getStatus(), request.getStatus());
+        // SEC-04 : Validation de la machine à états logistique (ordre strict des 5 étapes ou remise directe en main propre)
+        DeliveryStateMachine.validateTransition(delivery.getStatus(), request.getStatus(), order.getDeliveryMode());
 
         delivery.setStatus(request.getStatus());
         order.setDeliveryStatus(request.getStatus());
