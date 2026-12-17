@@ -22,7 +22,7 @@ import { Category } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { productService } from '../services';
-import { getCategoryIcon } from '../utils/categoryIcons';
+import { CategoryAvatar } from '../components/common/CategoryAvatar';
 
 export const CategoriesScreen = ({ navigation }: any) => {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -60,7 +60,6 @@ export const CategoriesScreen = ({ navigation }: any) => {
           numColumns={2}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => {
-            const CategoryIcon = getCategoryIcon(item.icon);
             return (
               <TouchableOpacity
                 style={styles.cardWrap}
@@ -69,7 +68,7 @@ export const CategoriesScreen = ({ navigation }: any) => {
               >
                 <View style={styles.card}>
                   <View style={styles.iconCircle}>
-                    <CategoryIcon size={26} color={colors.primary} />
+                    <CategoryAvatar category={item} size={60} iconSize={26} />
                   </View>
                   <Text style={styles.name} numberOfLines={2}>
                     {item.name}
