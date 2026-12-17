@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0f172a',
     marginLeft: 6,
+    backgroundColor: '#ff0000',
   },
   pillTextActive: {
     color: '#ffffff',
