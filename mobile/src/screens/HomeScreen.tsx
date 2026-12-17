@@ -26,7 +26,7 @@ import { ProductCard } from '../components/common/ProductCard';
 import { AnnouncementBanner } from '../components/common/AnnouncementBanner';
 import { HeroCarousel } from '../components/home/HeroCarousel';
 import { productService } from '../services';
-import { getCategoryIcon } from '../utils/categoryIcons';
+import { CategoryAvatar } from '../components/common/CategoryAvatar';
 
 export const HomeScreen = ({ navigation }: any) => {
   const [products, setProducts] = useState<Product[]>([]);
@@ -85,23 +85,20 @@ export const HomeScreen = ({ navigation }: any) => {
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
-          {categories.map((cat) => {
-            const CategoryIcon = getCategoryIcon(cat.icon);
-            return (
-              <TouchableOpacity
-                key={cat.id}
-                style={styles.categoryCard}
-                onPress={() => navigation.navigate('Catalogue', { categoryId: cat.id })}
-              >
-                <View style={styles.categoryIconCircle}>
-                  <CategoryIcon size={22} color={colors.primary} />
-                </View>
-                <Text style={styles.categoryName} numberOfLines={2}>
-                  {cat.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+          {categories.map((cat) => (
+            <TouchableOpacity
+              key={cat.id}
+              style={styles.categoryCard}
+              onPress={() => navigation.navigate('Catalogue', { categoryId: cat.id })}
+            >
+              <View style={styles.categoryIconCircle}>
+                <CategoryAvatar category={cat} size={56} iconSize={22} />
+              </View>
+              <Text style={styles.categoryName} numberOfLines={2}>
+                {cat.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
 
         {/* Feed Section */}

@@ -8,6 +8,7 @@ import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { getCategoryIcon } from '../../utils/categoryIcons';
+import { formatImageUrl } from '../../utils/imageUrl';
 
 export interface VisualCategory {
   id: string;
@@ -50,7 +51,9 @@ const renderCategoryAvatar = (cat: VisualCategory) => {
       </div>
     );
   }
-  if (!cat.visual || cat.visual === '/placeholder-product.svg') {
+  const resolvedVisual =
+    cat.visual && cat.visual !== '/placeholder-product.svg' ? formatImageUrl(cat.visual) : null;
+  if (!resolvedVisual) {
     const meta = ICON_BY_CATEGORY_ID[cat.id] || {
       icon: cat.iconName || 'tag',
       bg: 'from-purple-50 to-slate-100',
@@ -65,7 +68,7 @@ const renderCategoryAvatar = (cat: VisualCategory) => {
   }
   return (
     <img
-      src={cat.visual}
+      src={resolvedVisual}
       alt={cat.name}
       loading="lazy"
       decoding="async"
