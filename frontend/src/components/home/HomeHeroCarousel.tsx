@@ -10,11 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Shirt,
-  ShoppingBag,
-  Footprints,
-  Tag,
-  Gem,
 } from 'lucide-react';
 
 export interface HeroSlide {
@@ -62,22 +57,22 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
       to: '/catalog?categoryId=1',
       title: 'Dressing Femme',
       subtitle: 'Robes, Wax & Tops chic',
-      icon: <Sparkles className="w-4 h-4 text-purple-700" />,
-      iconBg: 'bg-purple-100/90',
+      image: '/hero/dressing-femme.jpg',
+      imagePosition: 'object-[center_22%]',
     },
     {
       to: '/catalog?categoryId=2',
       title: 'Élégance Homme',
       subtitle: 'Chemises col mao & lin',
-      icon: <Shirt className="w-4 h-4 text-indigo-700" />,
-      iconBg: 'bg-indigo-100/90',
+      image: '/hero/elegance-homme.jpg',
+      imagePosition: 'object-[center_18%]',
     },
     {
       to: '/catalog?categoryId=5',
       title: 'Cuir de Ngaye',
       subtitle: 'Maroquinerie artisanale',
-      icon: <ShoppingBag className="w-4 h-4 text-amber-700" />,
-      iconBg: 'bg-amber-100/90',
+      image: '/hero/cuir-ngaye.jpg',
+      imagePosition: 'object-center',
     },
   ];
 
@@ -86,52 +81,58 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
       to: '/catalog?categoryId=3',
       title: 'Boutiques Wax',
       subtitle: 'Woodin & Bazin Getzner',
-      icon: <Gem className="w-4 h-4 text-pink-700" />,
-      iconBg: 'bg-pink-100/90',
+      image: '/hero/boutiques-wax.jpg',
+      imagePosition: 'object-[center_18%]',
     },
     {
       to: '/catalog?categoryId=4',
       title: 'Sneakers DKR',
       subtitle: 'Nike, Adidas vérifiées',
-      icon: <Footprints className="w-4 h-4 text-sky-700" />,
-      iconBg: 'bg-sky-100/90',
+      image: '/hero/sneakers-dkr.jpg',
+      imagePosition: 'object-[center_78%]',
     },
     {
       to: '/catalog?maxPrice=15000',
       title: 'Pépites < 15 000 F',
       subtitle: 'Les meilleures affaires',
-      icon: <Tag className="w-4 h-4 text-emerald-700" />,
-      iconBg: 'bg-emerald-100/90',
+      image: '/hero/pepites-prix.jpg',
+      imagePosition: 'object-[center_22%]',
     },
   ];
+
+  const renderSideBannerCard = (card: (typeof leftCards)[number]) => (
+    <Link
+      key={card.to}
+      to={card.to}
+      className="group relative flex-1 overflow-hidden rounded-2xl bg-slate-900 shadow-xs hover:shadow-md transition-all"
+    >
+      <img
+        src={card.image}
+        alt={card.title}
+        loading="eager"
+        decoding="async"
+        className={`absolute inset-0 w-full h-full object-cover ${card.imagePosition} group-hover:scale-105 transition-transform duration-500`}
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-slate-950/10 group-hover:from-slate-950/80 transition-colors" />
+      <div className="relative z-10 h-full px-4 py-2.5 flex items-center">
+        <div className="max-w-[68%] min-w-0">
+          <span className="block text-white text-[13px] font-black tracking-tight leading-tight drop-shadow-xs truncate">
+            {card.title}
+          </span>
+          <span className="mt-0.5 block text-[11px] text-white/85 font-medium leading-tight truncate">
+            {card.subtitle}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
 
   return (
     <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
-        {/* COLONNE GAUCHE (3 CARTES MODERNES ÉPURÉES) */}
+        {/* COLONNE GAUCHE (3 BANNIÈRES PHOTO MODE AFRICAINE) */}
         <div className="hidden md:flex md:col-span-3 flex-col justify-between gap-2.5 h-[280px]">
-          {leftCards.map((card) => (
-            <Link
-              key={card.to}
-              to={card.to}
-              className="group flex-1 rounded-2xl bg-white border border-gray-200/80 px-4 py-3 flex items-center justify-between gap-3 shadow-2xs hover:border-purple-300 hover:shadow-md hover:-translate-y-0.5 transition-all"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-10 h-10 rounded-xl ${card.iconBg} flex items-center justify-center shrink-0`}>
-                  {card.icon}
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-gray-900 text-xs font-extrabold tracking-tight group-hover:text-purple-700 transition-colors truncate">
-                    {card.title}
-                  </span>
-                  <span className="block text-[11px] text-gray-500 font-medium truncate">
-                    {card.subtitle}
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all shrink-0" />
-            </Link>
-          ))}
+          {leftCards.map(renderSideBannerCard)}
         </div>
 
         {/* COLONNE CENTRALE : CARROUSEL INSPIRÉ TRENDS (SHEIN) */}
@@ -259,30 +260,9 @@ export const HomeHeroCarousel: React.FC<HomeHeroCarouselProps> = ({
           </div>
         </div>
 
-        {/* COLONNE DROITE (3 CARTES MODERNES ÉPURÉES) */}
+        {/* COLONNE DROITE (3 BANNIÈRES PHOTO MODE AFRICAINE) */}
         <div className="hidden lg:flex lg:col-span-3 flex-col justify-between gap-2.5 h-[280px]">
-          {rightCards.map((card) => (
-            <Link
-              key={card.to}
-              to={card.to}
-              className="group flex-1 rounded-2xl bg-white border border-gray-200/80 px-4 py-3 flex items-center justify-between gap-3 shadow-2xs hover:border-purple-300 hover:shadow-md hover:-translate-y-0.5 transition-all"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-10 h-10 rounded-xl ${card.iconBg} flex items-center justify-center shrink-0`}>
-                  {card.icon}
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-gray-900 text-xs font-extrabold tracking-tight group-hover:text-purple-700 transition-colors truncate">
-                    {card.title}
-                  </span>
-                  <span className="block text-[11px] text-gray-500 font-medium truncate">
-                    {card.subtitle}
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all shrink-0" />
-            </Link>
-          ))}
+          {rightCards.map(renderSideBannerCard)}
         </div>
       </div>
     </section>
