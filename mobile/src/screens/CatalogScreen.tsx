@@ -23,13 +23,14 @@ import {
   Modal,
   Pressable,
 } from 'react-native';
-import { Check, ChevronDown, Filter, MapPin, Sparkles, X, Zap } from 'lucide-react-native';
+import { Check, ChevronDown, Filter, X } from 'lucide-react-native';
 import { Product, Category } from '../types';
 import { colors } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { SearchBar } from '../components/common/SearchBar';
 import { ProductCard } from '../components/common/ProductCard';
 import { CatalogFilterSheet } from '../components/catalog/CatalogFilterSheet';
+import { CatalogQuickPills } from '../components/catalog/CatalogQuickPills';
 import { productService } from '../services';
 import {
   CatalogFilters,
@@ -202,29 +203,6 @@ export const CatalogScreen = ({ route, navigation }: any) => {
     });
   }
 
-  const quickPill = (
-    key: string,
-    active: boolean,
-    onPress: () => void,
-    icon: React.ReactNode,
-    label: string
-  ) => (
-    <TouchableOpacity
-      key={key}
-      onPress={onPress}
-      style={[styles.quickPill, active && styles.quickPillActive]}
-      activeOpacity={0.8}
-    >
-      {icon}
-      <Text
-        style={[styles.quickPillText, active && styles.quickPillTextActive]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header title="Explorer le dressing" />
@@ -289,37 +267,7 @@ export const CatalogScreen = ({ route, navigation }: any) => {
       </View>
 
       {/* Pills rapides (CatalogQuickPills web) */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.quickFiltersRow}
-      >
-        {quickPill(
-          'under10k',
-          filters.under10k,
-          () => patchFilters({ under10k: !filters.under10k, maxPrice: '' }),
-          <Zap size={13} color={filters.under10k ? '#fbbf24' : '#f59e0b'} />,
-          'Moins de 10 000 FCFA'
-        )}
-        {quickPill(
-          'dakar',
-          filters.dakarOnly,
-          () => patchFilters({ dakarOnly: !filters.dakarOnly, city: '' }),
-          <MapPin size={13} color={filters.dakarOnly ? '#fda4af' : '#f43f5e'} />,
-          'Dakar uniquement'
-        )}
-        {quickPill(
-          'topCondition',
-          filters.topCondition,
-          () =>
-            patchFilters({
-              topCondition: !filters.topCondition,
-              condition: filters.topCondition ? filters.condition : '',
-            }),
-          <Sparkles size={13} color={filters.topCondition ? '#c4b5fd' : '#9333ea'} />,
-          'Comme neuf & Neuf'
-        )}
-      </ScrollView>
+      <CatalogQuickPills filters={filters} onPatch={patchFilters} />
 
       {/* Chips de filtres actifs */}
       {chips.length > 0 && (
@@ -534,36 +482,6 @@ const styles = StyleSheet.create({
   sortOptionTextActive: {
     color: colors.primary,
     fontWeight: '800',
-  },
-  quickFiltersRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 8,
-    alignItems: 'center',
-  },
-  quickPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 18,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  quickPillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  quickPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    flexShrink: 1,
-  },
-  quickPillTextActive: {
-    color: '#ffffff',
   },
   filterButton: {
     flexDirection: 'row',
