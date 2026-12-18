@@ -7,6 +7,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // SW actif aussi en `vite dev` (preview PWA en local ; ignoré si navigateur sans support)
+      devOptions: {
+        enabled: true,
+      },
       // 'script' → registerSW.js externe (la CSP nginx interdit les scripts inline)
       injectRegister: 'script',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
