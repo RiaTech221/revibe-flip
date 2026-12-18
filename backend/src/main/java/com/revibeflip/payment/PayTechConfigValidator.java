@@ -1,29 +1,36 @@
 package com.revibeflip.payment;
 
+import com.revibeflip.entity.enums.PaymentProviderMode;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Validateur de configuration PayTech au démarrage en production.
- *
- * <p>Règle : Refuse de démarrer l'application si une variable PayTech obligatoire est absente,
- * notamment la liste blanche d'IP autorisées (PAYTECH_ALLOWED_IPS).
- * <p>Pourquoi : Les webhooks IPN de paiement et de virement doivent impérativement être restreints
- * aux serveurs légitimes de l'agrégateur en production pour empêcher l'injection de fausses notifications.
+ * Validateur de configuration paiement au démarrage en production.
+ * En mode Wave Business manuel (par défaut), PayTech n'est pas requis.
  */
 @Component
 @Profile("prod")
-@RequiredArgsConstructor
 @Slf4j
 public class PayTechConfigValidator {
 
     private final PayTechProperties properties;
 
+    @Autowired(required = false)
+    private WaveProperties waveProperties;
+
+    public PayTechConfigValidator(PayTechProperties properties) {
+        this.properties = properties;
+    }
+
     @PostConstruct
     public void validate() {
+        if (waveProperties != null && waveProperties.getMode() != PaymentProviderMode.PAYTECH_LEGACY) {
+            log.info("Mode paiement actif : {} (PayTech désactivé).", waveProperties.getMode());
+            return;
+        }
         if (!properties.isConfigured()) {
             throw new IllegalStateException(
                     "Configuration PayTech incomplète en production. " +

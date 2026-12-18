@@ -153,43 +153,77 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('revibe:explicit-logout', handleExplicitLogout);
   }, []);
 
+  const applyServerCart = useCallback((cartData: any) => {
+    const serverItems = cartData?.items || [];
+    setSellerId(cartData?.sellerId ?? null);
+    setSellerName(cartData?.sellerName ?? null);
+    const mappedItems: CartItem[] = serverItems.map((i: any) => ({
+      product: {
+        id: i.productId,
+        title: i.title || i.productTitle || 'Article de mode',
+        price: Number(i.price),
+        primaryImage: i.imageUrl || i.primaryImage || '',
+        images: [i.imageUrl || i.primaryImage || ''],
+        status:
+          i.available === false
+            ? i.status && i.status !== 'ACTIVE'
+              ? i.status
+              : 'RESERVED'
+            : i.status || 'ACTIVE',
+        conditionLabel: i.conditionLabel || 'Très bon état',
+        seller: {
+          id: cartData.sellerId || i.sellerId,
+          fullName: cartData.sellerName || i.sellerName || 'Vendeur ReVibe',
+          isVerified: false,
+          rating: 0,
+          reviewCount: 0,
+          trustScore: 0,
+        },
+      } as unknown as Product,
+      quantity: 1,
+    }));
+    setItems(mappedItems);
+  }, []);
+
   const refreshCart = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
       const res = await cartApi.getCart();
       if (res.data?.data) {
         const cartData = res.data.data;
-        if (cartData.sellerId) setSellerId(cartData.sellerId);
-        if (cartData.sellerName) setSellerName(cartData.sellerName);
         const serverItems = cartData.items || [];
-        if (serverItems.length > 0) {
-          const mappedItems: CartItem[] = serverItems.map((i: any) => ({
-            product: {
-              id: i.productId,
-              title: i.title || i.productTitle || 'Article de mode',
-              price: Number(i.price),
-              primaryImage: i.imageUrl || i.primaryImage || '',
-              images: [i.imageUrl || i.primaryImage || ''],
-              status: i.status || (i.available ? 'ACTIVE' : 'SOLD'),
-              conditionLabel: i.conditionLabel || 'Très bon état',
-              seller: {
-                id: cartData.sellerId || i.sellerId,
-                fullName: cartData.sellerName || i.sellerName || 'Vendeur ReVibe',
-                isVerified: false,
-                rating: 0,
-                reviewCount: 0,
-                trustScore: 0,
-              },
-            } as unknown as Product,
-            quantity: 1,
-          }));
-          setItems(mappedItems);
+        if (serverItems.length === 0) {
+          // Si l'utilisateur avait ajouté des articles avant de se connecter, les pousser vers le serveur
+          let guestItems: CartItem[] = [];
+          try {
+            const saved = localStorage.getItem('revibe_cart_items');
+            guestItems = saved ? JSON.parse(saved) : [];
+          } catch {
+            guestItems = [];
+          }
+          if (guestItems.length > 0) {
+            let lastCartData = cartData;
+            for (const gi of guestItems) {
+              if (!gi?.product?.id) continue;
+              try {
+                const addRes = await cartApi.addToCart(gi.product.id, false);
+                if (addRes.data?.data) {
+                  lastCartData = addRes.data.data;
+                }
+              } catch {
+                // Ignorer les articles devenus indisponibles ou d'un autre vendeur
+              }
+            }
+            applyServerCart(lastCartData);
+            return;
+          }
         }
+        applyServerCart(cartData);
       }
     } catch (err) {
       console.error('Erreur rafraîchissement panier serveur', err);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, applyServerCart]);
 
   // Synchronisation avec le serveur à la connexion
   useEffect(() => {
@@ -202,7 +236,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const closeCart = () => setIsOpen(false);
   const toggleCart = () => setIsOpen((prev) => !prev);
 
-  const addToCart = async (product: Product, _forceReplace = false): Promise<boolean> => {
+  const addToCart = async (product: Product, forceReplace = false): Promise<boolean> => {
     // 1. Vérification : l'acheteur ne peut pas ajouter ses propres articles
     if (user && product.seller?.id && Number(user.id) === Number(product.seller.id)) {
       showToast(
@@ -234,26 +268,62 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // 4. Règle seconde main : rejet doublon (quantité = 1 stricte)
     const alreadyInCart = items.some((item) => item.product.id === product.id);
-    if (alreadyInCart) {
+    if (alreadyInCart && !forceReplace) {
       setCartToast({ visible: true, productTitle: `${product.title} (déjà dans votre sélection)` });
       return false;
     }
 
-    // 5. Ajout fluide au panier (panier moderne multi-articles sans blocage)
-    const updatedItems: CartItem[] = [...items, { product, quantity: 1 }];
-    setItems(updatedItems);
-    setSellerId(itemSellerId);
-    setSellerName(itemSellerName);
+    // 5. Règle mono-vendeur : alerter avant de remplacer un panier d'un autre vendeur
+    if (
+      !forceReplace &&
+      items.length > 0 &&
+      sellerId !== null &&
+      itemSellerId !== null &&
+      Number(sellerId) !== Number(itemSellerId)
+    ) {
+      setConflictModal({
+        isOpen: true,
+        existingSellerName: sellerName || 'un autre vendeur',
+        pendingProduct: product,
+      });
+      return false;
+    }
 
     if (isAuthenticated) {
       try {
-        await cartApi.addToCart(product.id, false);
+        const res = await cartApi.addToCart(product.id, forceReplace);
+        if (res.data?.data) {
+          applyServerCart(res.data.data);
+        }
+        setCartToast({ visible: true, productTitle: product.title });
+        return true;
       } catch (err: any) {
-        // En cas d'erreur API, le panier local reste parfaitement fonctionnel
-        console.warn('Sync panier backend ignorée (mode autonome):', err);
+        const status = err?.response?.status;
+        const data = err?.response?.data;
+        if (status === 409) {
+          setConflictModal({
+            isOpen: true,
+            existingSellerName: data?.data?.existingSellerName || sellerName || 'un autre vendeur',
+            pendingProduct: product,
+          });
+          return false;
+        }
+        showToast(
+          data?.message || "Impossible d'ajouter cet article au panier.",
+          'warning',
+          'Panier'
+        );
+        return false;
       }
     }
 
+    // Mode invité (non connecté) : stockage local
+    const updatedItems: CartItem[] = forceReplace
+      ? [{ product, quantity: 1 }]
+      : [...items, { product, quantity: 1 }];
+    setItems(updatedItems);
+    setSellerId(itemSellerId);
+    setSellerName(itemSellerName);
     setCartToast({ visible: true, productTitle: product.title });
     return true;
   };

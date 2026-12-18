@@ -101,7 +101,8 @@ public class SecurityConfig {
                                 "/api/auth/refresh",
                                 "/api/contact/**",
                                 "/api/payments/ipn",
-                                "/api/payments/transfer-ipn"
+                                "/api/payments/transfer-ipn",
+                                "/api/payments/wave-webhook"
                         ).permitAll()
                         // Endpoints publics en lecture seule
                         .requestMatchers(HttpMethod.GET,
@@ -123,6 +124,8 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/ws/**"
                         ).permitAll()
+                        // Espace Gestionnaire financier (Wave Business, reversements, remboursements, journal, rapprochement)
+                        .requestMatchers("/api/finance/**", "/api/v1/finance/**").hasAnyRole("ADMIN", "FINANCIAL_MANAGER")
                         // Admin endpoints (SEC-13 & US-36 : normalisation et protection des variantes)
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/admin/**").hasAnyRole("ADMIN", "COLLABORATOR")
                         // Any other endpoint requires authentication

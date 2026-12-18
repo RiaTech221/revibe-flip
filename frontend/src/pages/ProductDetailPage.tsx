@@ -9,8 +9,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { productApi, chatApi, reportApi } from '../services/api';
-import { Product, ReportReason } from '../types';
+import { productApi, chatApi, reportApi, orderApi } from '../services/api';
+import { Order, Product, ReportReason } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -34,6 +34,8 @@ import {
   AlertCircle,
   Sparkles,
   RefreshCw,
+  Clock,
+  CheckCircle2,
 } from 'lucide-react';
 
 export const ProductDetailPage: React.FC = () => {
@@ -47,6 +49,7 @@ export const ProductDetailPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [myPendingOrder, setMyPendingOrder] = useState<Order | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +84,36 @@ export const ProductDetailPage: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, [id, reloadNonce]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !product || product.status !== 'RESERVED') {
+      setMyPendingOrder(null);
+      return;
+    }
+    let cancelled = false;
+    orderApi
+      .getMyPurchases()
+      .then((res) => {
+        if (cancelled) return;
+        const orders = res.data?.data || [];
+        const match = orders.find((o) => {
+          const matchesProduct =
+            o.productId === product.id ||
+            (Array.isArray(o.items) && o.items.some((it) => it.productId === product.id));
+          const isPendingPaymentCheck =
+            o.payment?.status === 'PENDING_VERIFICATION' ||
+            o.payment?.status === 'FUNDS_VERIFIED';
+          return matchesProduct && isPendingPaymentCheck;
+        });
+        setMyPendingOrder(match || null);
+      })
+      .catch(() => {
+        if (!cancelled) setMyPendingOrder(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, product]);
 
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
@@ -405,11 +438,48 @@ export const ProductDetailPage: React.FC = () => {
               )}
 
               {isReserved && (
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center">
-                  <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">
-                    Article actuellement réservé
-                  </p>
-                </div>
+                myPendingOrder ? (
+                  <div className="p-4 bg-cyan-50 border border-cyan-200 rounded-2xl space-y-2.5 text-left">
+                    <div className="flex items-center gap-2 text-cyan-900">
+                      <Clock className="w-4 h-4 text-cyan-700 shrink-0" />
+                      <p className="text-xs font-black">
+                        Vous avez payé cet article — Vérification en cours
+                      </p>
+                    </div>
+                    <p className="text-[11px] text-cyan-900/90 leading-relaxed">
+                      Notre équipe financière vérifie actuellement votre transaction Wave
+                      {myPendingOrder.payment?.waveTransactionReference
+                        ? ` (réf. ${myPendingOrder.payment.waveTransactionReference})`
+                        : ''}
+                      . Cela peut prendre quelques minutes. Dès que la vérification sera terminée, vous recevrez une notification et pourrez suivre votre commande.
+                    </p>
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-cyan-800">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 className="w-3 h-3" /> Paiement envoyé
+                      </span>
+                      <span>→</span>
+                      <span className="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-900">
+                        Vérification équipe
+                      </span>
+                      <span>→</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white text-slate-500 border border-slate-200">
+                        Suivi commande
+                      </span>
+                    </div>
+                    <Link
+                      to={`/orders/${myPendingOrder.id}`}
+                      className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black transition-colors"
+                    >
+                      <span>Voir le statut de ma commande {myPendingOrder.orderNumber}</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center">
+                    <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+                      Article actuellement réservé
+                    </p>
+                  </div>
+                )
               )}
 
               {isOwner && (

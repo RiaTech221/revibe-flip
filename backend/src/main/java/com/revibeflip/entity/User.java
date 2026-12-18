@@ -50,7 +50,7 @@ public class User implements UserDetails {
     private String password;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 32)
     @Builder.Default
     private Role role = Role.ROLE_USER;
 

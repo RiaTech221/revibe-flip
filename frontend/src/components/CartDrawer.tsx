@@ -194,11 +194,11 @@ export const CartDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (paymentDisabled) return;
+                  if (paymentDisabled || items.length === 0 || hasUnavailableItems) return;
+                  const targetRoute =
+                    items.length > 1 ? '/checkout/cart' : `/checkout/${items[0].product.id}`;
+                  navigate(targetRoute);
                   closeCart();
-                  if (items.length > 0) {
-                    navigate(`/checkout/${items[0].product.id}`);
-                  }
                 }}
                 disabled={paymentDisabled || loading || hasUnavailableItems}
                 className={`w-full py-3.5 px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-purple-700/20 active:scale-98 ${

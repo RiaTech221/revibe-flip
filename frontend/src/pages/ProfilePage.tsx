@@ -522,6 +522,7 @@ export const ProfilePage: React.FC = () => {
                 onClick={() => {
                   try {
                     sessionStorage.removeItem('revibe_admin_dev_unlocked');
+                    sessionStorage.removeItem('revibe_admin_finance_unlocked');
                   } catch {
                     // Ignore storage errors
                   }

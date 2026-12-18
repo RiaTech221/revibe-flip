@@ -135,7 +135,7 @@ class FlywayMigrationsValidationTest {
     @DisplayName("1. Chaîne complète V1..V13 : aucun doublon de version et 100 % des 39 tables & colonnes JPA couvertes")
     void allHibernateEntitiesTablesAndColumnsExistAcrossFullMigrationChain() throws Exception {
         List<Path> migrations = listMigrationFilesSorted();
-        assertThat(migrations).hasSize(14);
+        assertThat(migrations).hasSize(17);
 
         // Vérifier l'unicité stricte des numéros de version Flyway
         Set<String> seenVersions = new LinkedHashSet<>();
@@ -148,12 +148,12 @@ class FlywayMigrationsValidationTest {
                     .isTrue();
         }
         assertThat(seenVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"
         );
 
         // Comparer avec les métadonnées Hibernate 6 MySQLDialect
         List<Class<?>> entities = scanAllJpaEntities();
-        assertThat(entities).hasSize(37);
+        assertThat(entities).hasSize(44);
 
         Map<String, Object> settings = new HashMap<>();
         settings.put(AvailableSettings.DIALECT, MySQLDialect.class.getName());
@@ -187,9 +187,9 @@ class FlywayMigrationsValidationTest {
             }
         }
 
-        assertThat(checkedTables).isEqualTo(39);
+        assertThat(checkedTables).isEqualTo(46);
         assertThat(checkedColumns).isGreaterThan(200);
-        assertThat(missingItems).as("Tables ou colonnes JPA manquantes dans V1..V13").isEmpty();
+        assertThat(missingItems).as("Tables ou colonnes JPA manquantes dans V1..V14").isEmpty();
     }
 
     @Test
@@ -241,7 +241,7 @@ class FlywayMigrationsValidationTest {
                 createdSoFar.add(currentTable);
             }
         }
-        assertThat(createdSoFar).hasSize(39);
+        assertThat(createdSoFar).hasSize(46);
     }
 
     @Test
@@ -412,7 +412,7 @@ class FlywayMigrationsValidationTest {
                     }
                 }
             }
-            assertThat(tables).hasSize(39);
+            assertThat(tables).hasSize(46);
 
             // Vérifier l'unicité exacte des contraintes ajoutées par V2 (aucun doublon)
             try (ResultSet rs = st.executeQuery("""

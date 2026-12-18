@@ -5,6 +5,8 @@ import com.revibeflip.dto.PayTechIpnPayload;
 import com.revibeflip.dto.PaymentDto;
 import com.revibeflip.dto.PaymentInitiationResponse;
 import com.revibeflip.dto.ProcessPaymentRequest;
+import com.revibeflip.dto.finance.FinanceDtos.SubmitWaveProofRequest;
+import com.revibeflip.dto.finance.FinanceDtos.WavePaymentConfigDto;
 import com.revibeflip.entity.User;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.service.PaymentService;
@@ -43,15 +45,49 @@ public class PaymentController {
                 .orElseThrow(() -> new AccessDeniedException("Utilisateur non trouvé"));
     }
 
+    @GetMapping("/wave-config")
+    @Operation(summary = "Obtenir les instructions de paiement Wave Business marchand")
+    public ResponseEntity<ApiResponse<WavePaymentConfigDto>> getWaveConfig(
+            @RequestParam(required = false) java.math.BigDecimal amount,
+            @RequestParam(required = false) String orderNumber
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(paymentService.getWavePaymentConfig(amount, orderNumber)));
+    }
+
     @PostMapping({"/initiate", "/process"})
-    @Operation(summary = "Initier un paiement PayTech", description = "Crée la demande de paiement côté serveur et retourne uniquement l'URL de redirection PayTech.")
+    @Operation(summary = "Initier un paiement", description = "En mode Wave manuel, retourne les instructions de transfert Wave Business avec référence unique commande.")
     public ResponseEntity<ApiResponse<PaymentInitiationResponse>> initiatePayment(
             @Valid @RequestBody ProcessPaymentRequest request,
             Authentication authentication
     ) {
         User buyer = resolveUser(authentication);
         PaymentInitiationResponse response = paymentService.initiatePayment(request, buyer);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Demande de paiement initialisée. Redirection vers PayTech."));
+        String msg = "WAVE_MANUAL".equals(response.getProviderMode())
+                ? "Instructions de paiement Wave générées. Effectuez le transfert et renseignez votre référence."
+                : "Demande de paiement initialisée.";
+        return ResponseEntity.ok(ApiResponse.ok(response, msg));
+    }
+
+    @PostMapping("/order/{orderId}/submit-wave-proof")
+    @Operation(summary = "Soumettre la référence et la preuve facultative d'un paiement Wave")
+    public ResponseEntity<ApiResponse<PaymentDto>> submitWaveProof(
+            @PathVariable Long orderId,
+            @Valid @RequestBody SubmitWaveProofRequest request,
+            Authentication authentication
+    ) {
+        User buyer = resolveUser(authentication);
+        PaymentDto updated = paymentService.submitManualWaveProof(orderId, request, buyer);
+        return ResponseEntity.ok(ApiResponse.ok(updated, "Référence Wave soumise. Votre paiement est en attente de vérification."));
+    }
+
+    @PostMapping("/wave-webhook")
+    @Operation(summary = "Webhook officiel Wave Checkout API", description = "Endpoint public vérifié par signature HMAC Wave-Signature.")
+    public ResponseEntity<Map<String, Object>> handleWaveWebhook(
+            @RequestBody String rawBody,
+            @RequestHeader(value = "Wave-Signature", required = false) String waveSignature
+    ) {
+        paymentService.handleWaveCheckoutWebhook(rawBody, waveSignature);
+        return ResponseEntity.ok(Map.of("status", "ok"));
     }
 
     @PostMapping("/ipn")

@@ -48,7 +48,9 @@ public class PaymentReconciliationScheduler {
         LocalDateTime threshold = LocalDateTime.now().minusMinutes(5);
         List<Payment> pendingPayments = paymentRepository.findByStatusAndCreatedAtBefore(PaymentStatus.INITIATED, threshold);
         for (Payment payment : pendingPayments) {
-            if (payment.getPaytechToken() == null || payment.getPaytechToken().isBlank()) {
+            if (payment.getProviderMode() == com.revibeflip.entity.enums.PaymentProviderMode.WAVE_MANUAL
+                    || payment.getPaytechToken() == null
+                    || payment.getPaytechToken().isBlank()) {
                 continue;
             }
             try {

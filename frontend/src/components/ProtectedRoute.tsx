@@ -13,10 +13,15 @@ import { useAuth } from '../context/AuthContext';
 interface ProtectedRouteProps {
   children: React.ReactElement;
   adminOnly?: boolean;
+  financeOnly?: boolean;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, adminOnly = false }) => {
-  const { isAuthenticated, isStaff, loading, refreshUser } = useAuth();
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  children,
+  adminOnly = false,
+  financeOnly = false,
+}) => {
+  const { isAuthenticated, isStaff, canAccessFinance, loading, refreshUser } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
@@ -47,6 +52,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, adminO
   }
 
   if (adminOnly && !isStaff) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (financeOnly && !canAccessFinance) {
     return <Navigate to="/" replace />;
   }
 

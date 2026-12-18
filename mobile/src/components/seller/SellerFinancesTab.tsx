@@ -75,7 +75,7 @@ export const SellerFinancesTab: React.FC<SellerFinancesTabProps> = ({
               >
                 <View style={styles.txInfo}>
                   <Text style={styles.txTitle} numberOfLines={1}>
-                    {tx.productTitle || tx.orderNumber || `Transaction #${tx.id}`}
+                    {tx.productTitle || tx.orderNumber || `Transaction ${tx.id}`}
                   </Text>
                   <Text style={styles.txMeta}>
                     {tx.escrowStatus === 'RELEASED_TO_SELLER'

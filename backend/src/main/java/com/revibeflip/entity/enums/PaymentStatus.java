@@ -5,6 +5,10 @@ package com.revibeflip.entity.enums;
  */
 public enum PaymentStatus {
     INITIATED,
+    PENDING_VERIFICATION,
+    INFO_REQUESTED,
+    FUNDS_VERIFIED,
+    REJECTED,
     SUCCESS,
     FAILED,
     REFUNDED

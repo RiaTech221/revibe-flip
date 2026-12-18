@@ -42,6 +42,9 @@ public class ChatOfferService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentRepository paymentRepository;
+
     private final Random random = new Random();
 
     @Transactional
@@ -222,6 +225,8 @@ public class ChatOfferService {
 
         BigDecimal commissionRate = platformSetting.getCommissionRate() != null 
                 ? platformSetting.getCommissionRate() : BigDecimal.valueOf(20.0);
+        BigDecimal validationFeeRate = platformSetting.getValidationFeeRate() != null
+                ? platformSetting.getValidationFeeRate() : BigDecimal.valueOf(1.0);
         BigDecimal platformCommission = offer.getAgreedPrice()
                 .multiply(commissionRate)
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
@@ -246,6 +251,8 @@ public class ChatOfferService {
                 .deliveryFee(offer.getDeliveryFee())
                 .totalAmount(offer.getTotalAmount())
                 .platformCommission(platformCommission)
+                .commissionRateApplied(commissionRate)
+                .validationFeeRateApplied(validationFeeRate)
                 .sellerPayout(sellerPayout)
                 .deliveryMode(offer.getDeliveryMode())
                 .deliveryAddress(offer.getDeliveryMode() == DeliveryMode.HOME_DELIVERY ? buyer.getAddress() : "Remise en main propre")
@@ -489,16 +496,29 @@ public class ChatOfferService {
             order.setStatus(OrderStatus.EXPIRED);
             orderRepository.save(order);
 
-            // Libérer l'article réservé pour qu'il redevienne disponible (sans toucher un article déjà SOLD)
-            if (order.getProduct() != null && order.getProduct().getStatus() == ProductStatus.RESERVED) {
-                order.getProduct().setStatus(ProductStatus.ACTIVE);
-                productRepository.save(order.getProduct());
+            // Ne libérer l'article réservé que si cette commande détenait effectivement une réservation
+            // (offre chat acceptée ou preuve Wave soumise), afin de ne jamais débloquer la réservation d'un autre acheteur.
+            boolean orderHeldReservation;
+            if (order.getChatOfferId() != null || paymentRepository == null) {
+                orderHeldReservation = true;
+            } else {
+                com.revibeflip.entity.Payment orderPayment = paymentRepository.findByOrderId(order.getId()).orElse(null);
+                orderHeldReservation = orderPayment != null && (orderPayment.getStatus() == com.revibeflip.entity.enums.PaymentStatus.PENDING_VERIFICATION
+                        || orderPayment.getStatus() == com.revibeflip.entity.enums.PaymentStatus.INFO_REQUESTED
+                        || orderPayment.getStatus() == com.revibeflip.entity.enums.PaymentStatus.FUNDS_VERIFIED);
             }
-            if (order.getItems() != null) {
-                for (OrderItem item : order.getItems()) {
-                    if (item.getProduct() != null && item.getProduct().getStatus() == ProductStatus.RESERVED) {
-                        item.getProduct().setStatus(ProductStatus.ACTIVE);
-                        productRepository.save(item.getProduct());
+
+            if (orderHeldReservation) {
+                if (order.getProduct() != null && order.getProduct().getStatus() == ProductStatus.RESERVED) {
+                    order.getProduct().setStatus(ProductStatus.ACTIVE);
+                    productRepository.save(order.getProduct());
+                }
+                if (order.getItems() != null) {
+                    for (OrderItem item : order.getItems()) {
+                        if (item.getProduct() != null && item.getProduct().getStatus() == ProductStatus.RESERVED) {
+                            item.getProduct().setStatus(ProductStatus.ACTIVE);
+                            productRepository.save(item.getProduct());
+                        }
                     }
                 }
             }

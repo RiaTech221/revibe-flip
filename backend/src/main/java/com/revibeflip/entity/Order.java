@@ -75,9 +75,19 @@ public class Order {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
-    // Platform Commission (20% on sale, deducted from seller payout)
+    // Platform Commission (snapshot on order creation, deducted from seller payout)
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal platformCommission;
+
+    // Commission rate (%) snapshotted at order creation to avoid retroactive rate changes
+    @Column(nullable = false, precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal commissionRateApplied = new BigDecimal("20.00");
+
+    // Validation fee rate (%) snapshotted at order creation
+    @Column(nullable = false, precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal validationFeeRateApplied = new BigDecimal("1.00");
 
     // Net amount to be released to Seller once receipt confirmed = itemPrice - platformCommission
     @Column(nullable = false, precision = 12, scale = 2)

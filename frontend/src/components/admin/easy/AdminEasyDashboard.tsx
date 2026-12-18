@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ShoppingBag,
   Truck,
@@ -16,7 +16,9 @@ import {
   X,
   KeyRound,
   ArrowLeft,
+  Wallet,
 } from 'lucide-react';
+import { FinanceAccessModal } from '../../finance/FinanceAccessModal';
 import { Logo } from '../../Logo';
 import {
   AdminDashboard,
@@ -92,9 +94,11 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   refreshing,
   onLogout,
 }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<EasyTabType>('overview');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
+  const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
   const [maintenanceCode, setMaintenanceCode] = useState('');
   const [showCode, setShowCode] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -269,16 +273,28 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             </div>
 
             {isAdmin && (
-              <button
-                type="button"
-                onClick={openMaintenancePrompt}
-                className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white border border-slate-800 shadow-xs"
-                title="Réservé au maintenancier / développeur (code requis)"
-              >
-                <Wrench className="w-3.5 h-3.5 text-amber-400" />
-                <span>Mode Maintenancier</span>
-                <Lock className="w-3 h-3 text-slate-400" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsFinanceModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-cyan-800 hover:bg-cyan-900 text-white border border-cyan-700 shadow-xs"
+                  title="Réservé à la gestion financière (code requis)"
+                >
+                  <Wallet className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>Gestion Finance</span>
+                  <Lock className="w-3 h-3 text-cyan-200" />
+                </button>
+                <button
+                  type="button"
+                  onClick={openMaintenancePrompt}
+                  className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white border border-slate-800 shadow-xs"
+                  title="Réservé au maintenancier / développeur (code requis)"
+                >
+                  <Wrench className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Mode Maintenancier</span>
+                  <Lock className="w-3 h-3 text-slate-400" />
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -442,6 +458,15 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           </div>
         </div>
       )}
+
+      <FinanceAccessModal
+        isOpen={isFinanceModalOpen}
+        onClose={() => setIsFinanceModalOpen(false)}
+        onSuccess={() => {
+          setIsFinanceModalOpen(false);
+          navigate('/finance');
+        }}
+      />
     </div>
   );
 };

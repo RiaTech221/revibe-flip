@@ -9,16 +9,18 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { orderApi, paymentApi, reviewApi } from '../services/api';
-import { Order, PaymentMethod } from '../types';
+import { orderApi, paymentApi, reviewApi, uploadApi } from '../services/api';
+import { DisputeItem, DisputeReason, Order, PaymentMethod } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { ChevronLeft, AlertCircle, RefreshCw } from 'lucide-react';
+import { ChevronLeft, AlertCircle, RefreshCw, AlertTriangle, Upload, Send } from 'lucide-react';
 import { OrderStatusTimeline } from '../components/order/OrderStatusTimeline';
 import { OrderEscrowCard } from '../components/order/OrderEscrowCard';
 import { OrderDeliveryCard } from '../components/order/OrderDeliveryCard';
 import { OrderSummaryCard } from '../components/order/OrderSummaryCard';
 import { OrderReviewModal } from '../components/order/OrderReviewModal';
+import { WaveManualPaymentPanel } from '../components/checkout/WaveManualPaymentPanel';
+import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { isAllowedPayTechUrl } from '../utils/payTechUrl';
 import {
@@ -51,6 +53,16 @@ export const OrderDetailPage: React.FC = () => {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
+  // Disputes state
+  const [disputes, setDisputes] = useState<DisputeItem[]>([]);
+  const [isDisputeModalOpen, setIsDisputeModalOpen] = useState(false);
+  const [disputeReason, setDisputeReason] = useState<DisputeReason>('NOT_RECEIVED');
+  const [disputeDesc, setDisputeDesc] = useState('');
+  const [disputeProofUrl, setDisputeProofUrl] = useState('');
+  const [disputeSubmitting, setDisputeSubmitting] = useState(false);
+  const [additionalInfoText, setAdditionalInfoText] = useState('');
+  const [additionalInfoSubmitting, setAdditionalInfoSubmitting] = useState(false);
+
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
   };
@@ -71,6 +83,12 @@ export const OrderDetailPage: React.FC = () => {
         if (res.data?.data) {
           setOrder(res.data.data);
           setLastUpdatedAt(new Date());
+          orderApi
+            .getDisputes(numId)
+            .then((dRes) => {
+              if (dRes.data?.data) setDisputes(dRes.data.data);
+            })
+            .catch(() => {});
         } else {
           setError('Commande introuvable.');
         }
@@ -88,6 +106,22 @@ export const OrderDetailPage: React.FC = () => {
     fetchOrder();
   }, [id]);
 
+  // Actualisation automatique toutes les 15 s tant que le paiement Wave est en cours de vérification
+  const isAwaitingFinanceVerification =
+    order?.payment?.status === 'PENDING_VERIFICATION' ||
+    order?.payment?.status === 'FUNDS_VERIFIED';
+
+  useEffect(() => {
+    if (!isAwaitingFinanceVerification) return;
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchOrder(true);
+      }
+    }, 15_000);
+    return () => window.clearInterval(intervalId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAwaitingFinanceVerification, id]);
+
   const handleRetryPayment = async (method: PaymentMethod) => {
     if (!order || paymentLockRef.current) return;
     paymentLockRef.current = true;
@@ -100,13 +134,18 @@ export const OrderDetailPage: React.FC = () => {
         paymentMethod: method,
         phoneNumber: phone,
       });
-      const redirectUrl = res.data?.data?.redirectUrl;
+      const initData = res.data?.data;
+      if (initData?.providerMode === 'WAVE_MANUAL' || (initData && !initData.redirectUrl)) {
+        fetchOrder(true);
+        return;
+      }
+      const redirectUrl = initData?.redirectUrl;
       if (!isAllowedPayTechUrl(redirectUrl)) {
         setPaymentError(describePaymentError({}));
         return;
       }
       sessionStorage.setItem('revibe_pending_payment_order_id', String(order.id));
-      window.location.href = redirectUrl;
+      window.location.href = redirectUrl!;
     } catch (err: any) {
       setPaymentError(describePaymentError(extractPaymentErrorInput(err)));
     } finally {
@@ -180,6 +219,56 @@ export const OrderDetailPage: React.FC = () => {
       );
     } finally {
       setReviewSubmitting(false);
+    }
+  };
+
+  const handleUploadDisputeProof = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const res = await uploadApi.uploadFile(file, 'disputes');
+      if (res.data?.data) setDisputeProofUrl(res.data.data);
+    } catch {
+      showToast('Erreur lors du téléversement du justificatif.', 'danger');
+    }
+  };
+
+  const handleOpenDisputeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order || !disputeDesc.trim()) return;
+    setDisputeSubmitting(true);
+    try {
+      await orderApi.openDispute(order.id, {
+        reason: disputeReason,
+        description: disputeDesc.trim(),
+        proofUrls: disputeProofUrl ? [disputeProofUrl] : [],
+      });
+      setIsDisputeModalOpen(false);
+      setDisputeDesc('');
+      setDisputeProofUrl('');
+      showToast('Litige enregistré. Le reversement est bloqué pendant l’examen.', 'success');
+      fetchOrder(true);
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Impossible d'ouvrir ce litige.", 'danger');
+    } finally {
+      setDisputeSubmitting(false);
+    }
+  };
+
+  const handleSubmitAdditionalDisputeInfo = async (disputeId: number) => {
+    if (!additionalInfoText.trim()) return;
+    setAdditionalInfoSubmitting(true);
+    try {
+      await orderApi.submitDisputeInfo(disputeId, {
+        additionalInfo: additionalInfoText.trim(),
+      });
+      setAdditionalInfoText('');
+      showToast('Informations complémentaires envoyées.', 'success');
+      fetchOrder(true);
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Erreur lors de la soumission.', 'danger');
+    } finally {
+      setAdditionalInfoSubmitting(false);
     }
   };
 
@@ -272,17 +361,162 @@ export const OrderDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Statut Séquestre & Bouton de confirmation (Point d'intégration : annulation volontaire de commande) */}
+      {/* 2. Statut Séquestre & Bouton de confirmation */}
       <OrderEscrowCard
         order={order}
         isBuyer={isBuyer}
         onConfirmReceipt={handleConfirmReceipt}
         confirmingReceipt={confirmingReceipt}
         onOpenReviewModal={() => setIsReviewModalOpen(true)}
+        onOpenDisputeModal={() => setIsDisputeModalOpen(true)}
         onRetryPayment={handleRetryPayment}
         onVerifyPayment={handleVerifyPayment}
         paymentActionLoading={paymentActionLoading}
+        hasOpenDispute={disputes.some((d) => ['OPEN', 'UNDER_REVIEW', 'INFO_REQUESTED'].includes(d.status))}
       />
+
+      {isBuyer &&
+        (order.status === 'PENDING_PAYMENT' || order.status === 'AWAITING_PAYMENT') &&
+        order.payment?.status !== 'SUCCESS' && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-3">
+            {isAwaitingFinanceVerification && (
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-cyan-800 bg-cyan-50/70 border border-cyan-100 px-3 py-1.5 rounded-xl">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cyan-600 animate-pulse" />
+                  <span>Actualisation automatique en direct (toutes les 15 s)</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => fetchOrder(true)}
+                  disabled={refreshing}
+                  className="text-cyan-900 underline hover:text-purple-700 cursor-pointer disabled:opacity-50"
+                >
+                  {refreshing ? 'Vérification...' : 'Vérifier maintenant'}
+                </button>
+              </div>
+            )}
+            <WaveManualPaymentPanel
+              orderId={order.id}
+              orderNumber={order.orderNumber}
+              amount={order.totalAmount}
+              defaultPhone={order.deliveryPhone || user?.phone || ''}
+              existingPayment={order.payment || null}
+              onProofSubmitted={() => fetchOrder(true)}
+            />
+          </div>
+        )}
+
+      {disputes.length > 0 && (
+        <div className="bg-white rounded-3xl p-6 border border-rose-200 shadow-xs space-y-4 text-xs">
+          <div className="flex items-center gap-2 text-rose-800 font-black">
+            <AlertTriangle className="w-4 h-4" />
+            <span>Litiges et réclamations sur cette commande</span>
+          </div>
+          {disputes.map((d) => (
+            <div key={d.id} className="p-4 rounded-2xl bg-rose-50/50 border border-rose-100 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-black text-gray-900">Litige {d.id} — {d.reasonLabel}</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-black text-[10px]">
+                  {d.statusLabel}
+                </span>
+              </div>
+              <p className="text-gray-700">{d.description}</p>
+              {d.requestedInfoMessage && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                  <p className="font-black text-[11px]">Demande de précision de l&apos;administrateur :</p>
+                  <p>{d.requestedInfoMessage}</p>
+                  {isBuyer && d.status === 'INFO_REQUESTED' && (
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={additionalInfoText}
+                        onChange={(e) => setAdditionalInfoText(e.target.value)}
+                        placeholder="Votre réponse détaillée..."
+                        className="flex-1 px-3 py-2 rounded-xl bg-white border border-amber-300 text-gray-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSubmitAdditionalDisputeInfo(d.id)}
+                        disabled={additionalInfoSubmitting}
+                        className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Envoyer</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {d.decisionJustification && (
+                <p className="text-[11px] font-bold text-gray-800">
+                  Décision administrateur : {d.decisionJustification}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Modale ouverture de litige */}
+      <Modal
+        isOpen={isDisputeModalOpen}
+        onClose={() => !disputeSubmitting && setIsDisputeModalOpen(false)}
+        title={`Ouvrir un litige — Commande ${order.orderNumber}`}
+        subtitle="Le reversement au vendeur sera suspendu jusqu'à résolution."
+        maxWidthClassName="max-w-md"
+      >
+        <form onSubmit={handleOpenDisputeSubmit} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-bold text-gray-800 mb-1">Motif du litige *</label>
+            <select
+              value={disputeReason}
+              onChange={(e) => setDisputeReason(e.target.value as DisputeReason)}
+              className="w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900"
+            >
+              <option value="NOT_RECEIVED">Produit non reçu</option>
+              <option value="DAMAGED">Produit endommagé</option>
+              <option value="NOT_AS_DESCRIBED">Produit différent de la description</option>
+              <option value="INCOMPLETE">Produit incomplet</option>
+              <option value="OTHER">Autre problème</option>
+            </select>
+          </div>
+          <div>
+            <label className="block font-bold text-gray-800 mb-1">Description détaillée *</label>
+            <textarea
+              required
+              rows={4}
+              value={disputeDesc}
+              onChange={(e) => setDisputeDesc(e.target.value)}
+              placeholder="Décrivez précisément le problème constaté..."
+              className="w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-gray-800 mb-1">Photo justificative (facultatif)</label>
+            <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 border border-dashed border-gray-300 hover:border-purple-500 cursor-pointer font-bold">
+              <Upload className="w-4 h-4 text-purple-700" />
+              <span>{disputeProofUrl ? 'Photo jointe' : 'Ajouter une preuve photo'}</span>
+              <input type="file" accept="image/*" onChange={handleUploadDisputeProof} className="hidden" />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsDisputeModalOpen(false)}
+              className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold cursor-pointer"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={disputeSubmitting}
+              className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black cursor-pointer"
+            >
+              {disputeSubmitting ? 'Envoi...' : 'Déclarer le litige'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* 3. Détails en 2 colonnes */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">

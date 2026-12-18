@@ -43,6 +43,22 @@ public class AdminPaymentDto {
     private String payerPhoneNumber;
     private LocalDateTime paymentDate;
     private LocalDateTime createdAt;
+    private String payoutStatus;
+    private String providerMode;
+    private String waveTransactionReference;
+    private String proofImageUrl;
+    private LocalDateTime proofSubmittedAt;
+    private String verifiedByName;
+    private LocalDateTime verifiedAt;
+    private BigDecimal collectedAmount;
+    private String fundsCollectedByName;
+    private LocalDateTime fundsCollectedAt;
+    private String validatedByName;
+    private LocalDateTime validatedAt;
+    private String verificationNotes;
+    private String rejectionReason;
+    private String infoRequestMessage;
+    private BigDecimal commissionRateApplied;
 
     public static AdminPaymentDto fromEntity(Payment payment) {
         if (payment == null) return null;
@@ -71,6 +87,22 @@ public class AdminPaymentDto {
                 .payerPhoneNumber(payment.getPayerPhoneNumber())
                 .paymentDate(payment.getPaymentDate())
                 .createdAt(payment.getCreatedAt())
+                .payoutStatus(payment.getPayoutStatus() != null ? payment.getPayoutStatus().name() : null)
+                .providerMode(payment.getProviderMode() != null ? payment.getProviderMode().name() : null)
+                .waveTransactionReference(payment.getWaveTransactionReference())
+                .proofImageUrl(payment.getProofImageUrl())
+                .proofSubmittedAt(payment.getProofSubmittedAt())
+                .verifiedByName(payment.getVerifiedByName())
+                .verifiedAt(payment.getVerifiedAt())
+                .collectedAmount(payment.getCollectedAmount())
+                .fundsCollectedByName(payment.getFundsCollectedByName())
+                .fundsCollectedAt(payment.getFundsCollectedAt())
+                .validatedByName(payment.getValidatedByName())
+                .validatedAt(payment.getValidatedAt())
+                .verificationNotes(payment.getVerificationNotes())
+                .rejectionReason(payment.getRejectionReason())
+                .infoRequestMessage(payment.getInfoRequestMessage())
+                .commissionRateApplied(order != null ? order.getCommissionRateApplied() : null)
                 .build();
     }
 }

@@ -30,6 +30,16 @@ export function classifyNotification(
   }
 
   if (
+    type.includes('DISPUTE') ||
+    type.includes('REFUND') ||
+    type.includes('PAYOUT') ||
+    type.includes('RECONCILIATION') ||
+    link.startsWith('/finance')
+  ) {
+    return 'orders';
+  }
+
+  if (
     type.includes('ORDER') ||
     type.includes('PAYMENT') ||
     type.includes('DELIVERY') ||

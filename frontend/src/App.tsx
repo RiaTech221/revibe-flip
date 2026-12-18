@@ -39,6 +39,7 @@ const MessagesPage = lazy(() => import('./pages/MessagesPage').then((m) => ({ de
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const SellerDashboardPage = lazy(() => import('./pages/SellerDashboardPage').then((m) => ({ default: m.SellerDashboardPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const CommentCaMarchePage = lazy(() => import('./pages/CommentCaMarchePage').then((m) => ({ default: m.CommentCaMarchePage })));
 const FaqPage = lazy(() => import('./pages/FaqPage').then((m) => ({ default: m.FaqPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
@@ -74,7 +75,7 @@ const AppLayout: React.FC = () => {
     );
   }
 
-  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isAdminRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/finance');
   const isSellerRoute = location.pathname.startsWith('/seller');
   const isMessagesRoute = location.pathname.startsWith('/messages');
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
@@ -147,6 +148,14 @@ const AppLayout: React.FC = () => {
           <Route path="/product/:id" element={<ProductDetailPage />} />
 
           {/* Achats & Suivi Client */}
+          <Route
+            path="/checkout/cart"
+            element={
+              <ProtectedRoute>
+                <CheckoutPage mode="cart" />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/checkout/:productId"
             element={
@@ -222,12 +231,20 @@ const AppLayout: React.FC = () => {
             }
           />
 
-          {/* 3. CONSOLE ADMINISTRATEUR SAAS */}
+          {/* 3. CONSOLE ADMINISTRATEUR & ESPACE GESTIONNAIRE FINANCIER */}
           <Route
             path="/admin"
             element={
               <ProtectedRoute adminOnly>
                 <AdminPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/finance"
+            element={
+              <ProtectedRoute financeOnly>
+                <FinancePage />
               </ProtectedRoute>
             }
           />

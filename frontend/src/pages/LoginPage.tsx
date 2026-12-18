@@ -23,15 +23,27 @@ interface LoginPageProps {
  * Architecture modulaire encapsulée dans `components/auth/`.
  */
 export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) => {
-  const { login, isAuthenticated, isStaff } = useAuth();
+  const { login, isAuthenticated, isStaff, isFinancialManager } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(isStaff ? '/admin' : '/', { replace: true });
+      const searchParams = new URLSearchParams(location.search);
+      const redirectParam = searchParams.get('redirect');
+      const safeRedirect =
+        redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+          ? redirectParam
+          : null;
+      const from = (location.state as any)?.from?.pathname;
+      const target = isStaff
+        ? '/admin'
+        : isFinancialManager
+        ? '/finance'
+        : safeRedirect || from || '/';
+      navigate(target, { replace: true });
     }
-  }, [isAuthenticated, isStaff, navigate]);
+  }, [isAuthenticated, isStaff, isFinancialManager, location.search, location.state, navigate]);
 
   const [mode, setMode] = useState<'login' | 'forgot-password'>(initialMode);
   const [prefilledIdentifier, setPrefilledIdentifier] = useState('');
@@ -55,6 +67,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
 
         if (data.user.role === 'ROLE_ADMIN' || data.user.role === 'ROLE_COLLABORATOR') {
           navigate('/admin', { replace: true });
+        } else if (data.user.role === 'ROLE_FINANCIAL_MANAGER') {
+          navigate('/finance', { replace: true });
         } else if (redirectParam) {
           navigate(redirectParam, { replace: true });
         } else if (from) {

@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -25,7 +25,10 @@ import {
   Sparkles,
   Home,
   Wrench,
+  Lock,
 } from 'lucide-react';
+import { FinanceAccessModal } from '../finance/FinanceAccessModal';
+import { isAdminFinanceUnlocked } from '../../utils/financeAccess';
 import { AdminDashboard, User, AdminPermission } from '../../types';
 import { Logo } from '../Logo';
 
@@ -60,7 +63,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onLogout,
   onSwitchToSimplified,
 }) => {
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
 
   const allNavItems: Array<{
     id: AdminTabType;
@@ -176,6 +181,27 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   const renderNavList = () => (
     <nav className="space-y-1 text-xs font-bold">
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            if (isAdminFinanceUnlocked()) {
+              navigate('/finance');
+            } else {
+              setIsFinanceModalOpen(true);
+            }
+          }}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-cyan-50 text-cyan-900 hover:bg-cyan-100 border border-cyan-200 transition-all mb-2 cursor-pointer"
+          title="Réservé à la gestion financière (code requis)"
+        >
+          <span className="flex items-center gap-3">
+            <CreditCard className="w-4 h-4 shrink-0 text-cyan-700" />
+            <span>Gestion Finance</span>
+          </span>
+          <Lock className="w-3.5 h-3.5 shrink-0 text-cyan-700" />
+        </button>
+      )}
       {navItems.map((item) => {
         const isActive = activeTab === item.id;
         return (
@@ -349,6 +375,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
         {renderProfileFooter()}
       </aside>
+
+      <FinanceAccessModal
+        isOpen={isFinanceModalOpen}
+        onClose={() => setIsFinanceModalOpen(false)}
+        onSuccess={() => {
+          setIsFinanceModalOpen(false);
+          navigate('/finance');
+        }}
+      />
     </>
   );
 };

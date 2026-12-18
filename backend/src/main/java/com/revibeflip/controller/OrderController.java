@@ -36,6 +36,7 @@ public class OrderController {
 
     private final OrderService orderService;
     private final UserRepository userRepository;
+    private final com.revibeflip.service.DisputeService disputeService;
 
     private User resolveUser(Authentication authentication) {
         if (authentication == null) {
@@ -99,13 +100,51 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/confirm-receipt")
-    @Operation(summary = "Confirmer la réception de l'article et débloquer les fonds de l'Escrow")
+    @Operation(summary = "Confirmer la réception de l'article et déclencher la préparation du reversement")
     public ResponseEntity<ApiResponse<OrderDto>> confirmReceipt(
             @PathVariable Long id,
             Authentication authentication
     ) {
         User buyer = resolveUser(authentication);
         OrderDto completed = orderService.confirmReceipt(id, buyer);
-        return ResponseEntity.ok(ApiResponse.ok(completed, "Réception confirmée avec succès ! Les fonds ont été débloqués pour le vendeur."));
+        return ResponseEntity.ok(ApiResponse.ok(completed, "Réception confirmée avec succès ! Le dossier de reversement vendeur a été généré."));
+    }
+
+    @PostMapping("/{id}/disputes")
+    @Operation(summary = "Ouvrir un litige sur une commande payée")
+    public ResponseEntity<ApiResponse<com.revibeflip.dto.finance.FinanceDtos.DisputeDto>> openDispute(
+            @PathVariable Long id,
+            @Valid @RequestBody com.revibeflip.dto.finance.FinanceDtos.OpenDisputeRequest request,
+            Authentication authentication
+    ) {
+        User buyer = resolveUser(authentication);
+        return ResponseEntity.ok(ApiResponse.ok(
+                disputeService.openDispute(id, request, buyer),
+                "Litige enregistré. Le reversement au vendeur est suspendu jusqu'à décision."
+        ));
+    }
+
+    @GetMapping("/{id}/disputes")
+    @Operation(summary = "Consulter les litiges liés à une commande")
+    public ResponseEntity<ApiResponse<List<com.revibeflip.dto.finance.FinanceDtos.DisputeDto>>> getOrderDisputes(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        User requester = resolveUser(authentication);
+        return ResponseEntity.ok(ApiResponse.ok(disputeService.getOrderDisputes(id, requester)));
+    }
+
+    @PostMapping("/disputes/{disputeId}/submit-info")
+    @Operation(summary = "Fournir des informations complémentaires sur un litige")
+    public ResponseEntity<ApiResponse<com.revibeflip.dto.finance.FinanceDtos.DisputeDto>> submitDisputeInfo(
+            @PathVariable Long disputeId,
+            @Valid @RequestBody com.revibeflip.dto.finance.FinanceDtos.SubmitDisputeInfoRequest request,
+            Authentication authentication
+    ) {
+        User buyer = resolveUser(authentication);
+        return ResponseEntity.ok(ApiResponse.ok(
+                disputeService.submitAdditionalInfo(disputeId, request, buyer),
+                "Compléments d'information ajoutés au dossier de litige."
+        ));
     }
 }

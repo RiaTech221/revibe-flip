@@ -62,7 +62,7 @@ export const notificationApi = {
   markAsRead: (id: number) => api.put(`/notifications/${id}/read`),
 };
 
-export type UploadContext = 'products' | 'avatars' | 'cms' | 'disputes' | 'general';
+export type UploadContext = 'products' | 'avatars' | 'cms' | 'disputes' | 'payments' | 'payouts' | 'refunds' | 'general';
 
 export const uploadApi = {
   uploadFile: (file: File, context: UploadContext = 'products') => {

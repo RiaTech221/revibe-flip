@@ -736,7 +736,8 @@ public class AdminService {
         // SEC-17 : Révoquer toutes les sessions en cas de rétrogradation
         boolean isRoleDowngrade = previousRole != newRole
                 && (Role.ROLE_USER.equals(newRole)
-                || (Role.ROLE_ADMIN.equals(previousRole) && !Role.ROLE_ADMIN.equals(newRole)));
+                || Role.ROLE_ADMIN.equals(previousRole)
+                || (Role.ROLE_FINANCIAL_MANAGER.equals(previousRole) && !Role.ROLE_ADMIN.equals(newRole)));
         if (isRoleDowngrade && refreshTokenService != null) {
             refreshTokenService.revokeAllForUser(saved);
         }
@@ -1049,6 +1050,16 @@ public class AdminService {
         setting.setCurrency(req.getCurrency().trim());
         if (req.getOfferValidityHours() != null) setting.setOfferValidityHours(req.getOfferValidityHours());
         if (req.getReservationDurationHours() != null) setting.setReservationDurationHours(req.getReservationDurationHours());
+        if (req.getWaveMerchantName() != null && !req.getWaveMerchantName().isBlank()) {
+            setting.setWaveMerchantName(req.getWaveMerchantName().trim());
+        }
+        if (req.getWaveMerchantPhone() != null) {
+            String trimmedPhone = req.getWaveMerchantPhone().trim();
+            setting.setWaveMerchantPhone("+221 77 000 00 00".equals(trimmedPhone) ? "" : trimmedPhone);
+        }
+        if (req.getWavePaymentInstructions() != null) {
+            setting.setWavePaymentInstructions(req.getWavePaymentInstructions().trim());
+        }
         setting.setUpdatedBy(admin);
 
         PlatformSetting saved = platformSettingRepository.save(setting);

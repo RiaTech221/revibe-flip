@@ -140,19 +140,34 @@ class ConcurrentPaymentSecurityTest {
         AtomicInteger conflictCount = new AtomicInteger(0);
         List<OrderDto> successfulOrders = new CopyOnWriteArrayList<>();
 
+        // Les deux commandes en attente peuvent être initiées sans bloquer l'article tant qu'aucune preuve n'est soumise
+        OrderDto orderA = orderService.createOrder(CreateOrderRequest.builder()
+                .productId(product.getId())
+                .deliveryMode(DeliveryMode.HOME_DELIVERY)
+                .deliveryAddress("Almadies")
+                .deliveryCity("Dakar")
+                .deliveryPhone(buyerA.getPhone())
+                .build(), buyerA);
+        OrderDto orderB = orderService.createOrder(CreateOrderRequest.builder()
+                .productId(product.getId())
+                .deliveryMode(DeliveryMode.HOME_DELIVERY)
+                .deliveryAddress("Ngor")
+                .deliveryCity("Dakar")
+                .deliveryPhone(buyerB.getPhone())
+                .build(), buyerB);
+
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getStatus())
+                .isEqualTo(ProductStatus.ACTIVE);
+
         Runnable taskA = () -> {
             try {
                 readyLatch.countDown();
                 startLatch.await();
-                CreateOrderRequest req = CreateOrderRequest.builder()
-                        .productId(product.getId())
-                        .deliveryMode(DeliveryMode.HOME_DELIVERY)
-                        .deliveryAddress("Almadies")
-                        .deliveryCity("Dakar")
-                        .deliveryPhone(buyerA.getPhone())
-                        .build();
-                OrderDto order = orderService.createOrder(req, buyerA);
-                successfulOrders.add(order);
+                com.revibeflip.dto.finance.FinanceDtos.SubmitWaveProofRequest proof =
+                        new com.revibeflip.dto.finance.FinanceDtos.SubmitWaveProofRequest();
+                proof.setWaveTransactionReference("WAVE-CONCURRENT-A-" + System.nanoTime());
+                paymentService.submitManualWaveProof(orderA.getId(), proof, buyerA);
+                successfulOrders.add(orderA);
                 successCount.incrementAndGet();
             } catch (IllegalStateException e) {
                 conflictCount.incrementAndGet();
@@ -165,15 +180,11 @@ class ConcurrentPaymentSecurityTest {
             try {
                 readyLatch.countDown();
                 startLatch.await();
-                CreateOrderRequest req = CreateOrderRequest.builder()
-                        .productId(product.getId())
-                        .deliveryMode(DeliveryMode.HOME_DELIVERY)
-                        .deliveryAddress("Ngor")
-                        .deliveryCity("Dakar")
-                        .deliveryPhone(buyerB.getPhone())
-                        .build();
-                OrderDto order = orderService.createOrder(req, buyerB);
-                successfulOrders.add(order);
+                com.revibeflip.dto.finance.FinanceDtos.SubmitWaveProofRequest proof =
+                        new com.revibeflip.dto.finance.FinanceDtos.SubmitWaveProofRequest();
+                proof.setWaveTransactionReference("WAVE-CONCURRENT-B-" + System.nanoTime());
+                paymentService.submitManualWaveProof(orderB.getId(), proof, buyerB);
+                successfulOrders.add(orderB);
                 successCount.incrementAndGet();
             } catch (IllegalStateException e) {
                 conflictCount.incrementAndGet();

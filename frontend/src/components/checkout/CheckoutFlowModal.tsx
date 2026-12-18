@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Truck,
   ShieldCheck,
@@ -14,12 +15,14 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { Product, DeliveryMode, PaymentMethod } from '../../types';
-import { orderApi, paymentApi } from '../../services/api';
+import { cartApi, orderApi, paymentApi, PaymentInitiationResponse } from '../../services/api';
+import { WaveManualPaymentPanel } from './WaveManualPaymentPanel';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { Modal } from '../common/Modal';
 import { estimateOrderAmounts } from '../../utils/orderAmounts';
 import { isAllowedPayTechUrl } from '../../utils/payTechUrl';
+import { isAllowedWavePaymentUrl } from '../../utils/wavePaymentUrl';
 import {
   describePaymentError,
   extractPaymentErrorInput,
@@ -37,7 +40,8 @@ import {
 interface CheckoutFlowModalProps {
   isOpen: boolean;
   onClose: () => void;
-  product: Product;
+  product?: Product;
+  cartProducts?: Product[];
 }
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -55,9 +59,16 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
   isOpen,
   onClose,
   product,
+  cartProducts,
 }) => {
   const { user } = useAuth();
   const { removeFromCart, refreshCart } = useCart();
+  const navigate = useNavigate();
+
+  const effectiveProducts: Product[] =
+    cartProducts && cartProducts.length > 0 ? cartProducts : product ? [product] : [];
+  const isCartCheckout = Boolean(cartProducts && cartProducts.length > 0);
+  const primaryProduct = effectiveProducts[0];
 
   const [step, setStep] = useState<CheckoutStepId>('DELIVERY');
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HOME_DELIVERY');
@@ -67,24 +78,26 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
   const [deliveryPhone, setDeliveryPhone] = useState(user?.phone || '');
   const [deliveryNotes, setDeliveryNotes] = useState('');
 
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('WAVE');
+  const selectedPaymentMethod: PaymentMethod = 'WAVE';
   const [paymentPhone, setPaymentPhone] = useState(user?.phone || '');
 
   const [processingOrder, setProcessingOrder] = useState(false);
   const [pendingOrderId, setPendingOrderId] = useState<number | null>(null);
+  const [waveManualSession, setWaveManualSession] = useState<PaymentInitiationResponse | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<PaymentErrorDescription | null>(null);
   const submitLockRef = useRef(false);
 
+  const itemsSubtotal = effectiveProducts.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
   const { itemPrice, validationFee, deliveryFee, totalAmount } = estimateOrderAmounts(
-    product.price,
+    itemsSubtotal,
     deliveryMode
   );
 
   const stepIndex = getCheckoutStepIndex(step);
   const imageSrc =
-    product.primaryImage ||
-    (product.images && product.images[0]) ||
+    primaryProduct?.primaryImage ||
+    (primaryProduct?.images && primaryProduct.images[0]) ||
     '/placeholder-product.svg';
 
   const handleNext = () => {
@@ -139,8 +152,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
     try {
       let orderId = pendingOrderId;
       if (!orderId) {
-        const orderRes = await orderApi.create({
-          productId: product.id,
+        const deliveryPayload = {
           deliveryMode,
           deliveryAddress:
             deliveryMode === 'HOME_DELIVERY'
@@ -149,7 +161,13 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
           deliveryCity,
           deliveryPhone,
           deliveryNotes,
-        });
+        };
+        const orderRes = isCartCheckout
+          ? await cartApi.checkout(deliveryPayload)
+          : await orderApi.create({
+              productId: primaryProduct.id,
+              ...deliveryPayload,
+            });
         orderId = orderRes.data.data.id;
         setPendingOrderId(orderId);
       }
@@ -161,20 +179,34 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       });
 
       try {
-        await removeFromCart(product.id);
+        if (!isCartCheckout && primaryProduct?.id) {
+          await removeFromCart(primaryProduct.id);
+        }
         await refreshCart();
       } catch {
         // Ignoré si déjà retiré
       }
 
-      const redirectUrl = payRes.data?.data?.redirectUrl;
+      const initData = payRes.data?.data;
+      if (initData?.providerMode === 'WAVE_API' && isAllowedWavePaymentUrl(initData.redirectUrl)) {
+        sessionStorage.setItem('revibe_pending_payment_order_id', String(orderId));
+        window.location.href = initData.redirectUrl!;
+        return;
+      }
+
+      if (initData?.providerMode === 'WAVE_MANUAL' || (initData && !initData.redirectUrl)) {
+        setWaveManualSession(initData);
+        return;
+      }
+
+      const redirectUrl = initData?.redirectUrl;
       if (!isAllowedPayTechUrl(redirectUrl)) {
         setPaymentError(describePaymentError({}));
         return;
       }
 
       sessionStorage.setItem('revibe_pending_payment_order_id', String(orderId));
-      window.location.href = redirectUrl;
+      window.location.href = redirectUrl!;
     } catch (e: any) {
       setPaymentError(describePaymentError(extractPaymentErrorInput(e)));
     } finally {
@@ -191,7 +223,11 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       }}
       closeOnBackdropClick={!processingOrder}
       title="Finalisation de votre achat"
-      subtitle={`Étape ${stepIndex + 1}/${CHECKOUT_STEPS.length} — ${CHECKOUT_STEPS[stepIndex]?.label}`}
+      subtitle={
+        waveManualSession
+          ? `Commande ${waveManualSession.orderNumber} — Paiement Wave Business`
+          : `Étape ${stepIndex + 1}/${CHECKOUT_STEPS.length} — ${CHECKOUT_STEPS[stepIndex]?.label}`
+      }
       maxWidthClassName="max-w-lg"
       icon={
         <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
@@ -199,6 +235,20 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
         </div>
       }
       footer={
+        waveManualSession ? (
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate(`/orders/${waveManualSession.orderId}`);
+              }}
+              className="w-full py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
+            >
+              Voir la commande et payer plus tard
+            </button>
+          </div>
+        ) : (
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -229,14 +279,32 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
               <Lock className="w-4 h-4" />
               <span>
                 {processingOrder
-                  ? 'Sécurisation des fonds...'
-                  : `Confirmer et payer • ${totalAmount.toLocaleString('fr-FR')} FCFA`}
+                  ? 'Préparation du paiement Wave...'
+                  : `Confirmer et afficher le lien Wave • ${totalAmount.toLocaleString('fr-FR')} FCFA`}
               </span>
             </button>
           )}
         </div>
+        )
       }
     >
+      {waveManualSession ? (
+        <WaveManualPaymentPanel
+          orderId={waveManualSession.orderId}
+          orderNumber={waveManualSession.orderNumber}
+          amount={waveManualSession.amount}
+          defaultPhone={paymentPhone || deliveryPhone}
+          merchantName={waveManualSession.merchantName}
+          merchantPhone={waveManualSession.merchantPhone}
+          instructionsText={waveManualSession.instructionsText}
+          paymentLink={waveManualSession.paymentLink}
+          waveLinkAvailable={waveManualSession.waveLinkAvailable}
+          onGoToOrder={() => {
+            onClose();
+            navigate(`/orders/${waveManualSession.orderId}`);
+          }}
+        />
+      ) : (
       <div className="space-y-4">
         {/* Indicateur des 3 étapes */}
         <ol className="grid grid-cols-3 gap-2 text-[11px]">
@@ -413,33 +481,24 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
 
         {step === 'PAYMENT' && (
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {(['WAVE', 'ORANGE_MONEY', 'FREE_MONEY'] as PaymentMethod[]).map((method) => {
-                const selected = selectedPaymentMethod === method;
-                return (
-                  <button
-                    key={method}
-                    type="button"
-                    onClick={() => setSelectedPaymentMethod(method)}
-                    className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer ${
-                      selected
-                        ? 'border-purple-700 bg-purple-50/70'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-black text-gray-900">{PAYMENT_METHOD_LABELS[method]}</span>
-                      {selected && <CheckCircle2 className="w-4 h-4 text-purple-700 shrink-0" />}
-                    </div>
-                    <p className="text-[10px] text-gray-500">Mobile Money</p>
-                  </button>
-                );
-              })}
+            <div className="p-3.5 rounded-2xl border-2 border-cyan-600 bg-cyan-50/60 flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-black text-gray-900">Wave Business Sénégal</span>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
+                    QR Code + Lien direct
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-600 leading-relaxed">
+                  À l&apos;étape suivante, un QR Code Wave et un lien direct avec le montant exact s&apos;afficheront dans cette fenêtre.
+                </p>
+              </div>
+              <CheckCircle2 className="w-5 h-5 text-cyan-700 shrink-0 mt-0.5" />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                Numéro de compte Mobile Money à débiter *
+                Votre numéro Wave *
               </label>
               <div className="relative">
                 <Smartphone className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -464,28 +523,67 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
 
         {step === 'CONFIRMATION' && (
           <div className="space-y-4 text-xs">
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-150">
-              <img
-                src={imageSrc}
-                alt={product.title}
-                className="w-14 h-14 rounded-xl object-cover shrink-0 border border-gray-200"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-gray-900 truncate">{product.title}</p>
-                <p className="text-[11px] text-gray-500">
-                  {deliveryMode === 'HOME_DELIVERY'
-                    ? `Livraison à domicile — ${deliveryAddress}, ${deliveryCity}`
-                    : 'Remise en main propre'}
-                </p>
-                <p className="text-[11px] text-purple-700 font-bold">
-                  {PAYMENT_METHOD_LABELS[selectedPaymentMethod]} • {paymentPhone || deliveryPhone}
-                </p>
-              </div>
+            <div className="p-3 rounded-2xl bg-gray-50 border border-gray-150 space-y-2.5">
+              {effectiveProducts.length > 1 ? (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-black text-gray-800">
+                    Commande groupée ({effectiveProducts.length} articles)
+                  </p>
+                  <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+                    {effectiveProducts.map((p) => {
+                      const thumb =
+                        p.primaryImage || (p.images && p.images[0]) || '/placeholder-product.svg';
+                      return (
+                        <div key={p.id} className="flex items-center gap-2.5">
+                          <img
+                            src={thumb}
+                            alt={p.title}
+                            className="w-9 h-9 rounded-lg object-cover shrink-0 border border-gray-200"
+                          />
+                          <span className="font-bold text-gray-900 truncate flex-1">{p.title}</span>
+                          <span className="font-black text-purple-700 shrink-0">
+                            {Number(p.price).toLocaleString('fr-FR')} FCFA
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="pt-1.5 border-t border-gray-200 text-[11px]">
+                    <p className="text-gray-500">
+                      {deliveryMode === 'HOME_DELIVERY'
+                        ? `Livraison à domicile — ${deliveryAddress}, ${deliveryCity}`
+                        : 'Remise en main propre'}
+                    </p>
+                    <p className="text-purple-700 font-bold">
+                      {PAYMENT_METHOD_LABELS[selectedPaymentMethod]} • {paymentPhone || deliveryPhone}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={imageSrc}
+                    alt={primaryProduct?.title || 'Article'}
+                    className="w-14 h-14 rounded-xl object-cover shrink-0 border border-gray-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-gray-900 truncate">{primaryProduct?.title}</p>
+                    <p className="text-[11px] text-gray-500">
+                      {deliveryMode === 'HOME_DELIVERY'
+                        ? `Livraison à domicile — ${deliveryAddress}, ${deliveryCity}`
+                        : 'Remise en main propre'}
+                    </p>
+                    <p className="text-[11px] text-purple-700 font-bold">
+                      {PAYMENT_METHOD_LABELS[selectedPaymentMethod]} • {paymentPhone || deliveryPhone}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2 pt-1 text-gray-600">
               <div className="flex justify-between">
-                <span>Prix de l'article :</span>
+                <span>{effectiveProducts.length > 1 ? `Sous-total (${effectiveProducts.length} articles) :` : "Prix de l'article :"}</span>
                 <span className="font-bold text-gray-900">
                   {itemPrice.toLocaleString('fr-FR')} FCFA
                 </span>
@@ -516,6 +614,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
           </div>
         )}
       </div>
+      )}
     </Modal>
   );
 };

@@ -67,4 +67,18 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             @org.springframework.data.repository.query.Param("sellerId") Long sellerId,
             org.springframework.data.domain.Pageable pageable
     );
+
+    java.util.List<Payment> findByStatusOrderByCreatedAtDesc(com.revibeflip.entity.enums.PaymentStatus status);
+
+    java.util.List<Payment> findByStatusInOrderByCreatedAtDesc(java.util.Collection<com.revibeflip.entity.enums.PaymentStatus> statuses);
+
+    org.springframework.data.domain.Page<Payment> findByStatusInOrderByCreatedAtDesc(
+            java.util.Collection<com.revibeflip.entity.enums.PaymentStatus> statuses,
+            org.springframework.data.domain.Pageable pageable
+    );
+
+    java.util.Optional<Payment> findByWaveTransactionReferenceIgnoreCase(String waveTransactionReference);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p WHERE p.status = :status")
+    java.math.BigDecimal sumAmountByStatus(@org.springframework.data.repository.query.Param("status") com.revibeflip.entity.enums.PaymentStatus status);
 }

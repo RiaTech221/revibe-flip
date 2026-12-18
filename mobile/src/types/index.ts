@@ -15,7 +15,7 @@ export interface User {
   lastName?: string;
   fullName: string;
   email?: string;
-  role: 'ROLE_USER' | 'ROLE_ADMIN';
+  role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_COLLABORATOR' | 'ROLE_FINANCIAL_MANAGER';
   countryCode?: string;
   city?: string;
   address?: string;
@@ -116,6 +116,21 @@ export interface Payment {
   payerPhoneNumber?: string;
   paymentDate?: string;
   escrowReleasedDate?: string;
+  payoutStatus?: string;
+  providerMode?: string;
+  waveTransactionReference?: string;
+  proofImageUrl?: string;
+  proofSubmittedAt?: string;
+  verifiedByName?: string;
+  verifiedAt?: string;
+  collectedAmount?: number;
+  fundsCollectedByName?: string;
+  fundsCollectedAt?: string;
+  validatedByName?: string;
+  validatedAt?: string;
+  verificationNotes?: string;
+  rejectionReason?: string;
+  infoRequestMessage?: string;
 }
 
 export interface OrderItem {
@@ -161,6 +176,26 @@ export interface Order {
   deliveryCity?: string;
   deliveryPhone?: string;
   deliveryNotes?: string;
+  commissionRateApplied?: number;
+  createdAt: string;
+}
+
+export type DisputeReason = 'NOT_RECEIVED' | 'DAMAGED' | 'NOT_AS_DESCRIBED' | 'INCOMPLETE' | 'OTHER';
+
+export interface MobileDisputeItem {
+  id: number;
+  orderId: number;
+  orderNumber: string;
+  disputedAmount: number;
+  reason: DisputeReason;
+  reasonLabel: string;
+  description: string;
+  proofUrls?: string[];
+  status: string;
+  statusLabel: string;
+  requestedInfoMessage?: string;
+  buyerAdditionalInfo?: string;
+  decisionJustification?: string;
   createdAt: string;
 }
 

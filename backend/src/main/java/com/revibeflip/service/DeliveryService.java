@@ -137,12 +137,19 @@ public class DeliveryService {
         );
 
         // Notify Buyer
+        String buyerTitle = DeliveryStatus.DELIVERED.equals(request.getStatus())
+                ? "Produit livré — Confirmation requise"
+                : "Suivi colis : {statusLabel}";
+        String buyerTemplate = DeliveryStatus.DELIVERED.equals(request.getStatus())
+                ? "Votre commande {orderNumber} a été livrée. Veuillez confirmer la réception si tout est conforme ou ouvrir un litige en cas de problème."
+                : "Votre commande {orderNumber} a changé de statut : {statusLabel}";
+
         notificationService.createTemplatedNotification(
                 order.getBuyer(),
                 "notif.delivery.status_buyer",
                 deliveryVars,
-                "Suivi colis : {statusLabel}",
-                "Votre commande {orderNumber} a changé de statut : {statusLabel}",
+                buyerTitle,
+                buyerTemplate,
                 NotificationType.DELIVERY_STATUS_CHANGED,
                 "/orders/" + order.getId()
         );

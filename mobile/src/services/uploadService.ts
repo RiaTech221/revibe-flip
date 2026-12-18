@@ -12,7 +12,13 @@ import {
 export { getImageExtensionFromMime, validateImageAssetForUpload };
 
 export const uploadService = {
-  uploadProductImage: async (asset: ImagePickerAsset): Promise<string> => {
+  uploadProductImage: async (asset: ImagePickerAsset): Promise<string> =>
+    uploadService.uploadImage(asset, 'products'),
+
+  uploadImage: async (
+    asset: ImagePickerAsset,
+    context: 'products' | 'payments' | 'disputes' | 'avatars' | 'general' = 'products'
+  ): Promise<string> => {
     const validationError = validateImageAssetForUpload(asset);
     if (validationError) {
       throw new Error(validationError);
@@ -20,7 +26,7 @@ export const uploadService = {
 
     const mimeType = asset.mimeType || 'image/jpeg';
     const ext = getImageExtensionFromMime(mimeType);
-    const fileName = asset.fileName || `article-${Date.now()}.${ext}`;
+    const fileName = asset.fileName || `image-${Date.now()}.${ext}`;
 
     const formData = new FormData();
 
@@ -51,7 +57,7 @@ export const uploadService = {
       );
     }
 
-    formData.append('context', 'products');
+    formData.append('context', context);
 
     const response = await api.post('/uploads', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },

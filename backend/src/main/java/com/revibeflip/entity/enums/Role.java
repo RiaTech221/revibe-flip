@@ -6,5 +6,6 @@ package com.revibeflip.entity.enums;
 public enum Role {
     ROLE_USER,
     ROLE_ADMIN,
-    ROLE_COLLABORATOR
+    ROLE_COLLABORATOR,
+    ROLE_FINANCIAL_MANAGER
 }

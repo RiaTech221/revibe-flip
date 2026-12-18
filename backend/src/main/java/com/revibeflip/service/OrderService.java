@@ -50,6 +50,9 @@ public class OrderService {
     private final PaymentService paymentService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.revibeflip.repository.DisputeRepository disputeRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
 
     private final Random random = new Random();
@@ -90,12 +93,8 @@ public class OrderService {
             throw new IllegalArgumentException("Vous ne pouvez pas acheter votre propre article.");
         }
 
-        // SEC-09 : Verrou atomique en base pour réserver l'article (RESERVED)
-        int reserved = productRepository.reserveProductIfActive(product.getId());
-        if (reserved == 0) {
-            throw new IllegalStateException("Cet article n'est plus disponible à l'achat (déjà réservé ou vendu).");
-        }
-        product.setStatus(ProductStatus.RESERVED);
+        // L'article reste ACTIVE tant que l'acheteur n'a pas soumis sa preuve de paiement Wave
+        // (la réservation atomique RESERVED est appliquée au moment de submitManualWaveProof).
 
         int reservationHours = platformSettingRepository.findFirstByOrderByIdAsc()
                 .map(PlatformSetting::getReservationDurationHours)
@@ -103,14 +102,16 @@ public class OrderService {
         LocalDateTime reservationExpiresAt = LocalDateTime.now().plusHours(reservationHours);
 
         // Point 4 : Taux configurables lus depuis la base de données (PlatformSetting)
-        BigDecimal currentCommissionRate = platformSettingRepository.findFirstByOrderByIdAsc()
+        BigDecimal rawCommissionPct = platformSettingRepository.findFirstByOrderByIdAsc()
                 .map(PlatformSetting::getCommissionRate)
-                .orElse(BigDecimal.valueOf(20.0))
+                .orElse(BigDecimal.valueOf(20.0));
+        BigDecimal currentCommissionRate = rawCommissionPct
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
-        BigDecimal currentValidationFeeRate = platformSettingRepository.findFirstByOrderByIdAsc()
+        BigDecimal rawValidationFeePct = platformSettingRepository.findFirstByOrderByIdAsc()
                 .map(PlatformSetting::getValidationFeeRate)
-                .orElse(BigDecimal.valueOf(1.0))
+                .orElse(BigDecimal.valueOf(1.0));
+        BigDecimal currentValidationFeeRate = rawValidationFeePct
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
         BigDecimal itemPrice = product.getPrice();
@@ -141,6 +142,8 @@ public class OrderService {
                 .deliveryFee(deliveryFee)
                 .totalAmount(totalAmount)
                 .platformCommission(platformCommission)
+                .commissionRateApplied(rawCommissionPct)
+                .validationFeeRateApplied(rawValidationFeePct)
                 .sellerPayout(sellerPayout)
                 .deliveryMode(request.getDeliveryMode())
                 .deliveryAddress(request.getDeliveryAddress())
@@ -277,8 +280,30 @@ public class OrderService {
             throw new org.springframework.security.access.AccessDeniedException("Seul l'acheteur peut confirmer la réception.");
         }
 
-        if (order.getStatus() != OrderStatus.DELIVERED) {
+        if (order.getStatus() == OrderStatus.DISPUTED || (disputeRepository != null && disputeRepository.existsByOrderIdAndStatusIn(orderId,
+                java.util.Set.of(
+                        com.revibeflip.entity.enums.DisputeStatus.OPEN,
+                        com.revibeflip.entity.enums.DisputeStatus.UNDER_REVIEW,
+                        com.revibeflip.entity.enums.DisputeStatus.INFO_REQUESTED)))) {
+            throw new IllegalStateException("Impossible de confirmer la réception : un litige est en cours sur cette commande.");
+        }
+
+        boolean isDirectHandoverPaid = DeliveryMode.DIRECT_HANDOVER.equals(order.getDeliveryMode())
+                && order.getStatus() == OrderStatus.PAID_ESCROW_LOCKED;
+
+        if (order.getStatus() != OrderStatus.DELIVERED && !isDirectHandoverPaid) {
             throw new IllegalStateException("La confirmation de réception n'est possible qu'une fois la commande livrée (statut actuel : " + order.getStatus() + ").");
+        }
+
+        if (isDirectHandoverPaid) {
+            OrderStateMachine.validateTransition(order.getStatus(), OrderStatus.DELIVERED);
+            order.setStatus(OrderStatus.DELIVERED);
+            order.setDeliveryStatus(DeliveryStatus.DELIVERED);
+            orderRepository.save(order);
+            deliveryRepository.findByOrderId(orderId).ifPresent(d -> {
+                d.setStatus(DeliveryStatus.DELIVERED);
+                deliveryRepository.save(d);
+            });
         }
 
         // Point d'intégration : Rattachement de Report à Order à modéliser (actuellement Report cible Product/User sans lien direct Order).

@@ -43,6 +43,7 @@ public class AdminController {
     private final com.revibeflip.service.LedgerService ledgerService;
     private final com.revibeflip.service.PlatformStatusService platformStatusService;
     private final com.revibeflip.service.MessageRetentionService messageRetentionService;
+    private final com.revibeflip.service.PaymentService paymentService;
 
     // ==========================================
     // 2. DASHBOARD (VUE D'ENSEMBLE)
@@ -489,6 +490,24 @@ public class AdminController {
     ) {
         PlatformStatusDto updated = platformStatusService.updateStatus(request, admin);
         return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "État de la plateforme mis à jour avec succès."));
+    }
+
+    @GetMapping("/wave-mode")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Consulter le mode de paiement Wave actif (Manuel vs API Checkout + Webhook)")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<com.revibeflip.dto.finance.FinanceDtos.WaveModeStatusDto>> getWaveMode() {
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(paymentService.getWaveModeStatus()));
+    }
+
+    @PutMapping("/wave-mode")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Basculer le mode de paiement Wave (WAVE_MANUAL <-> WAVE_API) sans toucher le code")
+    public ResponseEntity<com.revibeflip.dto.ApiResponse<com.revibeflip.dto.finance.FinanceDtos.WaveModeStatusDto>> updateWaveMode(
+            @jakarta.validation.Valid @RequestBody com.revibeflip.dto.finance.FinanceDtos.UpdateWaveModeRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        com.revibeflip.dto.finance.FinanceDtos.WaveModeStatusDto updated = paymentService.updateWaveMode(request, admin);
+        return ResponseEntity.ok(com.revibeflip.dto.ApiResponse.ok(updated, "Mode de paiement Wave mis à jour."));
     }
 
     @GetMapping("/message-retention")

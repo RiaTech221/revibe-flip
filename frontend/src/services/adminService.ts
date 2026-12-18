@@ -62,7 +62,7 @@ export const adminApi = {
     api.get<{ success: boolean; data: AdminUserDetail }>(`/admin/users/${id}`),
   toggleSuspend: (id: number, suspend: boolean) =>
     api.put(`/admin/users/${id}/suspend?suspend=${suspend}`),
-  updateUserRole: (id: number, role: 'ROLE_USER' | 'ROLE_ADMIN') =>
+  updateUserRole: (id: number, role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER') =>
     api.put(`/admin/users/${id}/role`, { role }),
   createUser: (data: {
     firstName: string;
@@ -70,7 +70,7 @@ export const adminApi = {
     phone: string;
     email?: string;
     password: string;
-    role?: 'ROLE_USER' | 'ROLE_ADMIN';
+    role?: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER';
     city?: string;
     address?: string;
     countryCode?: string;
@@ -83,7 +83,7 @@ export const adminApi = {
       phone: string;
       email?: string;
       password?: string;
-      role?: 'ROLE_USER' | 'ROLE_ADMIN';
+      role?: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER';
       city?: string;
       address?: string;
       countryCode?: string;
@@ -126,6 +126,42 @@ export const adminApi = {
       '/admin/platform-status',
       data
     ),
+  getWaveMode: () =>
+    api.get<{
+      success: boolean;
+      data: {
+        activeMode: 'WAVE_MANUAL' | 'WAVE_API';
+        apiKeyConfigured: boolean;
+        webhookSecretConfigured: boolean;
+        apiCheckoutReady: boolean;
+        manualLinkConfigured: boolean;
+        webhookEndpointPath: string;
+        successUrl: string;
+        errorUrl: string;
+        updatedBy: string;
+        updatedAt: string | null;
+      };
+    }>('/admin/wave-mode'),
+  updateWaveMode: (data: {
+    wavePaymentMode: 'WAVE_MANUAL' | 'WAVE_API';
+    successUrl?: string;
+    errorUrl?: string;
+  }) =>
+    api.put<{
+      success: boolean;
+      data: {
+        activeMode: 'WAVE_MANUAL' | 'WAVE_API';
+        apiKeyConfigured: boolean;
+        webhookSecretConfigured: boolean;
+        apiCheckoutReady: boolean;
+        manualLinkConfigured: boolean;
+        webhookEndpointPath: string;
+        successUrl: string;
+        errorUrl: string;
+        updatedBy: string;
+        updatedAt: string | null;
+      };
+    }>('/admin/wave-mode', data),
   getMessageRetention: () =>
     api.get<{
       success: boolean;

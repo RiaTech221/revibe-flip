@@ -9,7 +9,7 @@ import java.util.Set;
  */
 public interface ImageStorageService {
 
-    Set<String> ALLOWED_CONTEXTS = Set.of("products", "avatars", "cms", "disputes", "general");
+    Set<String> ALLOWED_CONTEXTS = Set.of("products", "avatars", "cms", "disputes", "payments", "payouts", "refunds", "general");
 
     /**
      * Stocke les octets d'une image déjà validée et assainie, dans le dossier correspondant au contexte.

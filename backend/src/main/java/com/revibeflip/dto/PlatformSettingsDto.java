@@ -26,6 +26,12 @@ public class PlatformSettingsDto {
     private String currency;
     private Integer offerValidityHours;
     private Integer reservationDurationHours;
+    private String waveMerchantName;
+    private String waveMerchantPhone;
+    private String wavePaymentInstructions;
+    private BigDecimal waveBusinessReportedBalance;
+    private LocalDateTime waveBalanceUpdatedAt;
+    private String waveBalanceUpdatedBy;
     private String updatedBy;
     private LocalDateTime updatedAt;
 
@@ -41,6 +47,14 @@ public class PlatformSettingsDto {
                 .currency(setting.getCurrency())
                 .offerValidityHours(setting.getOfferValidityHours() != null ? setting.getOfferValidityHours() : 24)
                 .reservationDurationHours(setting.getReservationDurationHours() != null ? setting.getReservationDurationHours() : 24)
+                .waveMerchantName(setting.getWaveMerchantName() != null ? setting.getWaveMerchantName() : "ReVibe FliP Wave Business")
+                .waveMerchantPhone(setting.getWaveMerchantPhone() != null && !"+221 77 000 00 00".equals(setting.getWaveMerchantPhone().trim())
+                        ? setting.getWaveMerchantPhone()
+                        : "")
+                .wavePaymentInstructions(setting.getWavePaymentInstructions())
+                .waveBusinessReportedBalance(setting.getWaveBusinessReportedBalance())
+                .waveBalanceUpdatedAt(setting.getWaveBalanceUpdatedAt())
+                .waveBalanceUpdatedBy(setting.getWaveBalanceUpdatedBy())
                 .updatedBy(setting.getUpdatedBy() != null ? setting.getUpdatedBy().getFullName() : "Admin Système")
                 .updatedAt(setting.getUpdatedAt())
                 .build();

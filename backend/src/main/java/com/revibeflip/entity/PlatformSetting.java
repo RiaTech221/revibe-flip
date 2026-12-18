@@ -180,6 +180,35 @@ public class PlatformSetting {
     @JoinColumn(name = "updated_by_id")
     private User updatedBy;
 
+    @Column(name = "wave_merchant_name", length = 120)
+    @Builder.Default
+    private String waveMerchantName = "ReVibe FliP Wave Business";
+
+    @Column(name = "wave_merchant_phone", length = 40)
+    private String waveMerchantPhone;
+
+    @Column(name = "wave_payment_instructions", columnDefinition = "TEXT")
+    private String wavePaymentInstructions;
+
+    @Column(name = "wave_business_reported_balance", precision = 14, scale = 2)
+    private BigDecimal waveBusinessReportedBalance;
+
+    @Column(name = "wave_balance_updated_at")
+    private LocalDateTime waveBalanceUpdatedAt;
+
+    @Column(name = "wave_balance_updated_by", length = 150)
+    private String waveBalanceUpdatedBy;
+
+    @Column(name = "wave_payment_mode", length = 30, nullable = false)
+    @Builder.Default
+    private String wavePaymentMode = "WAVE_MANUAL";
+
+    @Column(name = "wave_checkout_success_url", length = 500)
+    private String waveCheckoutSuccessUrl;
+
+    @Column(name = "wave_checkout_error_url", length = 500)
+    private String waveCheckoutErrorUrl;
+
     @Builder.Default
     private LocalDateTime updatedAt = LocalDateTime.now();
 

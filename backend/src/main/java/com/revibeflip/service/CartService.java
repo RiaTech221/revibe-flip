@@ -210,26 +210,22 @@ public class CartService {
                 throw new IllegalStateException("L'article '" + p.getTitle() + "' fait déjà l'objet d'une commande en cours ou est déjà vendu. Veuillez le retirer du panier.");
             }
 
-            // SEC-09 : Verrou atomique sur chaque article du panier
-            int reserved = productRepository.reserveProductIfActive(p.getId());
-            if (reserved == 0) {
-                throw new IllegalStateException("L'article '" + p.getTitle() + "' n'est plus disponible (déjà réservé ou vendu). Veuillez le retirer du panier.");
-            }
-            p.setStatus(ProductStatus.RESERVED);
-
+            // Les articles restent ACTIVE tant que l'acheteur n'a pas soumis sa preuve de paiement Wave.
             products.add(p);
             itemPriceSum = itemPriceSum.add(p.getPrice());
         }
 
-        // Taux configurables (PlatformSetting)
-        BigDecimal currentCommissionRate = platformSettingRepository.findFirstByOrderByIdAsc()
+        // Taux configurables (PlatformSetting) figés sur la commande au moment de la création
+        BigDecimal rawCommissionPct = platformSettingRepository.findFirstByOrderByIdAsc()
                 .map(PlatformSetting::getCommissionRate)
-                .orElse(BigDecimal.valueOf(20.0))
+                .orElse(BigDecimal.valueOf(20.0));
+        BigDecimal currentCommissionRate = rawCommissionPct
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
-        BigDecimal currentValidationFeeRate = platformSettingRepository.findFirstByOrderByIdAsc()
+        BigDecimal rawValidationFeePct = platformSettingRepository.findFirstByOrderByIdAsc()
                 .map(PlatformSetting::getValidationFeeRate)
-                .orElse(BigDecimal.valueOf(1.0))
+                .orElse(BigDecimal.valueOf(1.0));
+        BigDecimal currentValidationFeeRate = rawValidationFeePct
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
         // Frais de validation 1% sur le total des articles
@@ -257,11 +253,15 @@ public class CartService {
                 .buyer(buyer)
                 .seller(seller)
                 .product(primaryProduct)
+                .originalPrice(itemPriceSum)
+                .agreedPrice(itemPriceSum)
                 .itemPrice(itemPriceSum)
                 .validationFee(validationFee)
                 .deliveryFee(deliveryFee)
                 .totalAmount(totalAmount)
                 .platformCommission(platformCommission)
+                .commissionRateApplied(rawCommissionPct)
+                .validationFeeRateApplied(rawValidationFeePct)
                 .sellerPayout(sellerPayout)
                 .deliveryMode(request.getDeliveryMode())
                 .deliveryAddress(request.getDeliveryAddress())

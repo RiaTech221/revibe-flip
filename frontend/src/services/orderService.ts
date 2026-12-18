@@ -9,11 +9,8 @@
  */
 
 import api from './httpClient';
-import { Order, Delivery } from '../types';
+import { Order, Delivery, DisputeItem, DisputeReason } from '../types';
 
-/**
- * Service de gestion des commandes d'achat, de vente et du suivi logistique.
- */
 export const orderApi = {
   create: (data: any) =>
     api.post<{ success: boolean; data: Order }>('/orders', data),
@@ -27,6 +24,12 @@ export const orderApi = {
     api.post<{ success: boolean; data: Order }>(`/orders/${id}/confirm-receipt`),
   cancel: (id: number) =>
     api.post<{ success: boolean; data: Order }>(`/orders/${id}/cancel`),
+  openDispute: (id: number, data: { reason: DisputeReason; description: string; proofUrls?: string[] }) =>
+    api.post<{ success: boolean; data: DisputeItem }>(`/orders/${id}/disputes`, data),
+  getDisputes: (id: number) =>
+    api.get<{ success: boolean; data: DisputeItem[] }>(`/orders/${id}/disputes`),
+  submitDisputeInfo: (disputeId: number, data: { additionalInfo: string; proofUrls?: string[] }) =>
+    api.post<{ success: boolean; data: DisputeItem }>(`/orders/disputes/${disputeId}/submit-info`, data),
 };
 
 export const deliveryApi = {

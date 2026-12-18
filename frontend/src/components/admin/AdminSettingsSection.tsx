@@ -12,6 +12,7 @@ import { usePlatformStatus } from '../../context/PlatformStatusContext';
 import { adminApi } from '../../services/adminService';
 import { Modal } from '../common/Modal';
 import { AdminMessageRetentionCard } from './AdminMessageRetentionCard';
+import { AdminWaveModeCard } from './AdminWaveModeCard';
 import {
   PlatformStatus,
   parsePlatformStatus,
@@ -35,6 +36,12 @@ interface AdminSettingsSectionProps {
   setSupportEmail: (email: string) => void;
   supportPhone: string;
   setSupportPhone: (phone: string) => void;
+  waveMerchantName?: string;
+  setWaveMerchantName?: (v: string) => void;
+  waveMerchantPhone?: string;
+  setWaveMerchantPhone?: (v: string) => void;
+  wavePaymentInstructions?: string;
+  setWavePaymentInstructions?: (v: string) => void;
   settingsSavedMessage: boolean;
   actionLoading: boolean;
   onSaveSettings: (e: React.FormEvent) => void;
@@ -58,6 +65,12 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
   setSupportEmail,
   supportPhone,
   setSupportPhone,
+  waveMerchantName = '',
+  setWaveMerchantName,
+  waveMerchantPhone = '',
+  setWaveMerchantPhone,
+  wavePaymentInstructions = '',
+  setWavePaymentInstructions,
   settingsSavedMessage,
   actionLoading,
   onSaveSettings,
@@ -389,6 +402,9 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
         </div>
       )}
 
+      {/* Basculement Wave Business Manuel <-> API Checkout + Webhook (ROLE_ADMIN uniquement) */}
+      <AdminWaveModeCard />
+
       {/* Paramètres de la messagerie — Suppression automatique (US-57, ROLE_ADMIN uniquement) */}
       <AdminMessageRetentionCard />
 
@@ -521,6 +537,38 @@ export const AdminSettingsSection: React.FC<AdminSettingsSectionProps> = ({
               value={supportPhone}
               onChange={(e) => setSupportPhone(e.target.value)}
               className="w-full px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-cyan-900 block mb-1">Nom compte Wave Business marchand</label>
+            <input
+              type="text"
+              value={waveMerchantName}
+              onChange={(e) => setWaveMerchantName?.(e.target.value)}
+              className="w-full px-3 py-1.5 rounded-xl bg-cyan-50/40 border border-cyan-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-cyan-900 block mb-1">Téléphone Wave Business marchand</label>
+            <input
+              type="text"
+              value={waveMerchantPhone}
+              onChange={(e) => setWaveMerchantPhone?.(e.target.value)}
+              placeholder="Ex. +221 77 123 45 67"
+              className="w-full px-3 py-1.5 rounded-xl bg-cyan-50/40 border border-cyan-200 font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:bg-white"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="font-bold text-cyan-900 block mb-1">Instructions affichées à l&apos;acheteur (Wave manuel)</label>
+            <textarea
+              rows={2}
+              value={wavePaymentInstructions}
+              onChange={(e) => setWavePaymentInstructions?.(e.target.value)}
+              placeholder="Ex. Transférez le montant exact sur notre Wave Business en indiquant le numéro de commande."
+              className="w-full px-3 py-1.5 rounded-xl bg-cyan-50/40 border border-cyan-200 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:bg-white"
             />
           </div>
         </div>

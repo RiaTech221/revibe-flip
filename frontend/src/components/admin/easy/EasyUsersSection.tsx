@@ -226,6 +226,10 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                           <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">
                             Administrateur
                           </span>
+                        ) : u.role === 'ROLE_FINANCIAL_MANAGER' ? (
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
+                            Gestionnaire Financier
+                          </span>
                         ) : isCollab ? (
                           <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
                             Collaborateur

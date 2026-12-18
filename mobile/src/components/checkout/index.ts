@@ -7,3 +7,4 @@
 export * from './PaymentMethodSelector';
 export * from './EscrowGuaranteeCard';
 export * from './OrderSummaryBox';
+export * from './WaveManualPaymentCard';

@@ -103,6 +103,10 @@ export function classifyNotification(
     type.includes('DELIVERY') ||
     type.includes('ESCROW') ||
     type.includes('REVIEW') ||
+    type.includes('DISPUTE') ||
+    type.includes('REFUND') ||
+    type.includes('PAYOUT') ||
+    type.includes('RECONCILIATION') ||
     link.startsWith('/orders')
   ) {
     return 'orders';

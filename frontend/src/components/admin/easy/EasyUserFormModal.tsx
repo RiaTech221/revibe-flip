@@ -10,7 +10,7 @@ export interface MemberFormData {
   email: string;
   city: string;
   address: string;
-  role: 'ROLE_USER' | 'ROLE_ADMIN';
+  role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER';
   password: string;
 }
 
@@ -55,7 +55,12 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
         email: editingUser.email || '',
         city: editingUser.city || 'Dakar',
         address: editingUser.address || '',
-        role: editingUser.role === 'ROLE_ADMIN' ? 'ROLE_ADMIN' : 'ROLE_USER',
+        role:
+          editingUser.role === 'ROLE_ADMIN'
+            ? 'ROLE_ADMIN'
+            : editingUser.role === 'ROLE_FINANCIAL_MANAGER'
+            ? 'ROLE_FINANCIAL_MANAGER'
+            : 'ROLE_USER',
         password: '',
       });
     } else {
@@ -190,11 +195,12 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
               <select
                 value={form.role}
                 onChange={(e) =>
-                  setForm({ ...form, role: e.target.value as 'ROLE_USER' | 'ROLE_ADMIN' })
+                  setForm({ ...form, role: e.target.value as 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER' })
                 }
                 className="w-full h-10 px-3.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
               >
                 <option value="ROLE_USER">Membre (Acheteur / Vendeur)</option>
+                <option value="ROLE_FINANCIAL_MANAGER">Gestionnaire Financier</option>
                 <option value="ROLE_ADMIN">Administrateur</option>
               </select>
             </div>

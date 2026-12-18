@@ -22,4 +22,10 @@ public class PaymentInitiationResponse {
     private String redirectUrl;
     private BigDecimal amount;
     private String currency;
+    private String providerMode;
+    private String merchantName;
+    private String merchantPhone;
+    private String instructionsText;
+    private String paymentLink;
+    private boolean waveLinkAvailable;
 }

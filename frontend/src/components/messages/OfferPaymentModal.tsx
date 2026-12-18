@@ -5,9 +5,12 @@
  */
 
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CreditCard, ShieldCheck, Phone, CheckCircle2 } from 'lucide-react';
 import { ChatOffer, PaymentMethod } from '../../types';
+import { PaymentInitiationResponse } from '../../services/api';
 import { Modal } from '../common/Modal';
+import { WaveManualPaymentPanel } from '../checkout/WaveManualPaymentPanel';
 
 interface OfferPaymentModalProps {
   isOpen: boolean;
@@ -20,6 +23,7 @@ interface OfferPaymentModalProps {
   paymentLoading: boolean;
   paymentSuccess: boolean;
   paymentError: string | null;
+  waveManualSession?: PaymentInitiationResponse | null;
   onSubmit: (e: React.FormEvent) => void;
   formatPrice: (amount: number) => string;
   paymentDisabled?: boolean;
@@ -36,23 +40,40 @@ export const OfferPaymentModal: React.FC<OfferPaymentModalProps> = ({
   paymentLoading,
   paymentSuccess,
   paymentError,
+  waveManualSession,
   onSubmit,
   formatPrice,
   paymentDisabled = false,
 }) => {
+  const navigate = useNavigate();
   if (!offer) return null;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Paiement sous Séquestre Certifié"
-      subtitle="Réglez l'offre acceptée en toute sécurité sans quitter la discussion."
+      title={waveManualSession ? `Paiement Wave — ${waveManualSession.orderNumber}` : 'Paiement sous Séquestre Certifié'}
+      subtitle={waveManualSession ? 'Transférez le montant exact puis saisissez votre référence Wave.' : "Réglez l'offre acceptée en toute sécurité sans quitter la discussion."}
       icon={<CreditCard className="w-4 h-4" />}
       maxWidthClassName="max-w-md"
     >
-
-        {paymentSuccess ? (
+        {waveManualSession ? (
+          <WaveManualPaymentPanel
+            orderId={waveManualSession.orderId}
+            orderNumber={waveManualSession.orderNumber}
+            amount={waveManualSession.amount}
+            defaultPhone={paymentPhone}
+            merchantName={waveManualSession.merchantName}
+            merchantPhone={waveManualSession.merchantPhone}
+            instructionsText={waveManualSession.instructionsText}
+            paymentLink={waveManualSession.paymentLink}
+            waveLinkAvailable={waveManualSession.waveLinkAvailable}
+            onGoToOrder={() => {
+              onClose();
+              navigate(`/orders/${waveManualSession.orderId}`);
+            }}
+          />
+        ) : paymentSuccess ? (
           <div className="py-6 text-center space-y-3">
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />

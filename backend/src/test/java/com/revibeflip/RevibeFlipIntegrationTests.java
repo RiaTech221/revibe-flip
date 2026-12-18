@@ -35,6 +35,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @org.springframework.test.context.ActiveProfiles("dev")
+@org.springframework.test.context.TestPropertySource(properties = "revibeflip.wave.mode=PAYTECH_LEGACY")
 class RevibeFlipIntegrationTests {
 
     @Autowired

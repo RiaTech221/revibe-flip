@@ -34,7 +34,7 @@ export interface User {
   fullName: string;
   phone: string;
   email?: string;
-  role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_COLLABORATOR';
+  role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_COLLABORATOR' | 'ROLE_FINANCIAL_MANAGER';
   countryCode: string;
   countryName: string;
   flagEmoji: string;
@@ -203,6 +203,21 @@ export interface Payment {
   payerPhoneNumber?: string;
   paymentDate?: string;
   escrowReleasedDate?: string;
+  payoutStatus?: string;
+  providerMode?: string;
+  waveTransactionReference?: string;
+  proofImageUrl?: string;
+  proofSubmittedAt?: string;
+  verifiedByName?: string;
+  verifiedAt?: string;
+  collectedAmount?: number;
+  fundsCollectedByName?: string;
+  fundsCollectedAt?: string;
+  validatedByName?: string;
+  validatedAt?: string;
+  verificationNotes?: string;
+  rejectionReason?: string;
+  infoRequestMessage?: string;
 }
 
 export interface OrderItem {
@@ -226,6 +241,8 @@ export interface Order {
   deliveryFee: number;
   totalAmount: number;
   platformCommission: number;
+  commissionRateApplied?: number;
+  validationFeeRateApplied?: number;
   sellerPayout: number;
   deliveryMode: DeliveryMode;
   deliveryModeLabel: string;
@@ -478,6 +495,8 @@ export interface AdminPayment {
   deliveryFee: number;
   totalAmount: number;
   platformCommission: number;
+  commissionRateApplied?: number;
+  validationFeeRateApplied?: number;
   sellerPayout: number;
   paymentMethod: string;
   paymentMethodName: string;
@@ -487,6 +506,21 @@ export interface AdminPayment {
   payerPhoneNumber?: string;
   paymentDate?: string;
   createdAt: string;
+  payoutStatus?: string;
+  providerMode?: string;
+  waveTransactionReference?: string;
+  proofImageUrl?: string;
+  proofSubmittedAt?: string;
+  verifiedByName?: string;
+  verifiedAt?: string;
+  collectedAmount?: number;
+  fundsCollectedByName?: string;
+  fundsCollectedAt?: string;
+  validatedByName?: string;
+  validatedAt?: string;
+  verificationNotes?: string;
+  rejectionReason?: string;
+  infoRequestMessage?: string;
 }
 
 export interface PlatformSettings {
@@ -499,8 +533,280 @@ export interface PlatformSettings {
   currency: string;
   offerValidityHours?: number;
   reservationDurationHours?: number;
+  waveMerchantName?: string;
+  waveMerchantPhone?: string;
+  wavePaymentInstructions?: string;
+  waveBusinessReportedBalance?: number | null;
+  waveBalanceUpdatedAt?: string | null;
+  waveBalanceUpdatedBy?: string | null;
   updatedBy: string;
   updatedAt: string;
+}
+
+export interface WavePaymentConfig {
+  providerMode: string;
+  merchantName: string;
+  merchantPhone: string;
+  instructions: string;
+  currency: string;
+  paymentLink?: string | null;
+  waveLinkAvailable?: boolean;
+}
+
+export interface FinanceDashboard {
+  confirmedPaymentsTotal: number;
+  totalTransactionsCount: number;
+  pendingVerificationCount: number;
+  pendingVerificationAmount: number;
+  fundsVerifiedCount: number;
+  fundsVerifiedAmount: number;
+  infoRequestedCount: number;
+  undeliveredOrdersFunds: number;
+  undeliveredOrdersCount: number;
+  deliveredPendingConfirmationFunds: number;
+  dueToSellersAmount: number;
+  pendingPayoutsCount: number;
+  completedPayoutsAmount: number;
+  completedPayoutsCount: number;
+  generatedCommissionsAmount: number;
+  realizedCommissionsAmount: number;
+  disputedOrRefundedCommissionsAmount: number;
+  refundedAmount: number;
+  refundsCompletedCount: number;
+  pendingRefundsCount: number;
+  disputedAmount: number;
+  openDisputesCount: number;
+  openReconciliationAnomaliesCount: number;
+  revibeTrackedNetPosition: number;
+  waveBusinessReportedBalance?: number | null;
+  waveBalanceUpdatedAt?: string | null;
+  waveBalanceUpdatedBy?: string | null;
+  balanceGap?: number | null;
+  accountingNotice: string;
+  currentCommissionRate: number;
+  currentValidationFeeRate: number;
+}
+
+export interface OrderFundTracking {
+  orderId: number;
+  orderNumber: string;
+  productTitle: string;
+  orderStatus: string;
+  paymentStatus: string;
+  escrowStatus: string;
+  payoutStatus: string;
+  buyerName: string;
+  buyerPhone: string;
+  sellerName: string;
+  sellerPhone: string;
+  itemPrice: number;
+  validationFee: number;
+  deliveryFee: number;
+  totalPaid: number;
+  commissionRateApplied: number;
+  platformCommission: number;
+  sellerPayoutNet: number;
+  refundedAmount: number;
+  hasOpenDispute: boolean;
+  fundStage: string;
+  fundStageLabel: string;
+  waveReference?: string;
+  paymentVerifiedAt?: string;
+  createdAt: string;
+}
+
+export interface CommissionItem {
+  orderId: number;
+  orderNumber: string;
+  productTitle: string;
+  sellerName: string;
+  salePrice: number;
+  commissionRateApplied: number;
+  commissionAmount: number;
+  sellerNetAmount: number;
+  orderStatus: string;
+  commissionStatus: 'GENERATED_LOCKED' | 'ACCOUNTED_REALIZED' | 'REFUNDED_OR_DISPUTED';
+  createdAt: string;
+}
+
+export interface CommissionSummary {
+  currentCommissionRate: number;
+  totalGeneratedCommissions: number;
+  totalAccountedCommissions: number;
+  totalLockedPendingDeliveryCommissions: number;
+  totalRefundedOrDisputedCommissions: number;
+  totalPaidOrders: number;
+  items: CommissionItem[];
+}
+
+export interface SellerPayoutItem {
+  id: number;
+  orderId: number;
+  orderNumber: string;
+  sellerId: number;
+  sellerName: string;
+  sellerPhone: string;
+  productTitle: string;
+  salePrice: number;
+  platformCommission: number;
+  commissionRateApplied?: number;
+  netAmount: number;
+  amountSent?: number;
+  status: string;
+  statusLabel: string;
+  waveTransferReference?: string;
+  transferDate?: string;
+  beneficiaryName: string;
+  beneficiaryPhone: string;
+  proofImageUrl?: string;
+  operatorUserId?: number;
+  operatorName?: string;
+  notes?: string;
+  blockedByDispute: boolean;
+  createdAt: string;
+  completedAt?: string;
+}
+
+export type DisputeReason = 'NOT_RECEIVED' | 'DAMAGED' | 'NOT_AS_DESCRIBED' | 'INCOMPLETE' | 'OTHER';
+export type DisputeDecisionType = 'AUTHORIZE_PAYOUT' | 'REQUEST_INFO' | 'AUTHORIZE_REFUND' | 'REJECT_CLAIM';
+
+export interface DisputeHistoryItem {
+  id: number;
+  actionType: string;
+  actionLabel: string;
+  actorUserId?: number;
+  actorName: string;
+  actorRole: string;
+  comment?: string;
+  attachmentUrl?: string;
+  previousStatus?: string;
+  newStatus: string;
+  createdAt: string;
+}
+
+export interface DisputeItem {
+  id: number;
+  orderId: number;
+  orderNumber: string;
+  productTitle: string;
+  paymentId?: number;
+  buyerId: number;
+  buyerName: string;
+  buyerPhone: string;
+  sellerId: number;
+  sellerName: string;
+  sellerPhone: string;
+  disputedAmount: number;
+  reason: DisputeReason;
+  reasonLabel: string;
+  description: string;
+  proofUrls: string[];
+  status: string;
+  statusLabel: string;
+  requestedInfoMessage?: string;
+  buyerAdditionalInfo?: string;
+  buyerAdditionalProofUrls: string[];
+  adminDecision?: DisputeDecisionType;
+  decisionJustification?: string;
+  decidedById?: number;
+  decidedByName?: string;
+  decidedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  history: DisputeHistoryItem[];
+}
+
+export interface RefundItem {
+  id: number;
+  orderId: number;
+  orderNumber: string;
+  paymentId: number;
+  disputeId?: number;
+  buyerId: number;
+  buyerName: string;
+  buyerPhone: string;
+  amount: number;
+  status: string;
+  statusLabel: string;
+  reason: string;
+  authorizedById: number;
+  authorizedByName: string;
+  authorizedAt: string;
+  preparedById?: number;
+  preparedByName?: string;
+  preparedAt?: string;
+  waveRefundReference?: string;
+  refundDate?: string;
+  proofImageUrl?: string;
+  operatorUserId?: number;
+  operatorName?: string;
+  notes?: string;
+  completedAt?: string;
+  createdAt: string;
+}
+
+export interface FinancialOperationItem {
+  id: number;
+  operationReference: string;
+  operationType: string;
+  operationTypeLabel: string;
+  amount: number;
+  orderId?: number;
+  orderNumber?: string;
+  paymentId?: number;
+  buyerId?: number;
+  buyerName?: string;
+  sellerId?: number;
+  sellerName?: string;
+  actorUserId?: number;
+  actorName: string;
+  actorRole?: string;
+  status: string;
+  waveReference?: string;
+  correctsOperationId?: number;
+  justification?: string;
+  description?: string;
+  createdAt: string;
+}
+
+export interface ReconciliationAnomalyItem {
+  id: number;
+  batchId: number;
+  anomalyType: string;
+  anomalyTypeLabel: string;
+  status: 'OPEN' | 'RESOLVED' | 'IGNORED';
+  direction?: 'INBOUND_PAYMENT' | 'OUTBOUND_PAYOUT' | 'REFUND_OUTBOUND';
+  waveReference?: string;
+  waveAmount?: number;
+  waveCounterpartyPhone?: string;
+  waveTransactionDate?: string;
+  orderId?: number;
+  orderNumber?: string;
+  paymentId?: number;
+  sellerPayoutId?: number;
+  expectedAmount?: number;
+  amountGap?: number;
+  description: string;
+  resolutionNotes?: string;
+  resolvedByName?: string;
+  resolvedAt?: string;
+  createdAt: string;
+}
+
+export interface ReconciliationBatchItem {
+  id: number;
+  batchReference: string;
+  createdByName: string;
+  periodStart?: string;
+  periodEnd?: string;
+  waveReportedBalance?: number;
+  appConfirmedPaymentsTotal?: number;
+  totalWaveLines: number;
+  matchedCount: number;
+  anomalyCount: number;
+  notes?: string;
+  createdAt: string;
+  anomalies: ReconciliationAnomalyItem[];
 }
 
 export interface AdminActionLog {

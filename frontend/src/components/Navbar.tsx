@@ -21,12 +21,14 @@ import { createStompClient } from '../services/wsClient';
 import { Category, Notification } from '../types';
 import { Logo } from './Logo';
 import { formatImageUrl } from '../utils/imageUrl';
+import { lockAdminFinanceAccess } from '../utils/financeAccess';
 import {
   Search,
   PlusCircle,
   MessageSquare,
   Bell,
   User as UserIcon,
+  CreditCard,
   LogOut,
   ShoppingBag,
   Package,
@@ -42,7 +44,7 @@ import {
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
-  const { user, isAuthenticated, isStaff, logout } = useAuth();
+  const { user, isAuthenticated, isStaff, isFinancialManager, logout } = useAuth();
   const { totalCount, toggleCart } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
@@ -330,11 +332,31 @@ export const Navbar: React.FC = () => {
                         />
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-slate-900 truncate text-sm">{user?.fullName}</p>
-                          <p className="text-[11px] text-slate-500 truncate">{user?.city || 'Dakar'} • {user?.role === 'ROLE_ADMIN' ? 'Administrateur' : 'Membre'}</p>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {user?.city || 'Dakar'} •{' '}
+                            {user?.role === 'ROLE_ADMIN'
+                              ? 'Administrateur'
+                              : user?.role === 'ROLE_FINANCIAL_MANAGER'
+                              ? 'Gestionnaire financier'
+                              : user?.role === 'ROLE_COLLABORATOR'
+                              ? 'Collaborateur'
+                              : 'Membre'}
+                          </p>
                         </div>
                       </div>
 
                       <div className="py-1.5 px-2 space-y-0.5">
+                        {isFinancialManager && (
+                          <Link
+                            to="/finance"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-cyan-800 bg-cyan-50 hover:bg-cyan-100 font-bold"
+                          >
+                            <CreditCard className="w-4 h-4 text-cyan-700" />
+                            <span>Espace Gestionnaire Financier</span>
+                          </Link>
+                        )}
+
                         {isStaff && (
                           <Link
                             to="/admin"
@@ -344,6 +366,7 @@ export const Navbar: React.FC = () => {
                               } catch {
                                 // Ignore storage errors
                               }
+                              lockAdminFinanceAccess();
                               setIsUserMenuOpen(false);
                             }}
                             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 font-bold"

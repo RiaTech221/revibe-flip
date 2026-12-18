@@ -42,6 +42,7 @@ import { AdminModals } from '../components/admin/AdminModals';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { AdminEasyDashboard } from '../components/admin/easy/AdminEasyDashboard';
 import { MemberFormData } from '../components/admin/easy/EasyUserFormModal';
+import { lockAdminFinanceAccess } from '../utils/financeAccess';
 
 const ADMIN_DEV_UNLOCK_KEY = 'revibe_admin_dev_unlocked';
 
@@ -180,6 +181,9 @@ export const AdminPage: React.FC = () => {
   const [supportEmail, setSupportEmail] = useState('contact@revibeflip.com');
   const [supportPhone, setSupportPhone] = useState('+221 77 123 45 67');
   const [currency, setCurrency] = useState('FCFA');
+  const [waveMerchantName, setWaveMerchantName] = useState('ReVibe FliP Wave Business');
+  const [waveMerchantPhone, setWaveMerchantPhone] = useState('');
+  const [wavePaymentInstructions, setWavePaymentInstructions] = useState('');
   const [settingsSavedMessage, setSettingsSavedMessage] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AdminActionLog[]>([]);
   const [auditPage, setAuditPage] = useState(0);
@@ -379,6 +383,13 @@ export const AdminPage: React.FC = () => {
         setSupportEmail(s.supportEmail || 'contact@revibeflip.com');
         setSupportPhone(s.supportPhone || '+221 77 123 45 67');
         setCurrency(s.currency || 'FCFA');
+        setWaveMerchantName(s.waveMerchantName || 'ReVibe FliP Wave Business');
+        setWaveMerchantPhone(
+          s.waveMerchantPhone && s.waveMerchantPhone.trim() !== '+221 77 000 00 00'
+            ? s.waveMerchantPhone
+            : ''
+        );
+        setWavePaymentInstructions(s.wavePaymentInstructions || '');
       }
       if (auditRes.data?.data) {
         setAuditLogs(auditRes.data.data.content || []);
@@ -454,11 +465,19 @@ export const AdminPage: React.FC = () => {
     }
   };
 
-  const handleUpdateUserRole = (userId: number, currentRole: 'ROLE_USER' | 'ROLE_ADMIN') => {
-    const nextRole = currentRole === 'ROLE_ADMIN' ? 'ROLE_USER' : 'ROLE_ADMIN';
+  const handleUpdateUserRole = (
+    userId: number,
+    nextRole: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER'
+  ) => {
+    const label =
+      nextRole === 'ROLE_ADMIN'
+        ? 'Administrateur'
+        : nextRole === 'ROLE_FINANCIAL_MANAGER'
+        ? 'Gestionnaire Financier'
+        : 'Utilisateur';
     setConfirmDialog({
       title: 'Modifier le rôle utilisateur',
-      message: `Voulez-vous changer le rôle de cet utilisateur en ${nextRole === 'ROLE_ADMIN' ? 'Administrateur' : 'Utilisateur'} ?`,
+      message: `Voulez-vous attribuer le rôle ${label} à cet utilisateur ?`,
       confirmLabel: 'Confirmer le changement',
       variant: 'primary',
       onConfirm: async () => {
@@ -701,6 +720,9 @@ export const AdminPage: React.FC = () => {
         supportEmail,
         supportPhone,
         currency,
+        waveMerchantName,
+        waveMerchantPhone,
+        wavePaymentInstructions,
       });
       setSettingsSavedMessage(true);
       setTimeout(() => setSettingsSavedMessage(false), 4000);
@@ -794,6 +816,7 @@ export const AdminPage: React.FC = () => {
     } catch {
       // Ignore storage access errors
     }
+    lockAdminFinanceAccess();
     logout();
     navigate('/login', { replace: true });
   };
@@ -1038,6 +1061,12 @@ export const AdminPage: React.FC = () => {
                   setSupportEmail={setSupportEmail}
                   supportPhone={supportPhone}
                   setSupportPhone={setSupportPhone}
+                  waveMerchantName={waveMerchantName}
+                  setWaveMerchantName={setWaveMerchantName}
+                  waveMerchantPhone={waveMerchantPhone}
+                  setWaveMerchantPhone={setWaveMerchantPhone}
+                  wavePaymentInstructions={wavePaymentInstructions}
+                  setWavePaymentInstructions={setWavePaymentInstructions}
                   settingsSavedMessage={settingsSavedMessage}
                   actionLoading={actionLoading}
                   onSaveSettings={handleSaveSettings}

@@ -25,5 +25,6 @@ export * from './sellerService';
 export * from './adminService';
 export * from './cartService';
 export * from './contentService';
+export * from './financeService';
 
 export default api;

@@ -107,3 +107,14 @@ test('groupNotificationsByRecency : sépare aujourd’hui et plus anciennes', ()
     [3, 4, 5]
   );
 });
+
+test('classifyNotification et resolveNotificationLink : gèrent les notifications finance Wave', () => {
+  assert.equal(classifyNotification({ type: 'PAYMENT_PENDING_VERIFICATION', link: '/orders/42' }), 'orders');
+  assert.equal(classifyNotification({ type: 'PAYOUT_COMPLETED', link: '/finance?tab=payouts' }), 'orders');
+  assert.equal(classifyNotification({ type: 'DISPUTE_OPENED', link: '/finance?tab=disputes' }), 'orders');
+  assert.equal(classifyNotification({ type: 'REFUND_AUTHORIZED', link: '/finance?tab=refunds' }), 'orders');
+  assert.equal(
+    resolveNotificationLink({ type: 'PAYOUT_PENDING', link: '/finance?tab=payouts' }),
+    '/finance?tab=payouts'
+  );
+});

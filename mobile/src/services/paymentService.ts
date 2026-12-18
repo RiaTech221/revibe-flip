@@ -15,15 +15,48 @@ export interface PaymentInitiationResponse {
   orderId: number;
   orderNumber: string;
   reference: string;
-  token: string;
-  redirectUrl: string;
+  token?: string;
+  redirectUrl?: string | null;
   amount: number;
   currency: string;
+  providerMode?: string;
+  merchantName?: string;
+  merchantPhone?: string;
+  instructionsText?: string;
+  paymentLink?: string | null;
+  waveLinkAvailable?: boolean;
+}
+
+export interface WaveConfigResponse {
+  providerMode: string;
+  merchantName: string;
+  merchantPhone: string;
+  instructions: string;
+  currency: string;
+  paymentLink?: string | null;
+  waveLinkAvailable?: boolean;
+}
+
+export interface SubmitWaveProofPayload {
+  waveTransactionReference: string;
+  proofImageUrl?: string;
+  payerPhoneNumber?: string;
+  buyerNotes?: string;
 }
 
 export const paymentService = {
+  getWaveConfig: async (params?: { amount?: number; orderNumber?: string }): Promise<WaveConfigResponse> => {
+    const res = await api.get('/payments/wave-config', { params });
+    return res.data?.data;
+  },
+
   initializePayment: async (payload: PaymentInitializationPayload): Promise<PaymentInitiationResponse> => {
     const res = await api.post('/payments/initiate', payload);
+    return res.data?.data;
+  },
+
+  submitWaveProof: async (orderId: number, payload: SubmitWaveProofPayload) => {
+    const res = await api.post(`/payments/order/${orderId}/submit-wave-proof`, payload);
     return res.data?.data;
   },
 

@@ -66,8 +66,20 @@ public class DevDataSeeder implements CommandLineRunner {
             orderRepository.deleteByOrderNumberStartingWith("RF-DEV-");
         }
 
-        // 1. TOUJOURS assurer les utilisateurs de test (Admin, Collaborateurs, Vendeurs, Acheteurs)
+        // 1. TOUJOURS assurer les utilisateurs de test (Admin, Gestionnaire financier, Collaborateurs, Vendeurs, Acheteurs)
         User admin = ensureUser("+221770000000", "Super", "Admin", "Admin1234!", Role.ROLE_ADMIN, "Almadies, Dakar");
+        ensureUser(
+                "+221773335577",
+                "Khadija",
+                "Ndiaye",
+                "Finance123!",
+                Role.ROLE_FINANCIAL_MANAGER,
+                "finance@revibeflip.com",
+                "SN",
+                "Dakar",
+                "Plateau, Dakar",
+                Set.of()
+        );
         ensureUser(
                 "+221772223344",
                 "Ousmane",

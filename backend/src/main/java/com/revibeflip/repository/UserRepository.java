@@ -74,4 +74,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("isSuspended") Boolean isSuspended,
             org.springframework.data.domain.Pageable pageable
     );
+
+    java.util.List<User> findByRole(com.revibeflip.entity.enums.Role role);
+
+    java.util.List<User> findByRoleIn(java.util.Collection<com.revibeflip.entity.enums.Role> roles);
 }

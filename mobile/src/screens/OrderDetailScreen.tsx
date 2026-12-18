@@ -23,11 +23,11 @@ import {
   TextInput,
   Linking,
 } from 'react-native';
-import { Order, PaymentMethod } from '../types';
+import { DisputeReason, MobileDisputeItem, Order, PaymentMethod } from '../types';
 import { colors, formatPrice } from '../theme/colors';
 import { Header } from '../components/common/Header';
 import { DeliveryTimeline, OrderFinancialSummary } from '../components/order';
-import { PaymentMethodSelector } from '../components/checkout';
+import { PaymentMethodSelector, WaveManualPaymentCard } from '../components/checkout';
 import { orderService, paymentService } from '../services';
 import { useAuth } from '../context/AuthContext';
 import { formatImageUrl } from '../utils/imageUrl';
@@ -38,6 +38,7 @@ import {
   Truck,
   RefreshCw,
   XCircle,
+  AlertTriangle,
   User as UserIcon,
   MapPin,
   Package,
@@ -79,6 +80,11 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
   const [showRetryPayment, setShowRetryPayment] = useState(false);
   const [retryMethod, setRetryMethod] = useState<PaymentMethod>('WAVE');
   const [retryPhone, setRetryPhone] = useState(initialOrder?.deliveryPhone || user?.phone || '');
+  const [disputes, setDisputes] = useState<MobileDisputeItem[]>([]);
+  const [showDisputeForm, setShowDisputeForm] = useState(false);
+  const [disputeReason, setDisputeReason] = useState<DisputeReason>('NOT_RECEIVED');
+  const [disputeDesc, setDisputeDesc] = useState('');
+  const [disputeSubmitting, setDisputeSubmitting] = useState(false);
   const paymentLockRef = useRef(false);
 
   const loadOrder = useCallback(
@@ -93,6 +99,8 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
       try {
         const data = await orderService.getOrderById(orderId);
         if (data) setOrder(data);
+        const disp = await orderService.getDisputes(orderId).catch(() => []);
+        setDisputes(disp);
       } catch (err: any) {
         const msg =
           err?.response?.data?.message ||
@@ -175,12 +183,17 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
         paymentMethod: retryMethod,
         phoneNumber: phone,
       });
+      if (init?.providerMode === 'WAVE_MANUAL' || (init && !init.redirectUrl)) {
+        setShowRetryPayment(false);
+        await loadOrder(true);
+        return;
+      }
       if (!isAllowedPayTechUrl(init?.redirectUrl)) {
         const generic = describePaymentError({});
         Alert.alert(generic.title, generic.action);
         return;
       }
-      await Linking.openURL(init.redirectUrl);
+      await Linking.openURL(init.redirectUrl!);
       setShowRetryPayment(false);
     } catch (err: any) {
       const described = describePaymentError(extractPaymentErrorInput(err));
@@ -188,6 +201,28 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
     } finally {
       paymentLockRef.current = false;
       setActionLoading(false);
+    }
+  };
+
+  const handleOpenDispute = async () => {
+    if (!order || !disputeDesc.trim()) {
+      Alert.alert('Description requise', 'Veuillez décrire le problème rencontré.');
+      return;
+    }
+    setDisputeSubmitting(true);
+    try {
+      await orderService.openDispute(order.id, {
+        reason: disputeReason,
+        description: disputeDesc.trim(),
+      });
+      setShowDisputeForm(false);
+      setDisputeDesc('');
+      Alert.alert('Litige ouvert', 'Votre réclamation a bien été enregistrée. Le reversement vendeur est bloqué.');
+      await loadOrder(true);
+    } catch (err: any) {
+      Alert.alert('Erreur', err?.response?.data?.message || 'Impossible d’ouvrir un litige.');
+    } finally {
+      setDisputeSubmitting(false);
     }
   };
 
@@ -235,13 +270,19 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
     order.status === 'PENDING_PAYMENT' || order.status === 'AWAITING_PAYMENT';
   const isCancelled =
     order.status === 'CANCELLED' || order.status === 'EXPIRED';
+  const isDisputed =
+    order.status === 'DISPUTED' ||
+    disputes.some((d) => ['OPEN', 'UNDER_REVIEW', 'INFO_REQUESTED'].includes(d.status));
   const isCompleted = order.status === 'COMPLETED';
   const currentDeliveryStatus =
     order.delivery?.status || order.deliveryStatus || 'PENDING';
   const canConfirmReceipt =
     isBuyer &&
+    !isDisputed &&
     (order.status === 'DELIVERED' || currentDeliveryStatus === 'DELIVERED') &&
     !isCompleted;
+  const canOpenDispute =
+    isBuyer && !isDisputed && !isPendingPayment && !isCancelled && !isCompleted;
 
   const firstItem = order.items?.[0];
   const productTitle =
@@ -270,7 +311,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
       <Header
         showBack
         onBack={() => navigation.goBack()}
-        title={order.orderNumber || `Commande #${order.id}`}
+        title={order.orderNumber || `Commande ${order.id}`}
       />
 
       <ScrollView
@@ -343,7 +384,7 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
               {order.items.map((item, index) => (
                 <View key={`${item.id}-${index}`} style={styles.itemLine}>
                   <Text style={styles.itemLineTitle} numberOfLines={1}>
-                    • {item.title || item.productTitle || `Article #${item.productId}`}
+                    • {item.title || item.productTitle || `Article ${item.productId}`}
                   </Text>
                   <Text style={styles.itemLinePrice}>
                     {formatPrice(item.price)}
@@ -419,46 +460,14 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
           </View>
         ) : isPendingPayment && isBuyer ? (
           <View style={styles.pendingActionsBox}>
-            <TouchableOpacity
-              style={[
-                styles.confirmBtn,
-                { backgroundColor: colors.primary },
-                actionLoading && styles.btnDisabled,
-              ]}
-              onPress={() => setShowRetryPayment((prev) => !prev)}
-              disabled={actionLoading}
-            >
-              <Text style={styles.confirmBtnText}>
-                {showRetryPayment ? 'Fermer la reprise' : 'Reprendre le paiement'}
-              </Text>
-            </TouchableOpacity>
-
-            {showRetryPayment && (
-              <View style={styles.retryCard}>
-                <PaymentMethodSelector
-                  selectedMethod={retryMethod}
-                  onSelect={setRetryMethod}
-                />
-                <TextInput
-                  style={styles.retryPhoneInput}
-                  placeholder="Numéro Mobile Money (ex: 77 123 45 67)"
-                  placeholderTextColor={colors.textSecondary}
-                  keyboardType="phone-pad"
-                  value={retryPhone}
-                  onChangeText={setRetryPhone}
-                />
-                <TouchableOpacity
-                  style={[styles.confirmBtn, actionLoading && styles.btnDisabled]}
-                  onPress={handleRetryPayment}
-                  disabled={actionLoading}
-                >
-                  <Text style={styles.confirmBtnText}>
-                    {actionLoading ? 'Redirection...' : 'Lancer le paiement'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
+            <WaveManualPaymentCard
+              orderId={order.id}
+              orderNumber={order.orderNumber}
+              amount={order.totalAmount}
+              defaultPhone={order.deliveryPhone || user?.phone || ''}
+              existingPayment={order.payment || null}
+              onProofSubmitted={() => loadOrder(true)}
+            />
             <TouchableOpacity
               style={[styles.verifyBtn, actionLoading && styles.btnDisabled]}
               onPress={handleVerifyPayment}
@@ -466,31 +475,117 @@ export const OrderDetailScreen = ({ route, navigation }: any) => {
             >
               <RefreshCw size={16} color={colors.primary} />
               <Text style={styles.verifyBtnText}>
-                {actionLoading ? 'Vérification...' : 'Vérifier le statut du paiement'}
+                {actionLoading ? 'Actualisation...' : 'Actualiser le statut du paiement'}
               </Text>
             </TouchableOpacity>
           </View>
-        ) : canConfirmReceipt ? (
-          <TouchableOpacity
-            style={[styles.confirmBtn, confirming && styles.btnDisabled]}
-            onPress={handleConfirmReceipt}
-            disabled={confirming}
+        ) : isDisputed ? (
+          <View
+            style={[
+              styles.completedBanner,
+              { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
+            ]}
           >
-            <ShieldCheck size={20} color="#ffffff" />
-            <Text style={styles.confirmBtnText}>
-              {confirming
-                ? 'Validation...'
-                : 'Confirmer la réception & Libérer les fonds'}
-            </Text>
-          </TouchableOpacity>
-        ) : isCompleted ? (
-          <View style={styles.completedBanner}>
-            <ShieldCheck size={18} color={colors.success} />
-            <Text style={styles.completedText}>
-              Fonds transférés au vendeur avec succès. Merci d'avoir choisi ReVibe !
+            <AlertTriangle size={18} color={colors.danger} />
+            <Text style={[styles.completedText, { color: colors.danger }]}>
+              Litige en cours : le reversement au vendeur est suspendu jusqu&apos;à décision de l&apos;administrateur.
             </Text>
           </View>
-        ) : null}
+        ) : (
+          <>
+            {canConfirmReceipt && (
+              <TouchableOpacity
+                style={[styles.confirmBtn, confirming && styles.btnDisabled]}
+                onPress={handleConfirmReceipt}
+                disabled={confirming}
+              >
+                <ShieldCheck size={20} color="#ffffff" />
+                <Text style={styles.confirmBtnText}>
+                  {confirming
+                    ? 'Validation...'
+                    : 'Confirmer la réception & Préparer le reversement'}
+                </Text>
+              </TouchableOpacity>
+            )}
+            {canOpenDispute && (
+              <View style={styles.retryCard}>
+                <TouchableOpacity
+                  style={styles.verifyBtn}
+                  onPress={() => setShowDisputeForm((v) => !v)}
+                >
+                  <AlertTriangle size={16} color={colors.danger} />
+                  <Text style={[styles.verifyBtnText, { color: colors.danger }]}>
+                    {showDisputeForm ? 'Fermer le formulaire litige' : 'Ouvrir un litige'}
+                  </Text>
+                </TouchableOpacity>
+                {showDisputeForm && (
+                  <View style={{ marginTop: 10, gap: 8 }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {(
+                        [
+                          ['NOT_RECEIVED', 'Non reçu'],
+                          ['DAMAGED', 'Endommagé'],
+                          ['NOT_AS_DESCRIBED', 'Différent'],
+                          ['INCOMPLETE', 'Incomplet'],
+                          ['OTHER', 'Autre'],
+                        ] as [DisputeReason, string][]
+                      ).map(([code, lbl]) => (
+                        <TouchableOpacity
+                          key={code}
+                          onPress={() => setDisputeReason(code)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 8,
+                            borderWidth: 1,
+                            borderColor: disputeReason === code ? colors.primary : colors.border,
+                            backgroundColor: disputeReason === code ? colors.primaryLight : colors.background,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>{lbl}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                    <TextInput
+                      style={styles.retryPhoneInput}
+                      placeholder="Décrivez précisément le problème..."
+                      placeholderTextColor={colors.textSecondary}
+                      multiline
+                      value={disputeDesc}
+                      onChangeText={setDisputeDesc}
+                    />
+                    <TouchableOpacity
+                      style={[styles.confirmBtn, { backgroundColor: colors.danger }, disputeSubmitting && styles.btnDisabled]}
+                      onPress={handleOpenDispute}
+                      disabled={disputeSubmitting}
+                    >
+                      <Text style={styles.confirmBtnText}>
+                        {disputeSubmitting ? 'Envoi...' : 'Déclarer le litige'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            )}
+            {isCompleted && (
+              <View style={styles.completedBanner}>
+                <ShieldCheck size={18} color={colors.success} />
+                <Text style={styles.completedText}>
+                  Réception confirmée ! Le dossier de reversement vendeur Wave Business est actif.
+                </Text>
+              </View>
+            )}
+          </>
+        )}
+
+        {disputes.map((d) => (
+          <View key={d.id} style={styles.retryCard}>
+            <Text style={{ fontWeight: '800', color: colors.textPrimary }}>
+              Litige {d.id} — {d.reasonLabel} ({d.statusLabel})
+            </Text>
+            <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 4 }}>{d.description}</Text>
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );

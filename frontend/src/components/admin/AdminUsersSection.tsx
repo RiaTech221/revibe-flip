@@ -18,7 +18,7 @@ interface AdminUsersSectionProps {
   userFilter: 'ALL' | 'ACTIVE' | 'SUSPENDED' | 'ADMIN' | 'SELLER';
   setUserFilter: (f: 'ALL' | 'ACTIVE' | 'SUSPENDED' | 'ADMIN' | 'SELLER') => void;
   onToggleSuspend: (userId: number, currentSuspended: boolean) => void;
-  onUpdateRole: (userId: number, currentRole: 'ROLE_USER' | 'ROLE_ADMIN') => void;
+  onUpdateRole: (userId: number, nextRole: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER') => void;
   onViewDetail: (userId: number) => void;
   initialSubTab?: 'marketplace' | 'collaborators';
 }
@@ -208,30 +208,31 @@ export const AdminUsersSection: React.FC<AdminUsersSectionProps> = ({
                         </td>
                         <td className="p-4 font-mono font-bold text-gray-700">{u.phone}</td>
                         <td className="p-4">
-                          {isAdmin ? (
-                            <button
-                              type="button"
-                              onClick={() => onUpdateRole(u.id, u.role as any)}
-                              className={`px-2.5 py-1 rounded-full text-[10px] font-black transition-all cursor-pointer ${
+                          {isAdmin && u.role !== 'ROLE_COLLABORATOR' ? (
+                            <select
+                              value={u.role}
+                              onChange={(e) =>
+                                onUpdateRole(u.id, e.target.value as 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_FINANCIAL_MANAGER')
+                              }
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-black transition-all cursor-pointer border-0 ${
                                 u.role === 'ROLE_ADMIN'
                                   ? 'bg-purple-700 text-white shadow-xs'
-                                  : u.role === 'ROLE_COLLABORATOR'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-gray-100 text-gray-700 hover:bg-purple-100'
+                                  : u.role === 'ROLE_FINANCIAL_MANAGER'
+                                  ? 'bg-cyan-100 text-cyan-900'
+                                  : 'bg-gray-100 text-gray-700'
                               }`}
-                              title="Cliquer pour changer le rôle"
                             >
-                              {u.role === 'ROLE_ADMIN'
-                                ? 'ADMINISTRATEUR'
-                                : u.role === 'ROLE_COLLABORATOR'
-                                ? 'COLLABORATEUR'
-                                : 'UTILISATEUR'}
-                            </button>
+                              <option value="ROLE_USER">UTILISATEUR</option>
+                              <option value="ROLE_FINANCIAL_MANAGER">GESTIONNAIRE FINANCIER</option>
+                              <option value="ROLE_ADMIN">ADMINISTRATEUR</option>
+                            </select>
                           ) : (
                             <span
                               className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black ${
                                 u.role === 'ROLE_ADMIN'
                                   ? 'bg-purple-700 text-white shadow-xs'
+                                  : u.role === 'ROLE_FINANCIAL_MANAGER'
+                                  ? 'bg-cyan-100 text-cyan-900'
                                   : u.role === 'ROLE_COLLABORATOR'
                                   ? 'bg-amber-100 text-amber-800'
                                   : 'bg-gray-100 text-gray-700'
@@ -239,6 +240,8 @@ export const AdminUsersSection: React.FC<AdminUsersSectionProps> = ({
                             >
                               {u.role === 'ROLE_ADMIN'
                                 ? 'ADMINISTRATEUR'
+                                : u.role === 'ROLE_FINANCIAL_MANAGER'
+                                ? 'GESTIONNAIRE FINANCIER'
                                 : u.role === 'ROLE_COLLABORATOR'
                                 ? 'COLLABORATEUR'
                                 : 'UTILISATEUR'}

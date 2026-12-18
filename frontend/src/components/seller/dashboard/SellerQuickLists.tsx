@@ -57,10 +57,10 @@ export const SellerQuickLists: React.FC<SellerQuickListsProps> = ({
                 <div key={o.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 truncate">
-                      {o.productTitle || (o as any).product?.title || `Commande #${o.orderNumber}`}
+                      {o.productTitle || (o as any).product?.title || `Commande ${o.orderNumber}`}
                     </p>
                     <p className="text-[11px] text-slate-400 truncate">
-                      #{o.orderNumber} • {formatPrice(o.itemPrice || o.totalAmount)}
+                      {o.orderNumber} • {formatPrice(o.itemPrice || o.totalAmount)}
                     </p>
                   </div>
                   {onQuickShip && (

@@ -10,7 +10,7 @@
  */
 
 import api from '../api';
-import { Order } from '../types';
+import { DisputeReason, MobileDisputeItem, Order } from '../types';
 
 export interface CreateOrderPayload {
   productId: number;
@@ -58,6 +58,27 @@ export const orderService = {
 
   cancelOrder: async (orderId: number): Promise<Order> => {
     const res = await api.post(`/orders/${orderId}/cancel`);
+    return res.data?.data;
+  },
+
+  openDispute: async (
+    orderId: number,
+    payload: { reason: DisputeReason; description: string; proofUrls?: string[] }
+  ): Promise<MobileDisputeItem> => {
+    const res = await api.post(`/orders/${orderId}/disputes`, payload);
+    return res.data?.data;
+  },
+
+  getDisputes: async (orderId: number): Promise<MobileDisputeItem[]> => {
+    const res = await api.get(`/orders/${orderId}/disputes`);
+    return res.data?.data || [];
+  },
+
+  submitDisputeInfo: async (
+    disputeId: number,
+    payload: { additionalInfo: string; proofUrls?: string[] }
+  ): Promise<MobileDisputeItem> => {
+    const res = await api.post(`/orders/disputes/${disputeId}/submit-info`, payload);
     return res.data?.data;
   },
 };

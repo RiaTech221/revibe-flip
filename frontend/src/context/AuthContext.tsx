@@ -12,6 +12,7 @@ import { User, AdminPermission } from '../types';
 import { authApi } from '../services/api';
 import { setAccessToken } from '../services/httpClient';
 import { clearPurchaseStorage } from '../utils/purchaseStorage';
+import { lockAdminFinanceAccess } from '../utils/financeAccess';
 
 interface AuthContextType {
   user: User | null;
@@ -19,6 +20,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isStaff: boolean;
+  isFinancialManager: boolean;
+  canAccessFinance: boolean;
   hasPermission: (permission: AdminPermission) => boolean;
   loading: boolean;
   login: (token: string, user: User) => void;
@@ -104,6 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     sessionStorage.setItem('revibe_logged_out', '1');
     sessionStorage.removeItem('revibe_admin_dev_unlocked');
+    lockAdminFinanceAccess();
     clearPurchaseStorage();
     window.dispatchEvent(new CustomEvent('revibe:explicit-logout'));
     setAccessToken(null);
@@ -130,7 +134,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAuthenticated = !!token && !!user;
   const isAdmin = user?.role === 'ROLE_ADMIN';
   const isCollaborator = user?.role === 'ROLE_COLLABORATOR';
+  const isFinancialManager = user?.role === 'ROLE_FINANCIAL_MANAGER';
   const isStaff = isAdmin || isCollaborator;
+  const canAccessFinance = isAdmin || isFinancialManager;
 
   const hasPermission = (permission: AdminPermission): boolean => {
     if (isAdmin) return true;
@@ -146,6 +152,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated,
         isAdmin,
         isStaff,
+        isFinancialManager,
+        canAccessFinance,
         hasPermission,
         loading,
         login,

@@ -44,4 +44,10 @@ public class UpdatePlatformSettingsRequest {
     private Integer offerValidityHours;
 
     private Integer reservationDurationHours;
+
+    private String waveMerchantName;
+
+    private String waveMerchantPhone;
+
+    private String wavePaymentInstructions;
 }

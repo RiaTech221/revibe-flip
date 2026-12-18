@@ -9,7 +9,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { chatApi, chatOfferApi, paymentApi, uploadApi } from '../services/api';
+import { chatApi, chatOfferApi, paymentApi, uploadApi, PaymentInitiationResponse } from '../services/api';
 import { createStompClient } from '../services/wsClient';
 import { Conversation, Message, ChatOffer, DeliveryMode, PaymentMethod } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -73,6 +73,7 @@ export const MessagesPage: React.FC = () => {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [waveManualSession, setWaveManualSession] = useState<PaymentInitiationResponse | null>(null);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const sendingRef = useRef(false);
@@ -348,10 +349,15 @@ export const MessagesPage: React.FC = () => {
         paymentMethod,
         phoneNumber: paymentPhone || user?.phone || '',
       });
-      const redirectUrl = payRes.data?.data?.redirectUrl;
+      const initData = payRes.data?.data;
+      if (initData?.providerMode === 'WAVE_MANUAL' || (initData && !initData.redirectUrl)) {
+        setWaveManualSession(initData);
+        return;
+      }
+      const redirectUrl = initData?.redirectUrl;
       if (isAllowedPayTechUrl(redirectUrl)) {
         sessionStorage.setItem('revibe_pending_payment_order_id', String(acceptedOfferToPay.orderId));
-        window.location.href = redirectUrl;
+        window.location.href = redirectUrl!;
         return;
       }
       setPaymentError(describePaymentError({}).action);
@@ -541,6 +547,7 @@ export const MessagesPage: React.FC = () => {
           setIsPaymentModalOpen(false);
           setPaymentSuccess(false);
           setAcceptedOfferToPay(null);
+          setWaveManualSession(null);
         }}
         offer={acceptedOfferToPay}
         paymentMethod={paymentMethod}
@@ -550,6 +557,7 @@ export const MessagesPage: React.FC = () => {
         paymentLoading={paymentLoading}
         paymentSuccess={paymentSuccess}
         paymentError={paymentError}
+        waveManualSession={waveManualSession}
         onSubmit={handleProcessPayment}
         formatPrice={formatPrice}
         paymentDisabled={paymentDisabled}

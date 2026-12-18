@@ -23,7 +23,6 @@ import { Header } from '../components/common/Header';
 import { ToastBanner } from '../components/common/ToastBanner';
 import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { featureBlocked } from '../utils/platformStatus';
-import paymentService from '../services/paymentService';
 import { isAllowedPayTechUrl } from '../utils/deepLink';
 import { estimateOrderAmounts } from '../utils/orderAmounts';
 import { describePaymentError, extractPaymentErrorInput } from '../utils/paymentErrorMessages';
@@ -39,7 +38,9 @@ import {
   PaymentMethodSelector,
   EscrowGuaranteeCard,
   OrderSummaryBox,
+  WaveManualPaymentCard,
 } from '../components/checkout';
+import paymentService, { PaymentInitiationResponse } from '../services/paymentService';
 import { orderService } from '../services';
 import { Lock, MapPin, Phone, Truck, Handshake } from 'lucide-react-native';
 
@@ -54,6 +55,7 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [pendingOrder, setPendingOrder] = useState<any>(null);
+  const [waveManualSession, setWaveManualSession] = useState<PaymentInitiationResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const submitLockRef = useRef(false);
 
@@ -135,13 +137,18 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
         phoneNumber: phoneNumber.trim(),
       });
 
+      if (init?.providerMode === 'WAVE_MANUAL' || (init && !init.redirectUrl)) {
+        setWaveManualSession(init);
+        return;
+      }
+
       if (!isAllowedPayTechUrl(init?.redirectUrl)) {
         const generic = describePaymentError({});
         Alert.alert(generic.title, generic.action);
         return;
       }
 
-      await Linking.openURL(init.redirectUrl);
+      await Linking.openURL(init.redirectUrl!);
       navigation.replace('OrderDetail', { orderId: orderIdToPay });
     } catch (e: any) {
       const described = describePaymentError(extractPaymentErrorInput(e));
@@ -177,7 +184,32 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
         autoDismissMs={0}
       />
 
-      {offerOrderId ? (
+      {waveManualSession ? (
+        <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+          <WaveManualPaymentCard
+            orderId={waveManualSession.orderId}
+            orderNumber={waveManualSession.orderNumber}
+            amount={waveManualSession.amount}
+            defaultPhone={phoneNumber.trim()}
+            merchantName={waveManualSession.merchantName}
+            merchantPhone={waveManualSession.merchantPhone}
+            instructionsText={waveManualSession.instructionsText}
+            paymentLink={waveManualSession.paymentLink}
+            waveLinkAvailable={waveManualSession.waveLinkAvailable}
+            onProofSubmitted={() =>
+              navigation.replace('OrderDetail', { orderId: waveManualSession.orderId })
+            }
+          />
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() =>
+              navigation.replace('OrderDetail', { orderId: waveManualSession.orderId })
+            }
+          >
+            <Text style={styles.backBtnText}>Voir ma commande</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      ) : offerOrderId ? (
         <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
           <View style={styles.formCard}>
             <Text style={styles.sectionTitle}>Récapitulatif de l'offre</Text>

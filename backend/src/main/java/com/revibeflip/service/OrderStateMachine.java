@@ -44,7 +44,10 @@ public final class OrderStateMachine {
         ));
         ALLOWED_TRANSITIONS.put(OrderStatus.DISPUTED, EnumSet.of(
                 OrderStatus.COMPLETED,
-                OrderStatus.CANCELLED
+                OrderStatus.CANCELLED,
+                OrderStatus.PAID_ESCROW_LOCKED,
+                OrderStatus.SHIPPED,
+                OrderStatus.DELIVERED
         ));
         ALLOWED_TRANSITIONS.put(OrderStatus.COMPLETED, EnumSet.noneOf(OrderStatus.class));
         ALLOWED_TRANSITIONS.put(OrderStatus.CANCELLED, EnumSet.noneOf(OrderStatus.class));

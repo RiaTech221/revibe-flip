@@ -35,6 +35,8 @@ public class OrderDto {
     private BigDecimal deliveryFee;
     private BigDecimal totalAmount;
     private BigDecimal platformCommission; // 20%
+    private BigDecimal commissionRateApplied;
+    private BigDecimal validationFeeRateApplied;
     private BigDecimal sellerPayout;
     private String deliveryMode;
     private String deliveryModeLabel;
@@ -86,6 +88,8 @@ public class OrderDto {
                 .deliveryFee(order.getDeliveryFee())
                 .totalAmount(order.getTotalAmount())
                 .platformCommission(order.getPlatformCommission())
+                .commissionRateApplied(order.getCommissionRateApplied())
+                .validationFeeRateApplied(order.getValidationFeeRateApplied())
                 .sellerPayout(order.getSellerPayout())
                 .deliveryMode(order.getDeliveryMode() != null ? order.getDeliveryMode().name() : null)
                 .deliveryModeLabel(order.getDeliveryMode() != null ? order.getDeliveryMode().getLabel() : null)
