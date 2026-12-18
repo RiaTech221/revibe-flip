@@ -18,12 +18,15 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Implémentation Cloudinary de {@link ImageStorageService} activée lorsque
@@ -33,6 +36,9 @@ import java.util.UUID;
 @Service
 @ConditionalOnProperty(name = "revibeflip.storage.provider", havingValue = "cloudinary")
 public class CloudinaryImageStorageService implements ImageStorageService {
+
+    private static final Pattern VERSION_SEGMENT = Pattern.compile("^v\\d+$");
+    private static final Pattern TRANSFORM_SEGMENT = Pattern.compile("^[a-z]{1,3}_.+");
 
     private final String cloudName;
     private final String apiKey;
@@ -105,6 +111,115 @@ public class CloudinaryImageStorageService implements ImageStorageService {
             throw new IOException("URL Cloudinary retournée non conforme à la liste blanche.");
         }
         return secureUrl;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void deleteByUrl(String imageUrl) {
+        Optional<String> publicIdOpt = extractManagedPublicId(imageUrl);
+        if (publicIdOpt.isEmpty()) {
+            return;
+        }
+        String publicId = publicIdOpt.get();
+        String timestamp = String.valueOf(Instant.now().getEpochSecond());
+        String signature = signParams(
+                "invalidate=true&public_id=" + publicId + "&timestamp=" + timestamp + apiSecret
+        );
+
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("public_id", publicId);
+        body.add("timestamp", timestamp);
+        body.add("invalidate", "true");
+        body.add("api_key", apiKey);
+        body.add("signature", signature);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        String destroyUrl = "https://api.cloudinary.com/v1_1/" + cloudName + "/image/destroy";
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(destroyUrl, new HttpEntity<>(body, headers), Map.class);
+            Map<String, Object> payload = response.getBody();
+            Object result = payload != null ? payload.get("result") : null;
+            if ("ok".equals(result) || "not found".equals(result)) {
+                log.info("Nettoyage Cloudinary effectué pour {} (résultat: {})", publicId, result);
+            } else {
+                log.warn("Réponse inattendue lors de la suppression Cloudinary de {} : {}", publicId, result);
+            }
+        } catch (HttpStatusCodeException ex) {
+            log.warn("Erreur HTTP Cloudinary ({}) lors de la suppression de {}", ex.getStatusCode(), publicId);
+        } catch (RestClientException ex) {
+            log.warn("Erreur réseau lors de la suppression Cloudinary de {} : {}", publicId, ex.getMessage());
+        }
+    }
+
+    /**
+     * Extrait le {@code public_id} Cloudinary uniquement si l'URL appartient au compte configuré
+     * ({@code cloudName}) et se situe dans le dossier géré ({@code baseFolder}).
+     */
+    Optional<String> extractManagedPublicId(String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) {
+            return Optional.empty();
+        }
+        String trimmed = imageUrl.trim();
+        URI uri;
+        try {
+            uri = URI.create(trimmed);
+        } catch (IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+                || !"res.cloudinary.com".equalsIgnoreCase(uri.getHost())
+                || uri.getUserInfo() != null
+                || uri.getPath() == null) {
+            return Optional.empty();
+        }
+
+        String uploadPrefix = "/" + cloudName + "/image/upload/";
+        String path = uri.getPath();
+        if (!path.startsWith(uploadPrefix)) {
+            return Optional.empty();
+        }
+
+        String remainder = path.substring(uploadPrefix.length());
+        String[] segments = remainder.split("/");
+        int idx = 0;
+        while (idx < segments.length && (segments[idx].contains(",") || TRANSFORM_SEGMENT.matcher(segments[idx]).matches())) {
+            idx++;
+        }
+        if (idx < segments.length && VERSION_SEGMENT.matcher(segments[idx]).matches()) {
+            idx++;
+        }
+        if (idx >= segments.length) {
+            return Optional.empty();
+        }
+
+        StringBuilder assetPathBuilder = new StringBuilder();
+        for (int i = idx; i < segments.length; i++) {
+            String seg = segments[i];
+            if (seg.isEmpty() || "..".equals(seg) || ".".equals(seg)) {
+                return Optional.empty();
+            }
+            if (assetPathBuilder.length() > 0) {
+                assetPathBuilder.append('/');
+            }
+            assetPathBuilder.append(seg);
+        }
+        String assetPath = assetPathBuilder.toString();
+
+        String normalizedFolder = baseFolder.replaceAll("^/+|/+$", "");
+        String expectedPrefix = normalizedFolder + "/";
+        if (!assetPath.startsWith(expectedPrefix) || assetPath.length() <= expectedPrefix.length()) {
+            return Optional.empty();
+        }
+
+        int lastSlash = assetPath.lastIndexOf('/');
+        int lastDot = assetPath.lastIndexOf('.');
+        String publicId = (lastDot > lastSlash) ? assetPath.substring(0, lastDot) : assetPath;
+        if (publicId.length() <= expectedPrefix.length()) {
+            return Optional.empty();
+        }
+        return Optional.of(publicId);
     }
 
     static String resolveUploadTransformation(String safeContext) {

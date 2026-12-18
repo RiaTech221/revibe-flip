@@ -98,6 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = (newToken: string, newUser: User) => {
     sessionStorage.removeItem('revibe_logged_out');
+    sessionStorage.removeItem('revibe_admin_dev_unlocked');
     setAccessToken(newToken);
     setToken(newToken);
     setUser(newUser);

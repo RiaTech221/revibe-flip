@@ -120,6 +120,7 @@ public class BackupService {
         private Boolean maintenanceMode;
         private String maintenanceMessage;
         private Boolean registrationEnabled;
+        private Boolean registrationOtpEnabled;
         private Boolean paymentEnabled;
         private Boolean listingPublicationEnabled;
         private Boolean messagingEnabled;
@@ -524,6 +525,7 @@ public class BackupService {
                 .maintenanceMode(s.getMaintenanceMode())
                 .maintenanceMessage(s.getMaintenanceMessage())
                 .registrationEnabled(s.getRegistrationEnabled())
+                .registrationOtpEnabled(s.getRegistrationOtpEnabled())
                 .paymentEnabled(s.getPaymentEnabled())
                 .listingPublicationEnabled(s.getListingPublicationEnabled())
                 .messagingEnabled(s.getMessagingEnabled())
@@ -567,6 +569,7 @@ public class BackupService {
         if (snap.getMaintenanceMode() != null) s.setMaintenanceMode(snap.getMaintenanceMode());
         s.setMaintenanceMessage(snap.getMaintenanceMessage());
         if (snap.getRegistrationEnabled() != null) s.setRegistrationEnabled(snap.getRegistrationEnabled());
+        if (snap.getRegistrationOtpEnabled() != null) s.setRegistrationOtpEnabled(snap.getRegistrationOtpEnabled());
         if (snap.getPaymentEnabled() != null) s.setPaymentEnabled(snap.getPaymentEnabled());
         if (snap.getListingPublicationEnabled() != null) s.setListingPublicationEnabled(snap.getListingPublicationEnabled());
         if (snap.getMessagingEnabled() != null) s.setMessagingEnabled(snap.getMessagingEnabled());

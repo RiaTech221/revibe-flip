@@ -5,8 +5,9 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Phone, Loader2 } from 'lucide-react';
+import { Phone, Loader2, Lock, Eye, EyeOff } from 'lucide-react';
 import { TurnstileWidget, isTurnstileEnabled } from '../security/TurnstileWidget';
+import { usePlatformStatus } from '../../context/PlatformStatusContext';
 
 interface AuthRegisterFormProps {
   loading: boolean;
@@ -17,6 +18,7 @@ interface AuthRegisterFormProps {
     formData: {
       phone: string;
       countryCode: string;
+      password?: string;
     },
     turnstileToken?: string
   ) => void;
@@ -42,7 +44,13 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
   onSubmit,
   onSwitchToLogin,
 }) => {
+  const { status: platformStatus } = usePlatformStatus();
+  const otpRequired = platformStatus.registrationOtpEnabled !== false;
+
   const [phoneDisplay, setPhoneDisplay] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
@@ -69,10 +77,28 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
       return;
     }
 
+    if (!otpRequired) {
+      if (!password || password.length < 8) {
+        setLocalError('Le mot de passe doit contenir au moins 8 caractères.');
+        return;
+      }
+      if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
+        setLocalError(
+          'Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.'
+        );
+        return;
+      }
+      if (password !== confirmPassword) {
+        setLocalError('Les deux mots de passe ne correspondent pas.');
+        return;
+      }
+    }
+
     onSubmit(
       {
         phone: `+221${digits}`,
         countryCode: 'SN',
+        ...(otpRequired ? {} : { password }),
       },
       turnstileToken || undefined
     );
@@ -125,9 +151,67 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
           </div>
         </div>
         <p className="text-[11px] text-slate-400 mt-1.5">
-          Un code de confirmation OTP à 6 chiffres vous sera envoyé par SMS.
+          {otpRequired
+            ? 'Un code de confirmation OTP à 6 chiffres vous sera envoyé par SMS.'
+            : 'Vérification OTP désactivée : votre compte sera activé immédiatement.'}
         </p>
       </div>
+
+      {!otpRequired && (
+        <>
+          <div>
+            <label htmlFor="auth-register-password" className="block text-xs font-bold text-slate-700 mb-1.5">
+              Mot de passe
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="auth-register-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                disabled={disabled || loading}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (localError) setLocalError(null);
+                }}
+                placeholder="Min. 8 car. (majuscule, minuscule, chiffre)"
+                className="w-full h-12 pl-10 pr-10 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-600 disabled:opacity-60"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="auth-register-confirm-password" className="block text-xs font-bold text-slate-700 mb-1.5">
+              Confirmer le mot de passe
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="auth-register-confirm-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                disabled={disabled || loading}
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (localError) setLocalError(null);
+                }}
+                placeholder="Retapez votre mot de passe"
+                className="w-full h-12 pl-10 pr-4 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-600 disabled:opacity-60"
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
@@ -140,10 +224,14 @@ export const AuthRegisterForm: React.FC<AuthRegisterFormProps> = ({
         {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />}
         <span>
           {loading
-            ? 'Envoi du code OTP...'
+            ? otpRequired
+              ? 'Envoi du code OTP...'
+              : 'Création du compte...'
             : isTurnstileEnabled && !turnstileToken
             ? 'Vérification de sécurité...'
-            : 'Continuer'}
+            : otpRequired
+            ? 'Continuer'
+            : 'Créer mon compte'}
         </span>
       </button>
 

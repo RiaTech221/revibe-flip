@@ -32,6 +32,8 @@ public class PlatformSettingsDto {
     private BigDecimal waveBusinessReportedBalance;
     private LocalDateTime waveBalanceUpdatedAt;
     private String waveBalanceUpdatedBy;
+    private BigDecimal sellerPhoneUnlockFee;
+    private Boolean contactMaskingBotEnabled;
     private String updatedBy;
     private LocalDateTime updatedAt;
 
@@ -55,6 +57,8 @@ public class PlatformSettingsDto {
                 .waveBusinessReportedBalance(setting.getWaveBusinessReportedBalance())
                 .waveBalanceUpdatedAt(setting.getWaveBalanceUpdatedAt())
                 .waveBalanceUpdatedBy(setting.getWaveBalanceUpdatedBy())
+                .sellerPhoneUnlockFee(setting.getSellerPhoneUnlockFee() != null ? setting.getSellerPhoneUnlockFee() : BigDecimal.valueOf(500.00))
+                .contactMaskingBotEnabled(!Boolean.FALSE.equals(setting.getContactMaskingBotEnabled()))
                 .updatedBy(setting.getUpdatedBy() != null ? setting.getUpdatedBy().getFullName() : "Admin Système")
                 .updatedAt(setting.getUpdatedAt())
                 .build();

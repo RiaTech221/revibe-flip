@@ -206,6 +206,12 @@ export const AdminPage: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [adminFeedback, setAdminFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!adminFeedback) return;
+    const timer = setTimeout(() => setAdminFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [adminFeedback]);
   const [confirmDialog, setConfirmDialog] = useState<{
     title: string;
     message: string;
@@ -272,10 +278,20 @@ export const AdminPage: React.FC = () => {
   const fetchUsers = async () => {
     try {
       const isEasyMode = isAdmin && !isMaintainerMode;
+      let roleParam: string | undefined;
+      let isSuspendedParam: boolean | undefined;
+      if (userFilter === 'ACTIVE') {
+        isSuspendedParam = false;
+      } else if (userFilter === 'SUSPENDED') {
+        isSuspendedParam = true;
+      } else if (userFilter === 'ADMIN') {
+        roleParam = 'ROLE_ADMIN';
+      }
       const res = await adminApi.getUsers({
         page: isEasyMode ? 0 : userPage,
         size: isEasyMode ? 100 : 15,
-        role: userFilter === 'ALL' ? undefined : userFilter,
+        role: roleParam,
+        isSuspended: isSuspendedParam,
         query: userSearch || undefined,
       });
       if (res.data?.data) {
@@ -455,14 +471,47 @@ export const AdminPage: React.FC = () => {
   };
 
   // Action handlers
-  const handleToggleSuspendUser = async (userId: number, currentSuspended: boolean) => {
-    try {
-      await adminApi.toggleSuspend(userId, !currentSuspended);
-      fetchUsers();
-      fetchDashboard();
-    } catch (e) {
-      console.error('Error toggling suspend user', e);
-    }
+  const handleToggleSuspendUser = (userId: number, currentSuspended: boolean) => {
+    const target = users.find((u) => u.id === userId);
+    const targetLabel = target?.fullName || target?.phone || 'ce membre';
+    const nextSuspended = !currentSuspended;
+    setConfirmDialog({
+      title: nextSuspended ? 'Bloquer ce membre ?' : 'Débloquer ce membre ?',
+      message: nextSuspended
+        ? `Voulez-vous bloquer le compte de ${targetLabel} ? Ses sessions actives seront immédiatement révoquées.`
+        : `Voulez-vous réactiver le compte de ${targetLabel} ?`,
+      confirmLabel: nextSuspended ? 'Bloquer' : 'Débloquer',
+      variant: nextSuspended ? 'warning' : 'primary',
+      onConfirm: async () => {
+        try {
+          const res = await adminApi.toggleSuspend(userId, nextSuspended);
+          const updatedUser = res.data?.data;
+          setUsers((prev) =>
+            prev.map((u) =>
+              u.id === userId
+                ? { ...(updatedUser || u), isSuspended: nextSuspended }
+                : u
+            )
+          );
+          setAdminFeedback({
+            type: 'success',
+            message: nextSuspended
+              ? 'Membre bloqué avec succès.'
+              : 'Compte membre réactivé avec succès.',
+          });
+          await Promise.all([fetchUsers(), fetchDashboard()]);
+          if (isAdmin) fetchSettingsAndAudit();
+        } catch (e: any) {
+          console.error('Error toggling suspend user', e);
+          setAdminFeedback({
+            type: 'error',
+            message:
+              e?.response?.data?.message ||
+              'Impossible de modifier le statut de ce membre.',
+          });
+        }
+      },
+    });
   };
 
   const handleUpdateUserRole = (
@@ -499,9 +548,22 @@ export const AdminPage: React.FC = () => {
   const handleViewUserDetail = async (userId: number) => {
     try {
       const res = await adminApi.getUserDetails(userId);
-      if (res.data?.data) setSelectedUserDetail(res.data.data);
-    } catch (e) {
+      if (res.data?.data) {
+        setSelectedUserDetail(res.data.data);
+      } else {
+        setAdminFeedback({
+          type: 'error',
+          message: 'Impossible de charger les détails de ce membre.',
+        });
+      }
+    } catch (e: any) {
       console.error('Error fetching user detail', e);
+      setAdminFeedback({
+        type: 'error',
+        message:
+          e?.response?.data?.message ||
+          'Impossible de charger les détails de ce membre.',
+      });
     }
   };
 
@@ -546,6 +608,7 @@ export const AdminPage: React.FC = () => {
       onConfirm: async () => {
         try {
           await adminApi.deleteUser(targetUser.id);
+          setUsers((prev) => prev.filter((u) => u.id !== targetUser.id));
           setAdminFeedback({ type: 'success', message: 'Membre supprimé avec succès.' });
           await Promise.all([fetchUsers(), fetchDashboard()]);
           if (isAdmin) fetchSettingsAndAudit();
@@ -662,7 +725,7 @@ export const AdminPage: React.FC = () => {
     setNewDeliveryStatus(
       (order.delivery?.status || (order as any).deliveryStatus || 'PENDING') as DeliveryStatus
     );
-    setDeliveryNote(order.delivery?.trackingNumber || '');
+    setDeliveryNote(order.delivery?.notes || '');
   };
 
   const handleSaveDeliveryStatus = async (e: React.FormEvent) => {

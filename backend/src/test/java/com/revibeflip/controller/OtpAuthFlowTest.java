@@ -1,14 +1,19 @@
 package com.revibeflip.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.revibeflip.dto.UpdatePlatformStatusRequest;
 import com.revibeflip.entity.OtpChallenge;
 import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.AccountStatus;
+import com.revibeflip.entity.enums.Role;
 import com.revibeflip.payment.PaymentGateway;
 import com.revibeflip.repository.OtpChallengeRepository;
 import com.revibeflip.repository.RateLimitEntryRepository;
 import com.revibeflip.repository.UserRepository;
+import com.revibeflip.security.JwtUtil;
+import com.revibeflip.service.PlatformStatusService;
 import com.revibeflip.sms.SmsProvider;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,7 +33,9 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -36,7 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests d'intégration US-01 & US-02 (inscription différée par défi OTP) :
  * - Inscription par numéro seul : AUCUN compte créé, défi OTP persisté + SMS
  * - register sur un défi existant : nouveau code renvoyé (200, pas de 409)
- * - Validation OTP valide -> création du User ACTIVE + JWT, défi consommé
+ * - Validation OTP valide -> défi marqué vérifié + jeton de finalisation, PAS de User
+ * - complete-registration (jeton + mot de passe) -> création du User ACTIVE + JWT
  * - Refus code erroné / expiré (400) et blocage après 3 échecs (429)
  */
 @SpringBootTest
@@ -59,14 +67,26 @@ class OtpAuthFlowTest {
     @Autowired
     private RateLimitEntryRepository rateLimitEntryRepository;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Autowired
+    private PlatformStatusService platformStatusService;
+
     @MockitoBean
     private SmsProvider smsProvider;
 
     @MockitoBean
     private PaymentGateway paymentGateway;
 
+    @BeforeEach
+    void smsConfigured() {
+        // Le quota « envoi SMS » n'est actif que si un fournisseur est configuré.
+        when(smsProvider.isConfigured()).thenReturn(true);
+    }
+
     @Test
-    @DisplayName("US-01 & US-02 : Inscription par numéro seul -> défi OTP (pas de compte), OTP valide -> User ACTIVE")
+    @DisplayName("US-01 & US-02 : Inscription par numéro seul -> défi OTP, OTP valide -> jeton finalisation, mot de passe -> User ACTIVE")
     void registerPhoneOnly_createsChallengeAndValidOtpCreatesUser() throws Exception {
         String phone = "+221779990001";
 
@@ -86,22 +106,44 @@ class OtpAuthFlowTest {
         assertThat(matcher.find()).isTrue();
         String otpCode = matcher.group(1);
 
-        // Validation OTP valide -> 200 + ACTIVE + JWT
+        // Validation OTP valide -> 200 + jeton de finalisation, mais AUCUN User créé
         var verifyResult = mockMvc.perform(post("/api/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("phone", phone, "otpCode", otpCode))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.user").doesNotExist())
                 .andReturn();
 
-        String jwtToken = objectMapper.readTree(verifyResult.getResponse().getContentAsString())
+        String registrationToken = objectMapper.readTree(verifyResult.getResponse().getContentAsString())
                 .path("data").path("token").asText();
+
+        // Le compte n'existe toujours pas : il ne sera créé qu'à la finalisation
+        assertThat(userRepository.findByPhone(phone)).isEmpty();
+        assertThat(otpChallengeRepository.findByPhone(phone)).isPresent();
+        assertThat(otpChallengeRepository.findByPhone(phone).orElseThrow().getOtpVerifiedAt()).isNotNull();
+
+        // Finalisation : mot de passe + jeton -> création du User ACTIVE + session
+        var completeResult = mockMvc.perform(post("/api/auth/complete-registration")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "registrationToken", registrationToken,
+                                "password", "Pass1234!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.user.phone").value(phone))
+                .andReturn();
 
         User verified = userRepository.findByPhone(phone).orElseThrow();
         assertThat(verified.getStatus()).isEqualTo(AccountStatus.ACTIVE);
         assertThat(verified.getIsVerified()).isTrue();
+        assertThat(verified.getMustChangePassword()).isFalse();
         // Le défi est consommé : plus de challenge en base
         assertThat(otpChallengeRepository.findByPhone(phone)).isEmpty();
+
+        String jwtToken = objectMapper.readTree(completeResult.getResponse().getContentAsString())
+                .path("data").path("token").asText();
+        assertThat(jwtToken).isNotBlank();
 
         // register sur un compte existant -> 409 Conflict
         mockMvc.perform(post("/api/auth/register")
@@ -109,18 +151,53 @@ class OtpAuthFlowTest {
                         .content(objectMapper.writeValueAsString(Map.of("phone", phone))))
                 .andExpect(status().isConflict());
 
-        // Option B : Création du mot de passe après OTP -> puis connexion via /api/auth/login
-        mockMvc.perform(post("/api/auth/set-password")
-                        .header("Authorization", "Bearer " + jwtToken)
+        // Le jeton de finalisation est à usage unique : un second appel est refusé
+        mockMvc.perform(post("/api/auth/complete-registration")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("password", "Pass1234!"))))
-                .andExpect(status().isOk());
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "registrationToken", registrationToken,
+                                "password", "Pass1234!"))))
+                .andExpect(status().isBadRequest());
 
+        // Connexion classique avec le mot de passe défini
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("identifier", phone, "password", "Pass1234!"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Finalisation refusée sans OTP validé ou avec un jeton d'accès classique")
+    void completeRegistration_requiresVerifiedChallenge() throws Exception {
+        String phone = "+221779990005";
+
+        // Jeton d'accès classique (login) ne doit pas être accepté comme jeton de finalisation
+        mockMvc.perform(post("/api/auth/complete-registration")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "registrationToken", "token-invalide",
+                                "password", "Pass1234!"))))
+                .andExpect(status().isBadRequest());
+
+        // Défi OTP créé mais jamais vérifié -> finalisation refusée même
+        // avec un jeton portant le bon numéro (généré directement).
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("phone", phone))))
+                .andExpect(status().isOk());
+
+        String unverifiedToken = jwtUtil.generateRegistrationToken(phone);
+        mockMvc.perform(post("/api/auth/complete-registration")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "registrationToken", unverifiedToken,
+                                "password", "Pass1234!"))))
+                .andExpect(status().isBadRequest());
+
+        assertThat(userRepository.findByPhone(phone)).isEmpty();
+        // Le défi non vérifié est conservé : le flux OTP peut continuer
+        assertThat(otpChallengeRepository.findByPhone(phone)).isPresent();
     }
 
     @Test
@@ -208,5 +285,54 @@ class OtpAuthFlowTest {
 
         assertThat(userRepository.findByPhone(phone)).isEmpty();
         assertThat(otpChallengeRepository.findByPhone(phone)).isPresent();
+    }
+
+    @Test
+    @DisplayName("Interrupteur Maintenance : lorsque OTP inscription désactivé, aucun SMS OTP envoyé et accès direct avec JWT")
+    void register_whenRegistrationOtpDisabled_createsActiveUserAndLogsInDirectly() throws Exception {
+        String phone = "+221779990006";
+        User admin = userRepository.findFirstByRole(Role.ROLE_ADMIN).orElseThrow();
+        platformStatusService.updateStatus(
+                UpdatePlatformStatusRequest.builder().registrationOtpEnabled(false).build(),
+                admin
+        );
+        try {
+            mockMvc.perform(post("/api/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "phone", phone,
+                                    "password", "DirectPass123"
+                            ))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.data.token").isNotEmpty())
+                    .andExpect(jsonPath("$.data.otpRequired").value(false))
+                    .andExpect(jsonPath("$.data.user.phone").value(phone))
+                    .andExpect(jsonPath("$.data.user.isVerified").value(true));
+
+            // Aucun SMS ni défi OTP en base
+            verify(smsProvider, never()).sendSms(eq(phone), org.mockito.ArgumentMatchers.anyString());
+            assertThat(otpChallengeRepository.findByPhone(phone)).isEmpty();
+
+            User created = userRepository.findByPhone(phone).orElseThrow();
+            assertThat(created.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+            assertThat(created.getIsVerified()).isTrue();
+            assertThat(created.getMustChangePassword()).isFalse();
+
+            // Connexion immédiate possible avec le mot de passe défini à l'inscription
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "identifier", phone,
+                                    "password", "DirectPass123"
+                            ))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.token").isNotEmpty());
+        } finally {
+            platformStatusService.updateStatus(
+                    UpdatePlatformStatusRequest.builder().registrationOtpEnabled(true).build(),
+                    admin
+            );
+        }
     }
 }

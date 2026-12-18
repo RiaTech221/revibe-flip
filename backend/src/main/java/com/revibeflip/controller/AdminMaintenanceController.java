@@ -2,6 +2,7 @@ package com.revibeflip.controller;
 
 import com.revibeflip.dto.ApiResponse;
 import com.revibeflip.dto.BackupAndTaskDtos.*;
+import com.revibeflip.dto.ContactMaskingDtos.*;
 import com.revibeflip.dto.FaqItemDto;
 import com.revibeflip.dto.FaqItemRequest;
 import com.revibeflip.dto.MaintainerAlertDtos.*;
@@ -13,6 +14,7 @@ import com.revibeflip.entity.User;
 import com.revibeflip.entity.enums.TextTemplateCategory;
 import com.revibeflip.service.AppTextTemplateService;
 import com.revibeflip.service.BackupService;
+import com.revibeflip.service.ContactMaskingBotService;
 import com.revibeflip.service.FaqService;
 import com.revibeflip.service.MaintainerAlertService;
 import com.revibeflip.service.MaintenanceCleanupService;
@@ -56,6 +58,7 @@ public class AdminMaintenanceController {
     private final ScheduledTaskTrackerService scheduledTaskTrackerService;
     private final MaintenanceCleanupService maintenanceCleanupService;
     private final PlatformHealthService platformHealthService;
+    private final ContactMaskingBotService contactMaskingBotService;
 
     @GetMapping("/health")
     @Operation(summary = "Tableau de bord de santé de la plateforme (API, BDD, SMS, PayTech, Cloudinary, WebSocket) et version déployée")
@@ -389,6 +392,32 @@ public class AdminMaintenanceController {
         return ResponseEntity.ok(ApiResponse.ok(
                 result,
                 "Tâche « " + result.getLabel() + " » exécutée (" + result.getLastStatus() + ")."
+        ));
+    }
+
+    // --- BOT DE DÉTECTION ET MASQUAGE DES COORDONNÉES EN MESSAGERIE ---
+
+    @GetMapping("/contact-bot")
+    @Operation(summary = "État et journal des détections du bot de masquage des coordonnées en messagerie")
+    public ResponseEntity<ApiResponse<ContactBotOverviewDto>> getContactBotOverview(
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String query
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(contactMaskingBotService.getMaintainerOverview(type, query)));
+    }
+
+    @PutMapping("/contact-bot/toggle")
+    @Operation(summary = "Activer ou désactiver le bot de masquage des coordonnées dans la messagerie")
+    public ResponseEntity<ApiResponse<ContactBotOverviewDto>> toggleContactBot(
+            @RequestBody ToggleContactBotRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        ContactBotOverviewDto updated = contactMaskingBotService.setBotEnabled(request.isEnabled(), admin);
+        return ResponseEntity.ok(ApiResponse.ok(
+                updated,
+                updated.isEnabled()
+                        ? "Bot de masquage des coordonnées activé."
+                        : "Bot de masquage des coordonnées désactivé."
         ));
     }
 }

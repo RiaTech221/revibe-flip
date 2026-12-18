@@ -12,22 +12,28 @@ export interface PlatformStatus {
   maintenanceMode: boolean;
   maintenanceMessage: string | null;
   registrationEnabled: boolean;
+  registrationOtpEnabled: boolean;
   paymentEnabled: boolean;
   listingPublicationEnabled: boolean;
   messagingEnabled: boolean;
   messageRetentionEnabled: boolean;
   messageRetentionDays: number;
+  contactMaskingBotEnabled: boolean;
+  sellerPhoneUnlockFee: number;
 }
 
 export const DEFAULT_PLATFORM_STATUS: PlatformStatus = {
   maintenanceMode: false,
   maintenanceMessage: null,
   registrationEnabled: true,
+  registrationOtpEnabled: true,
   paymentEnabled: true,
   listingPublicationEnabled: true,
   messagingEnabled: true,
   messageRetentionEnabled: false,
   messageRetentionDays: 90,
+  contactMaskingBotEnabled: true,
+  sellerPhoneUnlockFee: 500,
 };
 
 export const DEFAULT_MAINTENANCE_MESSAGE =
@@ -45,6 +51,7 @@ export function parsePlatformStatus(raw: unknown): PlatformStatus {
         ? obj.maintenanceMessage.trim()
         : null,
     registrationEnabled: obj.registrationEnabled !== false,
+    registrationOtpEnabled: obj.registrationOtpEnabled !== false,
     paymentEnabled: obj.paymentEnabled !== false,
     listingPublicationEnabled: obj.listingPublicationEnabled !== false,
     messagingEnabled: obj.messagingEnabled !== false,
@@ -55,6 +62,13 @@ export function parsePlatformStatus(raw: unknown): PlatformStatus {
       obj.messageRetentionDays >= 7
         ? Math.floor(obj.messageRetentionDays)
         : 90,
+    contactMaskingBotEnabled: obj.contactMaskingBotEnabled !== false,
+    sellerPhoneUnlockFee:
+      typeof obj.sellerPhoneUnlockFee === 'number' &&
+      Number.isFinite(obj.sellerPhoneUnlockFee) &&
+      obj.sellerPhoneUnlockFee > 0
+        ? obj.sellerPhoneUnlockFee
+        : 500,
   };
 }
 

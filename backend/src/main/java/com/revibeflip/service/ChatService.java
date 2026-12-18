@@ -48,11 +48,27 @@ public class ChatService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureGuard featureGuard;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactUnlockService contactUnlockService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ContactMaskingBotService contactMaskingBotService;
+
     public List<ConversationDto> getUserConversations(Long userId) {
+        java.util.Set<Long> unlockedSellers = contactUnlockService != null
+                ? contactUnlockService.getUnlockedSellerIdsForBuyer(userId)
+                : java.util.Collections.emptySet();
+        java.math.BigDecimal unlockFee = contactUnlockService != null
+                ? contactUnlockService.getFeeAmount()
+                : java.math.BigDecimal.valueOf(500);
+
         return conversationRepository.findByUser(userId).stream()
                 .map(c -> {
                     long unread = messageRepository.countByConversationIdAndSenderIdNotAndIsReadFalse(c.getId(), userId);
-                    ConversationDto dto = ConversationDto.fromEntity(c, userId, unread);
+                    boolean sellerUnlocked = c.getSeller() != null && (
+                            c.getSeller().getId().equals(userId) || unlockedSellers.contains(c.getSeller().getId())
+                    );
+                    ConversationDto dto = ConversationDto.fromEntity(c, userId, unread, sellerUnlocked, unlockFee);
                     chatOfferRepository.findFirstByConversationIdAndStatusOrderByCreatedAtDesc(c.getId(), OfferStatus.OFFER_SENT)
                             .or(() -> chatOfferRepository.findFirstByConversationIdAndStatusOrderByCreatedAtDesc(c.getId(), OfferStatus.OFFER_ACCEPTED))
                             .ifPresent(o -> dto.setActiveOffer(ChatOfferDto.fromEntity(o)));
@@ -177,6 +193,10 @@ public class ChatService {
         } else {
             messageContent = messageContent.trim();
         }
+        String rawInitialMessage = messageContent;
+        if (contactMaskingBotService != null) {
+            messageContent = contactMaskingBotService.sanitizeText(messageContent).sanitizedText();
+        }
 
         boolean shouldInsertProductMessage = isNew || messageRepository
                 .findTopByConversationIdOrderBySentAtDescIdDesc(conversation.getId())
@@ -203,7 +223,17 @@ public class ChatService {
                     .productImageUrl(productImage)
                     .isRead(false)
                     .build();
-            messageRepository.save(message);
+            Message savedMsg = messageRepository.save(message);
+            if (contactMaskingBotService != null && !rawInitialMessage.equals(messageContent)) {
+                contactMaskingBotService.sanitizeAndRecord(
+                        rawInitialMessage,
+                        savedConversation.getId(),
+                        savedMsg.getId(),
+                        buyer,
+                        product.getSeller(),
+                        "CHAT"
+                );
+            }
 
             // Notifier le vendeur
             notificationService.createTemplatedNotification(
@@ -221,7 +251,12 @@ public class ChatService {
             );
         }
 
-        ConversationDto dto = ConversationDto.fromEntity(savedConversation, buyer.getId(), 0L);
+        boolean sellerPhoneUnlocked = contactUnlockService != null
+                && contactUnlockService.isSellerPhoneUnlockedForBuyer(buyer.getId(), product.getSeller().getId());
+        java.math.BigDecimal unlockFee = contactUnlockService != null
+                ? contactUnlockService.getFeeAmount()
+                : java.math.BigDecimal.valueOf(500);
+        ConversationDto dto = ConversationDto.fromEntity(savedConversation, buyer.getId(), 0L, sellerPhoneUnlocked, unlockFee);
         chatOfferRepository.findFirstByConversationIdAndStatusOrderByCreatedAtDesc(savedConversation.getId(), OfferStatus.OFFER_SENT)
                 .ifPresent(o -> dto.setActiveOffer(ChatOfferDto.fromEntity(o)));
         return dto;
@@ -249,6 +284,9 @@ public class ChatService {
 
         MessageType type = MessageType.TEXT;
         if (imageUrl != null && !imageUrl.isBlank()) {
+            if (!com.revibeflip.security.SafeMediaService.isAllowedImageUrl(imageUrl)) {
+                throw new IllegalArgumentException("URL d'image non autorisée dans la messagerie.");
+            }
             type = MessageType.IMAGE;
             if (textContent.isBlank()) {
                 textContent = "[Photo de détail]";
@@ -257,6 +295,12 @@ public class ChatService {
 
         if (textContent.isBlank() && imageUrl == null) {
             throw new IllegalArgumentException("Le message ne peut pas être vide.");
+        }
+
+        User recipient = isBuyer ? conversation.getSeller() : conversation.getBuyer();
+        String rawTextContent = textContent;
+        if (contactMaskingBotService != null && !textContent.isBlank()) {
+            textContent = contactMaskingBotService.sanitizeText(textContent).sanitizedText();
         }
 
         Message message = Message.builder()
@@ -269,6 +313,17 @@ public class ChatService {
                 .build();
 
         Message saved = messageRepository.save(message);
+
+        if (contactMaskingBotService != null && !rawTextContent.equals(textContent)) {
+            contactMaskingBotService.sanitizeAndRecord(
+                    rawTextContent,
+                    conversation.getId(),
+                    saved.getId(),
+                    sender,
+                    recipient,
+                    "CHAT"
+            );
+        }
 
         // Mettre à jour l'aperçu de la conversation
         conversation.setLastMessagePreview(textContent);
@@ -285,7 +340,6 @@ public class ChatService {
         }
 
         // Notifier le destinataire
-        User recipient = isBuyer ? conversation.getSeller() : conversation.getBuyer();
         notificationService.createTemplatedNotification(
                 recipient,
                 "notif.chat.message",

@@ -17,7 +17,9 @@ public class UpdatePlatformStatusRequest {
     private Boolean maintenanceMode;
     private String maintenanceMessage;
     private Boolean registrationEnabled;
+    private Boolean registrationOtpEnabled;
     private Boolean paymentEnabled;
     private Boolean listingPublicationEnabled;
     private Boolean messagingEnabled;
+    private Boolean contactMaskingBotEnabled;
 }

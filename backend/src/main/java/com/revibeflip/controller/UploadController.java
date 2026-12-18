@@ -8,8 +8,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,9 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * Contrôleur REST d'upload sécurisé des photos d'annonces, avatars, litiges et CMS.
@@ -32,6 +37,8 @@ import java.nio.file.Paths;
 @Slf4j
 @Tag(name = "Uploads & Médias", description = "Téléversement et consultation des photos d'articles")
 public class UploadController {
+
+    private static final Pattern SAFE_STATIC_FILENAME = Pattern.compile("^[a-zA-Z0-9._-]+$");
 
     private final ImageStorageService imageStorageService;
     private final ImageUploadService imageUploadService;
@@ -61,10 +68,48 @@ public class UploadController {
     public ResponseEntity<Resource> getFileInContext(@PathVariable String context, @PathVariable String fileName) {
         try {
             String safeContext = imageStorageService.normalizeContext(context);
-            return serveLocalFile(Paths.get(uploadDir).toAbsolutePath().normalize().resolve(safeContext).resolve(fileName));
+            ResponseEntity<Resource> localResponse = serveLocalFile(
+                    Paths.get(uploadDir).toAbsolutePath().normalize().resolve(safeContext).resolve(fileName));
+            if (localResponse.getStatusCode().is2xxSuccessful() || !"categories".equals(safeContext)) {
+                return localResponse;
+            }
+            return serveBundledCategoryImage(fileName);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    private ResponseEntity<Resource> serveBundledCategoryImage(String fileName) {
+        if (fileName == null
+                || fileName.contains("..")
+                || !SAFE_STATIC_FILENAME.matcher(fileName).matches()) {
+            return ResponseEntity.badRequest().build();
+        }
+        ClassPathResource resource = new ClassPathResource("static/categories/" + fileName);
+        if (!resource.exists() || !resource.isReadable()) {
+            return ResponseEntity.notFound().build();
+        }
+        MediaType mediaType = resolveStaticMediaType(fileName);
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                .body(resource);
+    }
+
+    private MediaType resolveStaticMediaType(String fileName) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            return MediaType.IMAGE_JPEG;
+        }
+        if (lower.endsWith(".png")) {
+            return MediaType.IMAGE_PNG;
+        }
+        if (lower.endsWith(".webp")) {
+            return MediaType.parseMediaType("image/webp");
+        }
+        return MediaType.APPLICATION_OCTET_STREAM;
     }
 
     @GetMapping("/{fileName:.+}")

@@ -64,4 +64,35 @@ public class UserDto {
                 .createdAt(user.getCreatedAt())
                 .build();
     }
+
+    /**
+     * Projection sécurisée pour la messagerie et les vues d'achat :
+     * masque systématiquement email et adresse, et n'expose le téléphone que si autorisé.
+     */
+    public static UserDto sanitizedForParticipant(User user, boolean includePhone) {
+        if (user == null) return null;
+        return UserDto.builder()
+                .id(user.getId())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .fullName(user.getFullName())
+                .phone(includePhone ? user.getPhone() : null)
+                .email(null)
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .countryCode(user.getCountry() != null ? user.getCountry().getCode() : null)
+                .countryName(user.getCountry() != null ? user.getCountry().getName() : null)
+                .flagEmoji(user.getCountry() != null ? user.getCountry().getFlagEmoji() : null)
+                .isVerified(user.getIsVerified())
+                .profilePicture(user.getProfilePicture())
+                .address(null)
+                .city(user.getCity())
+                .trustScore(user.getTrustScore())
+                .rating(user.getRating())
+                .reviewCount(user.getReviewCount() != null ? user.getReviewCount() : 0)
+                .isSuspended(Boolean.TRUE.equals(user.getIsSuspended()))
+                .mustChangePassword(false)
+                .adminPermissions(java.util.Collections.emptySet())
+                .createdAt(user.getCreatedAt())
+                .build();
+    }
 }

@@ -151,6 +151,10 @@ public class PlatformSetting {
     @Builder.Default
     private Boolean registrationEnabled = true;
 
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    @Builder.Default
+    private Boolean registrationOtpEnabled = true;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean paymentEnabled = true;
@@ -175,6 +179,15 @@ public class PlatformSetting {
     private LocalDateTime lastMessagePurgeAt;
 
     private Long lastMessagePurgeCount;
+
+    // --- Déblocage payant du téléphone vendeur & bot de masquage en messagerie ---
+    @Column(nullable = false, precision = 12, scale = 2, columnDefinition = "decimal(12,2) default 500.00")
+    @Builder.Default
+    private BigDecimal sellerPhoneUnlockFee = BigDecimal.valueOf(500.00);
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    @Builder.Default
+    private Boolean contactMaskingBotEnabled = true;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "updated_by_id")

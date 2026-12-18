@@ -65,6 +65,7 @@ class RateLimitAndBotFilterTests {
         MockHttpServletRequest missingTokenReq = new MockHttpServletRequest("POST", "/api/auth/register");
         missingTokenReq.addHeader("Origin", "https://revibeflip.tech");
         missingTokenReq.addHeader("CF-Connecting-IP", "198.51.100.10");
+        missingTokenReq.addHeader("Origin", "https://revibeflip.tech");
         MockHttpServletResponse missingTokenRes = new MockHttpServletResponse();
         filter.doFilter(missingTokenReq, missingTokenRes, chain);
         assertEquals(403, missingTokenRes.getStatus());
@@ -73,6 +74,7 @@ class RateLimitAndBotFilterTests {
         MockHttpServletRequest validReq = new MockHttpServletRequest("POST", "/api/auth/register");
         validReq.addHeader("Origin", "https://revibeflip.tech");
         validReq.addHeader("CF-Connecting-IP", "198.51.100.10");
+        validReq.addHeader("Origin", "https://revibeflip.tech");
         validReq.addHeader("X-Turnstile-Token", "valid-token");
         MockHttpServletResponse validRes = new MockHttpServletResponse();
         filter.doFilter(validReq, validRes, chain);

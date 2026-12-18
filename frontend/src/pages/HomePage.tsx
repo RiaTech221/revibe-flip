@@ -8,24 +8,19 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Search, Sparkles } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { productApi, categoryApi } from '../services/api';
 import { Product, Category } from '../types';
 import { HomeHeroCarousel, HeroSlide } from '../components/home/HomeHeroCarousel';
 import { HomeCategoryScroll, VisualCategory } from '../components/home/HomeCategoryScroll';
 import { HomeShowcaseSection, ShowcaseTab } from '../components/home/HomeShowcaseSection';
-import { HomeLoginPrompt } from '../components/home/HomeLoginPrompt';
+import { MobileCategoryRow } from '../components/home/MobileCategoryRow';
+import { MobileRecentFeed } from '../components/home/MobileRecentFeed';
 import { formatImageUrl } from '../utils/imageUrl';
 import { buildCatalogSearchUrl } from '../utils/catalogSearchHelpers';
 
 export const HomePage: React.FC = () => {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const [showLoginPrompt, setShowLoginPrompt] = useState(true);
-  const [heroSearch, setHeroSearch] = useState('');
-
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,30 +30,30 @@ export const HomePage: React.FC = () => {
 
   const visualCategoriesRow1: VisualCategory[] = [
     { id: 'all', name: 'Tout voir', link: '/catalog', visual: '/placeholder-product.svg', isSpecial: true },
-    { id: '1', name: 'Femmes', link: '/catalog?categoryId=1', visual: '/placeholder-product.svg' },
-    { id: '2', name: 'Hommes', link: '/catalog?categoryId=2', visual: '/placeholder-product.svg' },
-    { id: '3', name: 'Wax & Bazin', link: '/catalog?categoryId=3', visual: '/placeholder-product.svg' },
-    { id: '4', name: 'Chaussures', link: '/catalog?categoryId=4', visual: '/placeholder-product.svg' },
-    { id: '5', name: 'Sacs & Cuir', link: '/catalog?categoryId=5', visual: '/placeholder-product.svg' },
-    { id: '6', name: 'Enfants', link: '/catalog?categoryId=6', visual: '/placeholder-product.svg' },
-    { id: '7', name: 'Bijoux', link: '/catalog?query=bijoux', visual: '/placeholder-product.svg' },
-    { id: '8', name: 'Robes Soirée', link: '/catalog?query=robe', visual: '/placeholder-product.svg' },
-    { id: '9', name: 'Tops & Blouses', link: '/catalog?query=top', visual: '/placeholder-product.svg' },
-    { id: '10', name: 'Lingerie', link: '/catalog?query=lingerie', visual: '/placeholder-product.svg' },
+    { id: '1', name: 'Femmes', link: '/catalog?categoryId=1', visual: '/api/uploads/categories/femmes.jpg' },
+    { id: '2', name: 'Hommes', link: '/catalog?categoryId=2', visual: '/api/uploads/categories/hommes.jpg' },
+    { id: '3', name: 'Wax & Bazin', link: '/catalog?categoryId=3', visual: '/api/uploads/categories/wax-bazin.jpg' },
+    { id: '4', name: 'Chaussures', link: '/catalog?categoryId=4', visual: '/api/uploads/categories/chaussures.jpg' },
+    { id: '5', name: 'Sacs & Cuir', link: '/catalog?categoryId=5', visual: '/api/uploads/categories/sacs-cuir.jpg' },
+    { id: '6', name: 'Enfants', link: '/catalog?categoryId=6', visual: '/api/uploads/categories/enfants.jpg' },
+    { id: '7', name: 'Bijoux', link: '/catalog?query=bijoux', visual: '/api/uploads/categories/bijoux.jpg' },
+    { id: '8', name: 'Robes Soirée', link: '/catalog?query=robe', visual: '/api/uploads/categories/robes-soiree.jpg' },
+    { id: '9', name: 'Tops & Blouses', link: '/catalog?query=top', visual: '/api/uploads/categories/tops-blouses.jpg' },
+    { id: '10', name: 'Lingerie', link: '/catalog?query=lingerie', visual: '/api/uploads/categories/lingerie.jpg' },
   ];
 
   const visualCategoriesRow2: VisualCategory[] = [
-    { id: '11', name: 'Jeans & Denim', link: '/catalog?query=jean', visual: '/placeholder-product.svg' },
-    { id: '12', name: 'Vestes', link: '/catalog?query=veste', visual: '/placeholder-product.svg' },
-    { id: '13', name: 'Mode Curvy', link: '/catalog?query=curvy', visual: '/placeholder-product.svg' },
-    { id: '14', name: 'Maison & Déco', link: '/catalog?categoryId=8', visual: '/placeholder-product.svg' },
-    { id: '15', name: 'Beauté & Soins', link: '/catalog?query=beaute', visual: '/placeholder-product.svg' },
-    { id: '16', name: 'Accs Téléphone', link: '/catalog?query=accessoires', visual: '/placeholder-product.svg' },
-    { id: '17', name: 'Sandales', link: '/catalog?query=sandale', visual: '/placeholder-product.svg' },
-    { id: '18', name: 'Bébés', link: '/catalog?query=bebe', visual: '/placeholder-product.svg' },
-    { id: '19', name: 'Sportswear', link: '/catalog?query=sport', visual: '/placeholder-product.svg' },
-    { id: '20', name: '< 10 000 FCFA', link: '/catalog?maxPrice=10000', visual: '/placeholder-product.svg' },
-    { id: '21', name: 'Créateurs Dakar', link: '/catalog?query=artisanat', visual: '/placeholder-product.svg' },
+    { id: '11', name: 'Jeans & Denim', link: '/catalog?query=jean', visual: '/api/uploads/categories/jeans-denim.jpg' },
+    { id: '12', name: 'Vestes', link: '/catalog?query=veste', visual: '/api/uploads/categories/vestes.jpg' },
+    { id: '13', name: 'Mode Curvy', link: '/catalog?query=curvy', visual: '/api/uploads/categories/mode-curvy.jpg' },
+    { id: '14', name: 'Maison & Déco', link: '/catalog?categoryId=8', visual: '/api/uploads/categories/maison-deco.jpg' },
+    { id: '15', name: 'Beauté & Soins', link: '/catalog?query=beaute', visual: '/api/uploads/categories/beaute-soins.jpg' },
+    { id: '16', name: 'Accs Téléphone', link: '/catalog?query=accessoires', visual: '/api/uploads/categories/accs-telephone.jpg' },
+    { id: '17', name: 'Sandales', link: '/catalog?query=sandale', visual: '/api/uploads/categories/sandales.jpg' },
+    { id: '18', name: 'Bébés', link: '/catalog?query=bebe', visual: '/api/uploads/categories/bebes.jpg' },
+    { id: '19', name: 'Sportswear', link: '/catalog?query=sport', visual: '/api/uploads/categories/sportswear.jpg' },
+    { id: '20', name: '< 10 000 FCFA', link: '/catalog?maxPrice=10000', visual: '/api/uploads/categories/petits-prix.jpg' },
+    { id: '21', name: 'Créateurs Dakar', link: '/catalog?query=artisanat', visual: '/api/uploads/categories/createurs-dakar.jpg' },
   ];
 
   const showcaseTabs: ShowcaseTab[] = [
@@ -195,19 +190,14 @@ export const HomePage: React.FC = () => {
   const currentTab = showcaseTabs.find((t) => t.id === activeShowcaseTab) || showcaseTabs[0];
   const displayedProducts = products.filter((prod) => {
     if (currentTab.id === 'all') return true;
+    if (currentTab.maxPrice !== undefined) return prod.price <= currentTab.maxPrice;
     if (currentTab.categoryId && (prod as any).categoryId === currentTab.categoryId) return true;
-    if (currentTab.maxPrice && prod.price <= currentTab.maxPrice) return true;
     if (currentTab.keywords && currentTab.keywords.length > 0) {
       const searchTarget = `${prod.title} ${prod.description || ''} ${prod.brand || ''}`.toLowerCase();
       return currentTab.keywords.some((kw) => searchTarget.includes(kw.toLowerCase()));
     }
-    return true;
+    return false;
   });
-
-  const handleHeroSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate(buildCatalogSearchUrl({ query: heroSearch }));
-  };
 
   const quickCategories =
     categories.length > 0
@@ -227,33 +217,10 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800">
-      {/* Bandeau immédiat au-dessus du pli : Recherche mobile (desktop déjà dans Navbar) + Catégories */}
-      <section className="bg-white border-b border-slate-200/80">
+      {/* Accès rapides catégories — desktop uniquement : sur mobile la recherche
+          et les filtres vivent dans l'onglet Catalogue (comme le natif) */}
+      <section className="hidden sm:block bg-white border-b border-slate-200/80">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
-          <form
-            onSubmit={handleHeroSearchSubmit}
-            className="flex sm:hidden items-center gap-2 mb-3"
-          >
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={heroSearch}
-                onChange={(e) => setHeroSearch(e.target.value)}
-                placeholder="Rechercher un article, une marque..."
-                aria-label="Rechercher un article"
-                className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-purple-700"
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-4 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-sm transition-colors cursor-pointer shrink-0"
-            >
-              Rechercher
-            </button>
-          </form>
-
-          {/* Catégories visibles immédiatement (jamais coupées à gauche) */}
           <div className="flex items-center justify-start gap-2 overflow-x-auto no-scrollbar py-0.5">
             <Link
               to="/catalog"
@@ -308,25 +275,29 @@ export const HomePage: React.FC = () => {
         />
       )}
 
-      <HomeCategoryScroll
-        row1={visualCategoriesRow1}
-        row2={visualCategoriesRow2}
-      />
+      <MobileCategoryRow categories={categories} />
 
-      <HomeShowcaseSection
-        tabs={showcaseTabs}
-        activeTab={activeShowcaseTab}
-        setActiveTab={setActiveShowcaseTab}
-        products={displayedProducts}
-        loading={loading}
-        error={loadError}
-        onRetry={fetchData}
-      />
+      <div className="hidden sm:block">
+        <HomeCategoryScroll
+          row1={visualCategoriesRow1}
+          row2={visualCategoriesRow2}
+        />
+      </div>
 
-      <HomeLoginPrompt
-        show={!isAuthenticated && showLoginPrompt}
-        onClose={() => setShowLoginPrompt(false)}
-      />
+      <MobileRecentFeed products={products} loading={loading} />
+
+      <div className="hidden sm:block">
+        <HomeShowcaseSection
+          tabs={showcaseTabs}
+          activeTab={activeShowcaseTab}
+          setActiveTab={setActiveShowcaseTab}
+          products={displayedProducts}
+          loading={loading}
+          error={loadError}
+          onRetry={fetchData}
+        />
+      </div>
+
     </div>
   );
 };

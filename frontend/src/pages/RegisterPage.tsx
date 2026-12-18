@@ -14,7 +14,15 @@ import { usePlatformStatus } from '../context/PlatformStatusContext';
 import { extractPlatformErrorMessage, featureBlocked } from '../utils/platformStatus';
 import { authApi } from '../services/authService';
 import { ArrowLeft } from 'lucide-react';
-import { AuthSplitHero, AuthRegisterForm, AuthOtpForm, AuthSetPasswordForm } from '../components/auth';
+import {
+  AuthSplitHero,
+  AuthRegisterForm,
+  AuthOtpForm,
+  AuthSetPasswordForm,
+  MobileRegisterPhoneStep,
+  MobileRegisterOtpStep,
+  MobileRegisterPasswordStep,
+} from '../components/auth';
 
 /**
  * Page d'inscription et de vérification OTP ReVibe FliP.
@@ -24,10 +32,12 @@ export const RegisterPage: React.FC = () => {
   const { login } = useAuth();
   const { status: platformStatus } = usePlatformStatus();
   const registrationDisabled = featureBlocked(platformStatus, 'REGISTRATION');
+  const otpRequired = platformStatus.registrationOtpEnabled !== false;
   const navigate = useNavigate();
 
   const [step, setStep] = useState<'REGISTER' | 'OTP' | 'PASSWORD'>('REGISTER');
   const [phoneForOtp, setPhoneForOtp] = useState('');
+  const [registrationToken, setRegistrationToken] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,16 +47,38 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
 
     try {
-      await authApi.register(formData, turnstileToken);
+      const res = await authApi.register(formData, turnstileToken);
+      const data = res.data?.data;
       setPhoneForOtp(formData.phone);
+      if (data?.user && data?.token) {
+        login(data.token, data.user);
+        navigate('/', { replace: true });
+        return;
+      }
       setStep('OTP');
     } catch (err: any) {
       setError(
         extractPlatformErrorMessage(err) ||
+          err.response?.data?.message ||
           "Erreur lors de l'inscription."
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Après OTP : soit un compte existant est connecté directement (chemin
+  // legacy), soit on reçoit un jeton de finalisation — le compte n'est créé
+  // qu'à l'envoi du mot de passe via /auth/complete-registration.
+  const handleVerifiedOtpResponse = (data: any) => {
+    if (data?.user) {
+      login(data.token, data.user);
+      navigate('/');
+      return;
+    }
+    if (data?.token) {
+      setRegistrationToken(data.token);
+      setStep('PASSWORD');
     }
   };
 
@@ -56,9 +88,7 @@ export const RegisterPage: React.FC = () => {
 
     try {
       const res = await authApi.verifyOtp({ phone: phoneForOtp, otpCode });
-      const data = res.data.data;
-      login(data.token, data.user);
-      setStep('PASSWORD');
+      handleVerifiedOtpResponse(res.data.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Code OTP invalide.');
     } finally {
@@ -71,9 +101,7 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await authApi.skipOtp(phoneForOtp);
-      const data = res.data.data;
-      login(data.token, data.user);
-      setStep('PASSWORD');
+      handleVerifiedOtpResponse(res.data.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Impossible de passer la vérification OTP.');
     } finally {
@@ -83,9 +111,15 @@ export const RegisterPage: React.FC = () => {
 
   const handleSetPasswordSubmit = async (password: string) => {
     setError(null);
+    if (!registrationToken) {
+      setError('Session d’inscription expirée. Veuillez recommencer.');
+      return;
+    }
     setLoading(true);
     try {
-      await authApi.setPassword({ password });
+      const res = await authApi.completeRegistration({ registrationToken, password });
+      const data = res.data.data;
+      login(data.token, data.user);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Erreur lors de l’enregistrement du mot de passe.');
@@ -94,8 +128,90 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
+  // Retour contextuel identique au natif : OTP -> téléphone, mot de passe -> OTP, sinon accueil
+  const handleMobileBack = () => {
+    if (step === 'OTP') setStep('REGISTER');
+    else if (step === 'PASSWORD') setStep('OTP');
+    else navigate('/');
+  };
+
+  const mobileStepIndex = step === 'REGISTER' ? 1 : step === 'OTP' ? 2 : 3;
+  const mobileHeaderTitle =
+    step === 'REGISTER'
+      ? 'Créer un compte'
+      : step === 'OTP'
+      ? 'Vérification OTP'
+      : 'Créer un mot de passe';
+
   return (
-    <div className="min-h-screen bg-white flex flex-col md:flex-row relative">
+    <>
+      {/* ============ MOBILE : réplique du RegisterScreen natif ============ */}
+      <div className="sm:hidden min-h-screen bg-slate-50 flex flex-col">
+        <div className="flex items-center gap-3 px-4 pt-4">
+          <button
+            type="button"
+            onClick={handleMobileBack}
+            className="inline-flex items-center justify-center w-8 h-8 text-slate-900"
+            aria-label="Retour"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <span className="text-lg font-extrabold text-slate-900">{mobileHeaderTitle}</span>
+        </div>
+
+        <div className="flex-1 px-6 pb-10 pt-2">
+          {/* Indicateur d'étapes (masqué si l'OTP d'inscription est désactivé) */}
+          {otpRequired && (
+            <div className="flex items-center gap-1.5 mb-4">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className={`h-1.5 rounded ${n === mobileStepIndex ? 'w-7 bg-purple-700' : 'w-[18px] bg-slate-200'}`}
+                />
+              ))}
+              <span className="text-xs font-bold text-slate-600 ml-1.5">
+                Étape {mobileStepIndex} / 3
+              </span>
+            </div>
+          )}
+
+          {step === 'REGISTER' && (
+            <MobileRegisterPhoneStep
+              loading={loading}
+              error={error}
+              disabled={registrationDisabled}
+              disabledMessage="Les inscriptions sont temporairement indisponibles. Veuillez réessayer plus tard."
+              onSubmit={handleRegisterSubmit}
+              onSwitchToLogin={() => navigate('/login')}
+            />
+          )}
+          {step === 'OTP' && (
+            <MobileRegisterOtpStep
+              phone={phoneForOtp}
+              loading={loading}
+              error={error}
+              onSubmit={handleVerifyOtpSubmit}
+              onBack={() => setStep('REGISTER')}
+              onSkip={handleSkipOtp}
+            />
+          )}
+          {step === 'PASSWORD' && (
+            <MobileRegisterPasswordStep
+              phone={phoneForOtp}
+              loading={loading}
+              error={error}
+              onSubmit={handleSetPasswordSubmit}
+            />
+          )}
+
+          <div className="text-center text-[11px] text-slate-400 mt-8">
+            En créant un compte, vous acceptez nos Conditions Générales et notre Politique de Confidentialité.
+          </div>
+        </div>
+      </div>
+
+      {/* ============ DESKTOP : layout split hero + formulaire ============ */}
+      <div className="hidden sm:flex min-h-screen bg-white flex-col md:flex-row relative">
       {/* 1. PANNEAU LATÉRAL GAUCHE */}
       <AuthSplitHero
         heading={
@@ -167,6 +283,7 @@ export const RegisterPage: React.FC = () => {
           En créant un compte, vous acceptez nos Conditions Générales et notre Politique de Confidentialité.
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };

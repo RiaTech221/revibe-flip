@@ -3,7 +3,7 @@
  */
 
 import api from './httpClient';
-import { Payment, WavePaymentConfig } from '../types';
+import { ContactUnlockInitiation, ContactUnlockStatus, Payment, WavePaymentConfig } from '../types';
 
 export interface PaymentInitiationResponse {
   orderId: number;
@@ -43,4 +43,24 @@ export const paymentApi = {
     api.post<{ success: boolean; data: Payment }>(`/payments/order/${orderId}/cancel`),
   getByOrder: (orderId: number) =>
     api.get<{ success: boolean; data: Payment }>(`/payments/order/${orderId}`),
+};
+
+export const contactUnlockApi = {
+  getSellerStatus: (sellerId: number) =>
+    api.get<{ success: boolean; data: ContactUnlockStatus }>(`/contact-unlock/seller/${sellerId}`),
+  initiate: (data: {
+    sellerId: number;
+    productId?: number;
+    conversationId?: number;
+    paymentMethod: string;
+    phoneNumber: string;
+  }) =>
+    api.post<{ success: boolean; data: ContactUnlockInitiation; message?: string }>(
+      '/contact-unlock/initiate',
+      data
+    ),
+  verify: (reference: string) =>
+    api.get<{ success: boolean; data: ContactUnlockStatus }>(
+      `/contact-unlock/verify/${encodeURIComponent(reference)}`
+    ),
 };

@@ -116,7 +116,6 @@ export const SellScreen = ({ navigation, route }: any) => {
   useFocusEffect(
     useCallback(() => {
       if (!isAuthenticated) {
-        navigation.navigate('Login');
         return undefined;
       }
 

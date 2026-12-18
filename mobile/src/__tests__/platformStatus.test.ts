@@ -70,3 +70,24 @@ test('US-57 parsePlatformStatus (mobile) : parse messageRetentionEnabled et mess
   assert.equal(fallback.messageRetentionEnabled, false);
   assert.equal(fallback.messageRetentionDays, 90);
 });
+
+test('parsePlatformStatus (mobile) : parse contactMaskingBotEnabled et sellerPhoneUnlockFee', () => {
+  const parsed = parsePlatformStatus({
+    contactMaskingBotEnabled: false,
+    sellerPhoneUnlockFee: 500,
+  });
+  assert.equal(parsed.contactMaskingBotEnabled, false);
+  assert.equal(parsed.sellerPhoneUnlockFee, 500);
+
+  const fallback = parsePlatformStatus({ sellerPhoneUnlockFee: 0 });
+  assert.equal(fallback.contactMaskingBotEnabled, true);
+  assert.equal(fallback.sellerPhoneUnlockFee, 500);
+});
+
+test('parsePlatformStatus (mobile) : parse registrationOtpEnabled avec fallback true', () => {
+  const disabled = parsePlatformStatus({ registrationOtpEnabled: false });
+  assert.equal(disabled.registrationOtpEnabled, false);
+
+  const fallback = parsePlatformStatus({});
+  assert.equal(fallback.registrationOtpEnabled, true);
+});

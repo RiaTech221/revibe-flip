@@ -50,4 +50,7 @@ public class UpdatePlatformSettingsRequest {
     private String waveMerchantPhone;
 
     private String wavePaymentInstructions;
+
+    @DecimalMin(value = "0.0", message = "Le tarif de déblocage ne peut être négatif.")
+    private BigDecimal sellerPhoneUnlockFee;
 }

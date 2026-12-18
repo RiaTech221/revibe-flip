@@ -3,12 +3,14 @@ package com.revibeflip.service;
 import com.revibeflip.dto.BackupAndTaskDtos.MaintenanceBackupDto;
 import com.revibeflip.dto.BackupAndTaskDtos.ScheduledTaskStatusDto;
 import com.revibeflip.entity.Product;
+import com.revibeflip.entity.ProductImage;
 import com.revibeflip.entity.User;
 import com.revibeflip.repository.OtpChallengeRepository;
 import com.revibeflip.repository.ProductRepository;
 import com.revibeflip.repository.RefreshTokenRepository;
 import com.revibeflip.repository.UserRepository;
 import com.revibeflip.security.PersistentRateLimitService;
+import com.revibeflip.service.storage.ImageCleanupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,9 @@ public class MaintenanceCleanupService {
     private final OrderAutoConfirmScheduler orderAutoConfirmScheduler;
     private final PersistentRateLimitService persistentRateLimitService;
     private final AdminService adminService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImageCleanupService imageCleanupService;
 
     @Transactional
     public ScheduledTaskStatusDto cleanupExpiredOtps() {
@@ -102,7 +107,15 @@ public class MaintenanceCleanupService {
             List<Product> oldDrafts = productRepository.findAbandonedDraftsOlderThan(cutoff);
             int deletedCount = oldDrafts.size();
             if (!oldDrafts.isEmpty()) {
+                List<String> draftImageUrls = oldDrafts.stream()
+                        .filter(p -> p.getImages() != null)
+                        .flatMap(p -> p.getImages().stream())
+                        .map(ProductImage::getImageUrl)
+                        .toList();
                 productRepository.deleteAll(oldDrafts);
+                if (imageCleanupService != null) {
+                    imageCleanupService.scheduleDeleteAll(draftImageUrls);
+                }
             }
 
             String summary = deletedCount == 0

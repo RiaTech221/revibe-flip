@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, Truck, MapPin, Phone, User as UserIcon, CreditCard, Package } from 'lucide-react';
 import { Order } from '../../../types';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
@@ -19,15 +20,15 @@ export const EasyOrderDetailModal: React.FC<EasyOrderDetailModalProps> = ({
   formatDate,
 }) => {
   useModalDismiss(Boolean(order), onClose);
-  if (!order) return null;
+  if (!order || typeof document === 'undefined') return null;
 
   const delivStatus = order.delivery?.status || order.deliveryStatus || 'PENDING';
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
       onClick={onClose}
     >
       <div
@@ -205,6 +206,7 @@ export const EasyOrderDetailModal: React.FC<EasyOrderDetailModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

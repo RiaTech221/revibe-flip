@@ -55,7 +55,7 @@ public class Product {
     private String measurements; // « Mesures » (ex: Tour de poitrine 95cm, Longueur 110cm)
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(name = "`condition`", nullable = false, length = 30)
     @Builder.Default
     private ProductCondition condition = ProductCondition.VERY_GOOD;
 

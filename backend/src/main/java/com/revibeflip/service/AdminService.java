@@ -4,6 +4,7 @@ import com.revibeflip.dto.*;
 import com.revibeflip.entity.*;
 import com.revibeflip.entity.enums.*;
 import com.revibeflip.repository.*;
+import com.revibeflip.service.storage.ImageCleanupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -48,6 +49,16 @@ public class AdminService {
     private final OrderItemRepository orderItemRepository;
     private final CartItemRepository cartItemRepository;
     private final ChatOfferRepository chatOfferRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImageCleanupService imageCleanupService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DeliveryRepository deliveryRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private NotificationService notificationService;
 
     // Cache en mémoire court (30 secondes)
     private static class DashboardCacheEntry {
@@ -220,15 +231,25 @@ public class AdminService {
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Fonds sous séquestre (LOCKED)
-        List<Payment> lockedPayments = paymentRepository.findByEscrowStatus(EscrowStatus.LOCKED);
+        // Fonds sous séquestre (LOCKED) — uniquement paiements réellement encaissés (SUCCESS)
+        List<Payment> lockedPayments = paymentRepository.findByEscrowStatus(EscrowStatus.LOCKED).stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
+                .toList();
         BigDecimal escrowLockedFunds = lockedPayments.stream()
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Commissions en attente (calculées sur les fonds LOCKED)
-        BigDecimal pendingCommissions = escrowLockedFunds.multiply(commissionRate)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        // Commissions en attente (calculées sur les commandes payées sous séquestre)
+        BigDecimal pendingCommissions = lockedPayments.stream()
+                .map(p -> {
+                    Order o = p.getOrder();
+                    if (o != null && o.getPlatformCommission() != null) {
+                        return o.getPlatformCommission();
+                    }
+                    BigDecimal base = (o != null && o.getItemPrice() != null) ? o.getItemPrice() : p.getAmount();
+                    return base.multiply(commissionRate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // Frais de validation perçus
         BigDecimal currentValidationFees = currentOrders.stream()
@@ -408,8 +429,12 @@ public class AdminService {
 
         for (Category cat : allCategories) {
             long pCount = productRepository.countByCategoryId(cat.getId());
-            long oCount = currentOrders.stream().filter(o -> o.getProduct() != null && o.getProduct().getCategory() != null && o.getProduct().getCategory().getId().equals(cat.getId())).count();
+            long oCount = currentOrders.stream()
+                    .filter(o -> isPaidStatus(o.getStatus()))
+                    .filter(o -> o.getProduct() != null && o.getProduct().getCategory() != null && o.getProduct().getCategory().getId().equals(cat.getId()))
+                    .count();
             BigDecimal catAmount = currentOrders.stream()
+                    .filter(o -> isPaidStatus(o.getStatus()))
                     .filter(o -> o.getProduct() != null && o.getProduct().getCategory() != null && o.getProduct().getCategory().getId().equals(cat.getId()))
                     .map(o -> o.getItemPrice() != null ? o.getItemPrice() : o.getTotalAmount())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -449,8 +474,10 @@ public class AdminService {
                 ? topCategoriesBySales
                 : topCategoriesByProducts;
 
-        // Répartition paiements : TOUJOURS WAVE, ORANGE_MONEY, FREE_MONEY (MÊME À 0)
-        List<Payment> periodPayments = paymentRepository.findByCreatedAtBetween(currentStart, currentEnd);
+        // Répartition paiements : TOUJOURS WAVE, ORANGE_MONEY, FREE_MONEY (MÊME À 0), uniquement paiements confirmés (SUCCESS)
+        List<Payment> periodPayments = paymentRepository.findByCreatedAtBetween(currentStart, currentEnd).stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
+                .toList();
         Map<PaymentMethod, List<Payment>> byMethod = periodPayments.stream().collect(Collectors.groupingBy(Payment::getPaymentMethod));
         long totalPaymentsCount = Math.max(1, periodPayments.size());
 
@@ -608,10 +635,12 @@ public class AdminService {
         return users.stream().map(UserDto::fromEntity).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public AdminUserDetailDto getUserDetails(Long userId) {
         return getUserDetails(userId, null);
     }
 
+    @Transactional(readOnly = true)
     public AdminUserDetailDto getUserDetails(Long userId, User actor) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur non trouvé avec l'id : " + userId));
@@ -660,6 +689,7 @@ public class AdminService {
         enforceSuspensionGuardrails(targetUser, suspend, admin);
 
         targetUser.setIsSuspended(suspend);
+        targetUser.setStatus(suspend ? AccountStatus.SUSPENDED : AccountStatus.ACTIVE);
         User saved = userRepository.save(targetUser);
         if (suspend && refreshTokenService != null) {
             refreshTokenService.revokeAllForUser(saved);
@@ -779,6 +809,9 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("Article non trouvé."));
         ProductStatus oldStatus = product.getStatus();
         product.setStatus(status);
+        if (status == ProductStatus.ACTIVE) {
+            product.setDeactivationReason(null);
+        }
         Product saved = productRepository.save(product);
 
         logAdminAction(admin,
@@ -801,12 +834,18 @@ public class AdminService {
         }
 
         String title = product.getTitle();
+        List<String> imageUrls = product.getImages().stream()
+                .map(ProductImage::getImageUrl)
+                .collect(Collectors.toList());
         cartItemRepository.deleteByProductId(productId);
         chatOfferRepository.deleteByProductId(productId);
         conversationRepository.clearProduct(productId);
         conversationRepository.deleteConversationProductRefs(productId);
         reportRepository.clearReportedProduct(productId);
         productRepository.delete(product);
+        if (imageCleanupService != null) {
+            imageCleanupService.scheduleDeleteAll(imageUrls);
+        }
 
         logAdminAction(admin,
                 "PRODUCT_DELETE",
@@ -925,11 +964,42 @@ public class AdminService {
             order.setDeliveryNotes(updatedNotes);
         }
 
-        if (DeliveryStatus.DELIVERED.equals(deliveryStatus) && OrderStatus.SHIPPED.equals(order.getStatus())) {
+        if (DeliveryStatus.DELIVERED.equals(deliveryStatus)
+                && (OrderStatus.SHIPPED.equals(order.getStatus()) || OrderStatus.PAID_ESCROW_LOCKED.equals(order.getStatus()))) {
             order.setStatus(OrderStatus.DELIVERED);
+        } else if ((DeliveryStatus.PICKED_UP.equals(deliveryStatus)
+                || DeliveryStatus.IN_TRANSIT.equals(deliveryStatus)
+                || DeliveryStatus.OUT_FOR_DELIVERY.equals(deliveryStatus))
+                && OrderStatus.PAID_ESCROW_LOCKED.equals(order.getStatus())) {
+            order.setStatus(OrderStatus.SHIPPED);
         }
 
         Order saved = orderRepository.save(order);
+
+        if (deliveryRepository != null) {
+            deliveryRepository.findByOrderId(orderId).ifPresent(delivery -> {
+                delivery.setStatus(deliveryStatus);
+                if (DeliveryStatus.PICKED_UP.equals(deliveryStatus) && delivery.getPickedUpAt() == null) {
+                    delivery.setPickedUpAt(LocalDateTime.now());
+                } else if (DeliveryStatus.DELIVERED.equals(deliveryStatus)) {
+                    delivery.setDeliveredAt(LocalDateTime.now());
+                }
+                if (notes != null && !notes.isBlank()) {
+                    delivery.setNotes(notes);
+                }
+                deliveryRepository.save(delivery);
+            });
+        }
+
+        if (notificationService != null && saved.getBuyer() != null) {
+            notificationService.createNotification(
+                    saved.getBuyer(),
+                    "Suivi livraison : " + deliveryStatus.getLabel(),
+                    "Votre commande " + saved.getOrderNumber() + " est désormais au statut : " + deliveryStatus.getLabel() + ".",
+                    NotificationType.DELIVERY_STATUS_CHANGED,
+                    "/orders/" + saved.getId()
+            );
+        }
 
         logAdminAction(admin,
                 "ORDER_DELIVERY_UPDATE",
@@ -993,15 +1063,31 @@ public class AdminService {
                         User u = report.getReportedUser();
                         enforceSuspensionGuardrails(u, true, admin);
                         u.setIsSuspended(true);
+                        u.setStatus(AccountStatus.SUSPENDED);
                         User savedUser = userRepository.save(u);
                         if (refreshTokenService != null) {
                             refreshTokenService.revokeAllForUser(savedUser);
                         }
-                        actionSummary.append(" | Action exécutée: Utilisateur #").append(u.getId()).append(" suspendu.");
+                        actionSummary.append(" | Action exécutée: Utilisateur ").append(u.getId()).append(" suspendu.");
                     }
                 }
                 case "WARN" -> {
-                    actionSummary.append(" | Action exécutée: Avertissement officiel consigné.");
+                    User warnedUser = report.getReportedUser() != null
+                            ? report.getReportedUser()
+                            : (report.getReportedProduct() != null ? report.getReportedProduct().getSeller() : null);
+                    if (notificationService != null && warnedUser != null) {
+                        String warnMsg = (adminNotes != null && !adminNotes.isBlank())
+                                ? "Avertissement de la modération ReVibe FliP : " + adminNotes
+                                : "Avertissement de la modération ReVibe FliP suite à un signalement (" + report.getReason().getLabel() + ").";
+                        notificationService.createNotification(
+                                warnedUser,
+                                "Avertissement de modération",
+                                warnMsg,
+                                NotificationType.SYSTEM,
+                                "/profile"
+                        );
+                    }
+                    actionSummary.append(" | Action exécutée: Avertissement officiel envoyé.");
                 }
                 default -> {
                     actionSummary.append(" | Clôture sans sanction.");
@@ -1060,6 +1146,7 @@ public class AdminService {
         if (req.getWavePaymentInstructions() != null) {
             setting.setWavePaymentInstructions(req.getWavePaymentInstructions().trim());
         }
+        if (req.getSellerPhoneUnlockFee() != null) setting.setSellerPhoneUnlockFee(req.getSellerPhoneUnlockFee());
         setting.setUpdatedBy(admin);
 
         PlatformSetting saved = platformSettingRepository.save(setting);

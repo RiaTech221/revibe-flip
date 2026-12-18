@@ -569,18 +569,26 @@ export const SellPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Mesures / Défauts éventuels</label>
+                <label className="block font-bold text-gray-700 mb-1">Mesures</label>
                 <input
                   type="text"
-                  value={measurements || defects}
-                  onChange={(e) => {
-                    setMeasurements(e.target.value);
-                    setDefects('');
-                  }}
-                  placeholder="Optionnel"
+                  value={measurements}
+                  onChange={(e) => setMeasurements(e.target.value)}
+                  placeholder="Ex: Tour de poitrine 95 cm (Optionnel)"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Défauts éventuels</label>
+              <input
+                type="text"
+                value={defects}
+                onChange={(e) => setDefects(e.target.value)}
+                placeholder="Ex: Légère trace sur la manche (Optionnel)"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-semibold"
+              />
             </div>
 
             <div>

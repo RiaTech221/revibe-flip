@@ -99,6 +99,27 @@ test('US-57 parsePlatformStatus : parse messageRetentionEnabled et messageRetent
   assert.equal(invalidDays.messageRetentionDays, 90);
 });
 
+test('parsePlatformStatus : parse contactMaskingBotEnabled et sellerPhoneUnlockFee', () => {
+  const parsed = parsePlatformStatus({
+    contactMaskingBotEnabled: false,
+    sellerPhoneUnlockFee: 750,
+  });
+  assert.equal(parsed.contactMaskingBotEnabled, false);
+  assert.equal(parsed.sellerPhoneUnlockFee, 750);
+
+  const fallback = parsePlatformStatus({ sellerPhoneUnlockFee: -10 });
+  assert.equal(fallback.contactMaskingBotEnabled, true);
+  assert.equal(fallback.sellerPhoneUnlockFee, 500);
+});
+
+test('parsePlatformStatus : parse registrationOtpEnabled avec fallback true', () => {
+  const disabled = parsePlatformStatus({ registrationOtpEnabled: false });
+  assert.equal(disabled.registrationOtpEnabled, false);
+
+  const fallback = parsePlatformStatus({});
+  assert.equal(fallback.registrationOtpEnabled, true);
+});
+
 test('US-57 needsRetentionConfirmation : vrai à l activation ou à la réduction de durée', () => {
   assert.equal(needsRetentionConfirmation(false, 90, true, 90), true);
   assert.equal(needsRetentionConfirmation(true, 90, true, 60), true);

@@ -4,12 +4,13 @@
  * Carte visuelle d'un produit optimisée pour les grilles mobiles à deux colonnes avec image, prix, marque, état et badge séquestre.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Heart } from 'lucide-react-native';
+import { Heart, Plus, Check } from 'lucide-react-native';
 import { Product } from '../../types';
 import { colors, formatPrice } from '../../theme/colors';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useCart } from '../../context/CartContext';
 import { ImageWithFallback } from './ImageWithFallback';
 import { getProductDiscountPercent } from '../../utils/catalogHelpers';
 
@@ -20,6 +21,8 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onPress }) => {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { addToCart } = useCart();
+  const [justAdded, setJustAdded] = useState(false);
   const favorite = isFavorite(product.id);
   const imageUrl =
     product.primaryImage ||
@@ -65,6 +68,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onPress }) =>
             <Text style={styles.conditionText}>{conditionShort}</Text>
           </View>
         ) : null}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Ajouter au panier"
+          style={[styles.addCartButton, justAdded && styles.addCartButtonAdded]}
+          onPress={async (event) => {
+            event.stopPropagation();
+            const ok = await addToCart(product);
+            if (ok) {
+              setJustAdded(true);
+              setTimeout(() => setJustAdded(false), 1500);
+            }
+          }}
+          activeOpacity={0.85}
+        >
+          {justAdded ? <Check size={16} color="#ffffff" /> : <Plus size={16} color="#ffffff" />}
+        </TouchableOpacity>
       </View>
 
       <View style={styles.details}>
@@ -170,6 +189,25 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: colors.white,
+  },
+  addCartButton: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  addCartButtonAdded: {
+    backgroundColor: colors.success,
   },
   details: {
     padding: 10,

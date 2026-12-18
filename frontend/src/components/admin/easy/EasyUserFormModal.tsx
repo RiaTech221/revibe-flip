@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, UserPlus, Edit3 } from 'lucide-react';
 import { User } from '../../../types';
 import { useModalDismiss } from '../../../hooks/useModalDismiss';
@@ -77,7 +78,7 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
     }
   }, [isOpen, editingUser]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const isEditing = Boolean(editingUser);
 
@@ -86,16 +87,18 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
     await onSubmit(form);
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn"
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-gray-200 shadow-2xl max-h-[92vh] overflow-y-auto space-y-5"
+        className="bg-white rounded-3xl max-w-lg w-full border border-gray-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4 sm:px-7 sm:py-5 shrink-0 bg-white">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
               {isEditing ? <Edit3 className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
@@ -114,19 +117,20 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+            className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {error && (
-          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-            {error}
-          </div>
-        )}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-7 space-y-4">
+          {error && (
+            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-gray-700 mb-1">Prénom *</label>
@@ -256,8 +260,10 @@ export const EasyUserFormModal: React.FC<EasyUserFormModalProps> = ({
                 : 'Créer le membre'}
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

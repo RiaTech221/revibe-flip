@@ -3,31 +3,29 @@ import {
   MessageSquareCode,
   CheckCircle2,
   AlertTriangle,
-  Lock,
   Send,
   Save,
   ShieldCheck,
+  ShieldOff,
 } from 'lucide-react';
 import { OtpSmsConfig, SmsProviderType } from '../../types';
 import { adminApi } from '../../services/adminService';
+import { usePlatformStatus } from '../../context/PlatformStatusContext';
+import { parsePlatformStatus } from '../../utils/platformStatus';
 
 interface AdminOtpSmsCardProps {
   onConfigUpdated?: () => void;
 }
 
 export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdated }) => {
+  const { status: platformStatus, setStatus: setGlobalPlatformStatus } = usePlatformStatus();
+  const [registrationOtpEnabled, setRegistrationOtpEnabled] = useState<boolean>(
+    platformStatus.registrationOtpEnabled
+  );
+  const [togglingRegistrationOtp, setTogglingRegistrationOtp] = useState(false);
+
   const [config, setConfig] = useState<OtpSmsConfig | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<SmsProviderType>('INTECH');
-
-  // Champs INTECH (les secrets ne sont jamais pré-remplis en clair)
-  const [intechApiUrl, setIntechApiUrl] = useState('https://gateway.intechsms.sn/api/send-sms');
-  const [intechSenderId, setIntechSenderId] = useState('ReVibeFliP');
-  const [intechApiKey, setIntechApiKey] = useState('');
-
-  // Champs TWILIO (les secrets ne sont jamais pré-remplis en clair)
-  const [twilioAccountSid, setTwilioAccountSid] = useState('');
-  const [twilioAuthToken, setTwilioAuthToken] = useState('');
-  const [twilioFromNumber, setTwilioFromNumber] = useState('');
 
   // SMS de test
   const [testPhone, setTestPhone] = useState('');
@@ -41,18 +39,19 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
   const loadConfig = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await adminApi.getOtpSmsConfig();
-      const data = res.data?.data;
+      const [configRes, statusRes] = await Promise.all([
+        adminApi.getOtpSmsConfig(),
+        adminApi.getPlatformStatus(),
+      ]);
+      const data = configRes.data?.data;
       if (data) {
         setConfig(data);
         setSelectedProvider(data.activeProvider);
-        setIntechApiUrl(data.intechApiUrl || 'https://gateway.intechsms.sn/api/send-sms');
-        setIntechSenderId(data.intechSenderId || 'ReVibeFliP');
-        setTwilioFromNumber(data.twilioFromNumber || '');
-        // Ne jamais réafficher les clés secrètes en clair
-        setIntechApiKey('');
-        setTwilioAccountSid('');
-        setTwilioAuthToken('');
+      }
+      if (statusRes.data?.data) {
+        const parsedStatus = parsePlatformStatus(statusRes.data.data);
+        setRegistrationOtpEnabled(parsedStatus.registrationOtpEnabled);
+        setGlobalPlatformStatus(parsedStatus);
       }
     } catch (err: any) {
       setFeedback({
@@ -62,7 +61,36 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setGlobalPlatformStatus]);
+
+  const handleToggleRegistrationOtp = async () => {
+    if (togglingRegistrationOtp) return;
+    const nextValue = !registrationOtpEnabled;
+    setTogglingRegistrationOtp(true);
+    setFeedback(null);
+    try {
+      const res = await adminApi.updatePlatformStatus({ registrationOtpEnabled: nextValue });
+      const updated = parsePlatformStatus(res.data?.data);
+      setRegistrationOtpEnabled(updated.registrationOtpEnabled);
+      setGlobalPlatformStatus(updated);
+      setFeedback({
+        type: 'success',
+        message: updated.registrationOtpEnabled
+          ? "Envoi du code OTP à l'inscription activé : chaque nouvel utilisateur devra vérifier son numéro par SMS."
+          : "Envoi du code OTP à l'inscription désactivé : les nouveaux utilisateurs entrent directement sans vérification SMS.",
+      });
+      onConfigUpdated?.();
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message:
+          err?.response?.data?.message ||
+          "Impossible de modifier l'interrupteur OTP à l'inscription.",
+      });
+    } finally {
+      setTogglingRegistrationOtp(false);
+    }
+  };
 
   useEffect(() => {
     loadConfig();
@@ -75,26 +103,13 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
     try {
       const res = await adminApi.updateOtpSmsConfig({
         activeProvider: selectedProvider,
-        intechApiUrl: intechApiUrl.trim() || undefined,
-        intechSenderId: intechSenderId.trim() || undefined,
-        intechApiKey: intechApiKey.trim() || undefined,
-        twilioAccountSid: twilioAccountSid.trim() || undefined,
-        twilioAuthToken: twilioAuthToken.trim() || undefined,
-        twilioFromNumber: twilioFromNumber.trim() || undefined,
       });
 
       const updated = res.data?.data;
       if (updated) {
         setConfig(updated);
         setSelectedProvider(updated.activeProvider);
-        setIntechApiUrl(updated.intechApiUrl || 'https://gateway.intechsms.sn/api/send-sms');
-        setIntechSenderId(updated.intechSenderId || 'ReVibeFliP');
-        setTwilioFromNumber(updated.twilioFromNumber || '');
       }
-      // Toujours vider les champs secrets après enregistrement
-      setIntechApiKey('');
-      setTwilioAccountSid('');
-      setTwilioAuthToken('');
 
       setFeedback({
         type: 'success',
@@ -108,7 +123,7 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
         type: 'error',
         message:
           err?.response?.data?.message ||
-          'Impossible de modifier le fournisseur OTP SMS. Vérifiez les identifiants.',
+          'Impossible de modifier le fournisseur OTP SMS. Vérifiez la configuration serveur.',
       });
     } finally {
       setSaving(false);
@@ -130,12 +145,6 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
       const res = await adminApi.sendTestOtpSms({
         provider: selectedProvider,
         phone: testPhone.trim(),
-        intechApiUrl: intechApiUrl.trim() || undefined,
-        intechSenderId: intechSenderId.trim() || undefined,
-        intechApiKey: intechApiKey.trim() || undefined,
-        twilioAccountSid: twilioAccountSid.trim() || undefined,
-        twilioAuthToken: twilioAuthToken.trim() || undefined,
-        twilioFromNumber: twilioFromNumber.trim() || undefined,
       });
       const result = res.data?.data;
       if (result) {
@@ -167,7 +176,7 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
               Configuration OTP SMS (INTECH / TWILIO)
             </h2>
             <p className="text-[11px] text-gray-500">
-              Choisissez le fournisseur actif sans redéploiement. Les clés sont chiffrées et ne sont jamais réaffichées.
+              Choisissez le fournisseur actif sans redéploiement. Les clés API sont gérées exclusivement côté serveur.
             </p>
           </div>
         </div>
@@ -199,6 +208,67 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
           </div>
         )}
 
+        {/* 0. INTERRUPTEUR OTP À L'INSCRIPTION */}
+        <div
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            registrationOtpEnabled
+              ? 'bg-emerald-50/60 border-emerald-200'
+              : 'bg-amber-50/70 border-amber-200'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                registrationOtpEnabled
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              {registrationOtpEnabled ? (
+                <ShieldCheck className="w-5 h-5" />
+              ) : (
+                <ShieldOff className="w-5 h-5" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-black text-gray-900">
+                Envoi du code OTP à l&apos;inscription
+              </h3>
+              <p className="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
+                {registrationOtpEnabled
+                  ? "Activé : l'utilisateur reçoit un code SMS à 6 chiffres et doit vérifier son numéro avant d'entrer."
+                  : "Désactivé : aucun code OTP SMS n'est envoyé et l'utilisateur entre directement après son inscription."}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={registrationOtpEnabled}
+            disabled={loading || togglingRegistrationOtp}
+            onClick={handleToggleRegistrationOtp}
+            className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 shrink-0 ${
+              registrationOtpEnabled
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                : 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+            }`}
+          >
+            {registrationOtpEnabled ? (
+              <ShieldCheck className="w-4 h-4" />
+            ) : (
+              <ShieldOff className="w-4 h-4" />
+            )}
+            <span>
+              {togglingRegistrationOtp
+                ? 'Mise à jour...'
+                : registrationOtpEnabled
+                  ? 'OTP inscription : Activé'
+                  : 'OTP inscription : Désactivé'}
+            </span>
+          </button>
+        </div>
+
         {/* 1. SÉLECTION DU FOURNISSEUR */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
@@ -219,11 +289,11 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
                     : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {config?.intechConfigured ? 'Configuré' : 'Identifiants requis'}
+                {config?.intechConfigured ? 'Configuré (serveur)' : 'Variables serveur requises'}
               </span>
             </div>
             <p className="text-[11px] text-gray-500 mt-1">
-              Passerelle locale Sénégal (app_key, sender, msisdn).
+              Passerelle locale Sénégal (configurée via variables d&apos;environnement).
             </p>
           </button>
 
@@ -245,147 +315,14 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
                     : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {config?.twilioConfigured ? 'Configuré' : 'Identifiants requis'}
+                {config?.twilioConfigured ? 'Configuré (serveur)' : 'Variables serveur requises'}
               </span>
             </div>
             <p className="text-[11px] text-gray-500 mt-1">
-              API internationale Twilio (Account SID, Auth Token, Numéro From).
+              API internationale Twilio (configurée via variables d&apos;environnement).
             </p>
           </button>
         </div>
-
-        {/* 2. IDENTIFIANTS DU FOURNISSEUR SÉLECTIONNÉ */}
-        {selectedProvider === 'INTECH' ? (
-          <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-black text-gray-900">Identifiants INTECH</h3>
-              <span className="text-[11px] text-gray-500 inline-flex items-center gap-1">
-                <Lock className="w-3 h-3" />
-                Clé API chiffrée en base
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">URL API INTECH *</label>
-                <input
-                  type="url"
-                  value={intechApiUrl}
-                  onChange={(e) => setIntechApiUrl(e.target.value)}
-                  placeholder="https://gateway.intechsms.sn/api/send-sms"
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">Sender ID (max 11 car.)</label>
-                <input
-                  type="text"
-                  maxLength={11}
-                  value={intechSenderId}
-                  onChange={(e) => setIntechSenderId(e.target.value)}
-                  placeholder="ReVibeFliP"
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="font-bold text-gray-700">Clé API (app_key)</label>
-                {config?.hasIntechApiKey && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3" />
-                    Enregistrée (masquée)
-                  </span>
-                )}
-              </div>
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={intechApiKey}
-                onChange={(e) => setIntechApiKey(e.target.value)}
-                placeholder={
-                  config?.hasIntechApiKey
-                    ? '•••••••• (laisser vide pour conserver la clé enregistrée)'
-                    : 'Saisissez la clé app_key INTECH'
-                }
-                className="w-full h-10 px-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-black text-gray-900">Identifiants TWILIO</h3>
-              <span className="text-[11px] text-gray-500 inline-flex items-center gap-1">
-                <Lock className="w-3 h-3" />
-                SID &amp; Token chiffrés en base
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-gray-700">Account SID</label>
-                  {config?.hasTwilioAccountSid && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                      Enregistré (masqué)
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={twilioAccountSid}
-                  onChange={(e) => setTwilioAccountSid(e.target.value)}
-                  placeholder={
-                    config?.hasTwilioAccountSid
-                      ? '•••••••• (laisser vide pour conserver)'
-                      : 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
-                  }
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-gray-700">Auth Token</label>
-                  {config?.hasTwilioAuthToken && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                      Enregistré (masqué)
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={twilioAuthToken}
-                  onChange={(e) => setTwilioAuthToken(e.target.value)}
-                  placeholder={
-                    config?.hasTwilioAuthToken
-                      ? '•••••••• (laisser vide pour conserver)'
-                      : 'Saisissez le Auth Token Twilio'
-                  }
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold text-gray-700 mb-1">
-                Numéro d&apos;expédition (From) ou Messaging Service SID *
-              </label>
-              <input
-                type="text"
-                value={twilioFromNumber}
-                onChange={(e) => setTwilioFromNumber(e.target.value)}
-                placeholder="+15005550006 ou MGxxxxxxxxxxxxxxxx"
-                className="w-full h-10 px-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
-              />
-            </div>
-          </div>
-        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-gray-400">
@@ -410,7 +347,7 @@ export const AdminOtpSmsCard: React.FC<AdminOtpSmsCardProps> = ({ onConfigUpdate
           </button>
         </div>
 
-        {/* 3. ENVOI D'UN SMS DE TEST */}
+        {/* 2. ENVOI D'UN SMS DE TEST */}
         <div className="pt-4 border-t border-gray-150 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1">

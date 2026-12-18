@@ -13,6 +13,7 @@ import com.revibeflip.security.SafeMediaService;
 import com.revibeflip.service.AddressService;
 import com.revibeflip.service.PersonalDashboardService;
 import com.revibeflip.service.RefreshTokenService;
+import com.revibeflip.service.storage.ImageCleanupService;
 import com.revibeflip.service.storage.ImageUploadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,6 +50,7 @@ public class UserController {
     private final AddressService addressService;
     private final RefreshTokenService refreshTokenService;
     private final ImageUploadService imageUploadService;
+    private final ImageCleanupService imageCleanupService;
     private final PersonalDashboardService personalDashboardService;
 
     private User resolveUser(Authentication authentication) {
@@ -130,6 +132,7 @@ public class UserController {
             String trimmed = request.getCity().trim();
             currentUser.setCity(trimmed.isEmpty() ? null : trimmed);
         }
+        String previousPicture = currentUser.getProfilePicture();
         if (request.getProfilePicture() != null) {
             String trimmed = request.getProfilePicture().trim();
             if (trimmed.isEmpty()) {
@@ -143,6 +146,7 @@ public class UserController {
         }
 
         User saved = userRepository.save(currentUser);
+        imageCleanupService.scheduleDeleteReplaced(previousPicture, saved.getProfilePicture());
         return ResponseEntity.ok(ApiResponse.ok(UserDto.fromEntity(saved), "Profil mis à jour avec succès."));
     }
 
@@ -153,10 +157,13 @@ public class UserController {
             Authentication authentication
     ) {
         User currentUser = resolveUser(authentication);
+        String previousPicture = currentUser.getProfilePicture();
+        String uploadedUrl = null;
         try {
-            String fileUrl = imageUploadService.uploadImage(file, "avatars");
-            currentUser.setProfilePicture(fileUrl);
+            uploadedUrl = imageUploadService.uploadImage(file, "avatars");
+            currentUser.setProfilePicture(uploadedUrl);
             User saved = userRepository.save(currentUser);
+            imageCleanupService.scheduleDeleteReplaced(previousPicture, saved.getProfilePicture());
             return ResponseEntity.ok(ApiResponse.ok(UserDto.fromEntity(saved), "Photo de profil mise à jour avec succès."));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
@@ -164,6 +171,11 @@ public class UserController {
             log.error("Erreur lors du téléversement de la photo de profil", ex);
             return ResponseEntity.internalServerError()
                     .body(ApiResponse.error("Impossible d'enregistrer la photo de profil."));
+        } catch (RuntimeException ex) {
+            if (uploadedUrl != null) {
+                imageCleanupService.scheduleDelete(uploadedUrl);
+            }
+            throw ex;
         }
     }
 
@@ -238,6 +250,7 @@ public class UserController {
     @Operation(summary = "Supprimer / anonymiser mon compte en conservant les écritures comptables légales")
     public ResponseEntity<ApiResponse<Void>> deleteMyAccount(Authentication authentication) {
         User user = resolveUser(authentication);
+        String previousPicture = user.getProfilePicture();
         String anonSuffix = UUID.randomUUID().toString().substring(0, 8);
         user.setFirstName("Utilisateur");
         user.setLastName("Supprimé");
@@ -249,6 +262,7 @@ public class UserController {
         user.setOtpCode(null);
         user.setResetOtpCode(null);
         userRepository.save(user);
+        imageCleanupService.scheduleDelete(previousPicture);
         refreshTokenService.revokeAllForUser(user);
         return ResponseEntity.ok(ApiResponse.ok(null, "Compte anonymisé et sessions révoquées."));
     }

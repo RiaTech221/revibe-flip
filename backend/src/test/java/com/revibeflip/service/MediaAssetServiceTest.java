@@ -98,4 +98,24 @@ class MediaAssetServiceTest {
         assertTrue(res.getFilename().endsWith(".jpg"));
         assertNotEquals("robe-wax.jpg", res.getFilename(), "Le nom doit être sécurisé et renommé");
     }
+
+    @Test
+    @DisplayName("Suppression média : supprime l'image sur le stockage actif (Cloudinary/local)")
+    void testDeleteMediaAssetDeletesStoredImage() {
+        com.revibeflip.service.storage.ImageStorageService storageMock = mock(com.revibeflip.service.storage.ImageStorageService.class);
+        MediaAssetService serviceWithMock = new MediaAssetService(mediaAssetRepository, storageMock);
+
+        MediaAsset asset = MediaAsset.builder()
+                .id(42L)
+                .filename("uuid.png")
+                .fileType("image/png")
+                .url("https://res.cloudinary.com/demo/image/upload/v1/revibeflip/cms/uuid.png")
+                .build();
+        when(mediaAssetRepository.findById(42L)).thenReturn(java.util.Optional.of(asset));
+
+        serviceWithMock.adminDeleteMediaAsset(42L);
+
+        verify(mediaAssetRepository).delete(asset);
+        verify(storageMock).deleteByUrl("https://res.cloudinary.com/demo/image/upload/v1/revibeflip/cms/uuid.png");
+    }
 }

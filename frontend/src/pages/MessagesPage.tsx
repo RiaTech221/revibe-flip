@@ -24,6 +24,7 @@ import { ChatMessageItem } from '../components/messages/ChatMessageItem';
 import { ChatInputBar } from '../components/messages/ChatInputBar';
 import { MakeOfferModal } from '../components/messages/MakeOfferModal';
 import { OfferPaymentModal } from '../components/messages/OfferPaymentModal';
+import { SellerPhoneUnlockModal } from '../components/common/SellerPhoneUnlockModal';
 import { isAllowedPayTechUrl } from '../utils/payTechUrl';
 import { describePaymentError, extractPaymentErrorInput } from '../utils/paymentErrorMessages';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -59,6 +60,7 @@ export const MessagesPage: React.FC = () => {
   const [isMakeOfferModalOpen, setIsMakeOfferModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [acceptedOfferToPay, setAcceptedOfferToPay] = useState<ChatOffer | null>(null);
+  const [isUnlockPhoneModalOpen, setIsUnlockPhoneModalOpen] = useState(false);
 
   // Formulaire "Faire une offre"
   const [offerPrice, setOfferPrice] = useState<number | ''>('');
@@ -140,10 +142,13 @@ export const MessagesPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      const targetId = searchParams.get('id') || searchParams.get('conversation');
+      const targetId =
+        searchParams.get('conversationId') ||
+        searchParams.get('id') ||
+        searchParams.get('conversation');
       const convId = targetId ? parseInt(targetId, 10) : undefined;
-      if (convId) setMobileShowChat(true);
-      fetchConversations(convId);
+      if (convId && !Number.isNaN(convId)) setMobileShowChat(true);
+      fetchConversations(convId && !Number.isNaN(convId) ? convId : undefined);
     }
   }, [isAuthenticated, searchParams]);
 
@@ -208,6 +213,9 @@ export const MessagesPage: React.FC = () => {
       const savedMessage: Message | undefined = res?.data?.data;
       if (savedMessage) {
         setMessages((prev) => appendUniqueMessage(prev, savedMessage));
+        if (savedMessage.content?.includes('numéro masqué') && !content.includes('numéro masqué')) {
+          showToast('Par sécurité, les coordonnées détectées ont été remplacées par « numéro masqué ».', 'info');
+        }
       }
       if (!customContent) setNewMessage('');
       fetchConversations(activeConversation.id, true);
@@ -469,6 +477,7 @@ export const MessagesPage: React.FC = () => {
                   setAcceptedOfferToPay(offer);
                   setIsPaymentModalOpen(true);
                 }}
+                onOpenUnlockPhone={() => setIsUnlockPhoneModalOpen(true)}
                 formatPrice={formatPrice}
                 onBackMobile={() => setMobileShowChat(false)}
                 messagingDisabled={messagingDisabled}
@@ -562,6 +571,33 @@ export const MessagesPage: React.FC = () => {
         formatPrice={formatPrice}
         paymentDisabled={paymentDisabled}
       />
+
+      {activeConversation?.seller?.id && (
+        <SellerPhoneUnlockModal
+          isOpen={isUnlockPhoneModalOpen}
+          onClose={() => setIsUnlockPhoneModalOpen(false)}
+          sellerId={activeConversation.seller.id}
+          sellerName={activeConversation.seller.fullName}
+          productId={activeConversation.productId}
+          conversationId={activeConversation.id}
+          feeAmount={activeConversation.phoneUnlockFee ?? platformStatus.sellerPhoneUnlockFee ?? 500}
+          defaultPhone={user?.phone || ''}
+          returnPath={`/messages?id=${activeConversation.id}`}
+          onUnlocked={(phone) => {
+            setActiveConversation((prev) =>
+              prev ? { ...prev, sellerPhoneUnlocked: true, sellerPhone: phone } : prev
+            );
+            setConversations((prev) =>
+              prev.map((c) =>
+                c.seller?.id === activeConversation.seller?.id
+                  ? { ...c, sellerPhoneUnlocked: true, sellerPhone: phone }
+                  : c
+              )
+            );
+            showToast('Numéro du vendeur débloqué.', 'success');
+          }}
+        />
+      )}
 
       <ConfirmModal
         isOpen={!!confirmDialog}

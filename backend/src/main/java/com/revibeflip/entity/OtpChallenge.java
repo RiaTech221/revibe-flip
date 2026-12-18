@@ -46,6 +46,9 @@ public class OtpChallenge {
     @Column(name = "otp_last_sent_at")
     private LocalDateTime otpLastSentAt;
 
+    /** Date de validation réussie de l'OTP : le compte n'est créé qu'à la finalisation (mot de passe). */
+    @Column(name = "otp_verified_at")
+    private LocalDateTime otpVerifiedAt;
     // Payload d'inscription reporté : recopié dans le User à la validation OTP
     @Column(name = "first_name", length = 60)
     private String firstName;

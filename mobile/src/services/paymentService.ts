@@ -3,7 +3,7 @@
  */
 
 import api from '../api';
-import { PaymentMethod } from '../types';
+import { ContactUnlockInitiation, ContactUnlockStatus, PaymentMethod } from '../types';
 
 export interface PaymentInitializationPayload {
   orderId: number;
@@ -67,6 +67,29 @@ export const paymentService = {
 
   getPaymentStatus: async (orderId: number) => {
     const res = await api.get(`/payments/order/${orderId}`);
+    return res.data?.data;
+  },
+};
+
+export const contactUnlockService = {
+  getSellerStatus: async (sellerId: number): Promise<ContactUnlockStatus> => {
+    const res = await api.get(`/contact-unlock/seller/${sellerId}`);
+    return res.data?.data;
+  },
+
+  initiate: async (payload: {
+    sellerId: number;
+    productId?: number;
+    conversationId?: number;
+    paymentMethod: PaymentMethod;
+    phoneNumber: string;
+  }): Promise<ContactUnlockInitiation> => {
+    const res = await api.post('/contact-unlock/initiate', payload);
+    return res.data?.data;
+  },
+
+  verify: async (reference: string): Promise<ContactUnlockStatus> => {
+    const res = await api.get(`/contact-unlock/verify/${encodeURIComponent(reference)}`);
     return res.data?.data;
   },
 };

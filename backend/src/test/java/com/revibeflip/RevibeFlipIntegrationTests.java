@@ -104,14 +104,25 @@ class RevibeFlipIntegrationTests {
         String rawOtp = matcher.group(1);
         assertNotEquals(rawOtp, challenge.getOtpCode(), "L'OTP doit être haché en base");
 
-        // 2. Validation OTP
+        // 2. Validation OTP -> jeton de finalisation, toujours aucun compte
         VerifyOtpRequest verifyReq = VerifyOtpRequest.builder()
                 .phone(registerReq.getPhone())
                 .otpCode(rawOtp)
                 .build();
 
-        AuthResponse authResponse = authService.verifyOtp(verifyReq);
-        assertNotNull(authResponse.getToken(), "Le token JWT doit être généré après validation OTP");
+        AuthResponse otpResponse = authService.verifyOtp(verifyReq);
+        assertNotNull(otpResponse.getToken(), "Le jeton de finalisation doit être délivré après validation OTP");
+        assertNull(otpResponse.getUser(), "Aucun utilisateur exposé avant saisie du mot de passe");
+        assertTrue(userRepository.findByPhone(registerReq.getPhone()).isEmpty(),
+                "Le compte ne doit pas exister avant la finalisation");
+
+        // 3. Finalisation : mot de passe -> création effective du compte
+        AuthResponse authResponse = authService.completeRegistration(
+                CompleteRegistrationRequest.builder()
+                        .registrationToken(otpResponse.getToken())
+                        .password(registerReq.getPassword())
+                        .build());
+        assertNotNull(authResponse.getToken(), "Le token JWT doit être généré après finalisation");
         assertTrue(authResponse.getUser().getIsVerified(), "Le compte doit être activé");
 
         var buyerUser = userRepository.findById(authResponse.getUser().getId()).orElseThrow();

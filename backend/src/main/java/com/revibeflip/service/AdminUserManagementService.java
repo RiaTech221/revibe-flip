@@ -13,6 +13,7 @@ import com.revibeflip.repository.CountryRepository;
 import com.revibeflip.repository.NotificationRepository;
 import com.revibeflip.repository.OrderRepository;
 import com.revibeflip.repository.ProductRepository;
+import com.revibeflip.repository.RefreshTokenRepository;
 import com.revibeflip.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,7 @@ public class AdminUserManagementService {
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
     private final NotificationRepository notificationRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final RefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
     private final AdminService adminService;
@@ -203,6 +205,9 @@ public class AdminUserManagementService {
 
         if (refreshTokenService != null) {
             refreshTokenService.revokeAllForUser(target);
+        }
+        if (refreshTokenRepository != null) {
+            refreshTokenRepository.deleteByUserId(userId);
         }
         cartRepository.findByBuyerId(userId).ifPresent(cart -> {
             cartItemRepository.deleteByCartId(cart.getId());

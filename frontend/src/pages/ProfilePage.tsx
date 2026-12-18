@@ -54,7 +54,17 @@ export const ProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [ordersSubTab, setOrdersSubTab] = useState<'purchases' | 'sales'>('purchases');
+  const [ordersSubTab, setOrdersSubTab] = useState<'purchases' | 'sales'>(
+    rawTab === 'sales' ? 'sales' : 'purchases'
+  );
+
+  useEffect(() => {
+    if (rawTab === 'sales') {
+      setOrdersSubTab('sales');
+    } else if (rawTab === 'purchases') {
+      setOrdersSubTab('purchases');
+    }
+  }, [rawTab]);
   const [purchasesPage, setPurchasesPage] = useState(0);
   const [salesPage, setSalesPage] = useState(0);
   const [listingsPage, setListingsPage] = useState(0);
@@ -915,7 +925,7 @@ export const ProfilePage: React.FC = () => {
                             {prod.viewCount || 0} vues
                           </span>
                           <Link
-                            to={`/products/${prod.id}`}
+                            to={`/product/${prod.id}`}
                             className="inline-flex items-center gap-1 font-bold text-purple-700 hover:text-purple-800"
                           >
                             <span>Voir l'annonce</span>

@@ -132,10 +132,10 @@ class FlywayMigrationsValidationTest {
     }
 
     @Test
-    @DisplayName("1. Chaîne complète V1..V13 : aucun doublon de version et 100 % des 39 tables & colonnes JPA couvertes")
+    @DisplayName("1. Chaîne complète V1..V19 : aucun doublon de version et 100 % des tables & colonnes JPA couvertes")
     void allHibernateEntitiesTablesAndColumnsExistAcrossFullMigrationChain() throws Exception {
         List<Path> migrations = listMigrationFilesSorted();
-        assertThat(migrations).hasSize(17);
+        assertThat(migrations).hasSize(20);
 
         // Vérifier l'unicité stricte des numéros de version Flyway
         Set<String> seenVersions = new LinkedHashSet<>();
@@ -148,12 +148,12 @@ class FlywayMigrationsValidationTest {
                     .isTrue();
         }
         assertThat(seenVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"
         );
 
         // Comparer avec les métadonnées Hibernate 6 MySQLDialect
         List<Class<?>> entities = scanAllJpaEntities();
-        assertThat(entities).hasSize(44);
+        assertThat(entities).hasSize(46);
 
         Map<String, Object> settings = new HashMap<>();
         settings.put(AvailableSettings.DIALECT, MySQLDialect.class.getName());
@@ -187,9 +187,9 @@ class FlywayMigrationsValidationTest {
             }
         }
 
-        assertThat(checkedTables).isEqualTo(46);
+        assertThat(checkedTables).isEqualTo(48);
         assertThat(checkedColumns).isGreaterThan(200);
-        assertThat(missingItems).as("Tables ou colonnes JPA manquantes dans V1..V14").isEmpty();
+        assertThat(missingItems).as("Tables ou colonnes JPA manquantes dans V1..V19").isEmpty();
     }
 
     @Test
@@ -241,11 +241,11 @@ class FlywayMigrationsValidationTest {
                 createdSoFar.add(currentTable);
             }
         }
-        assertThat(createdSoFar).hasSize(46);
+        assertThat(createdSoFar).hasSize(48);
     }
 
     @Test
-    @DisplayName("3A. [MySQL 8.0 réel] Scénario A : Base totalement vide -> Flyway V1..V13 + Hibernate ddl-auto=validate")
+    @DisplayName("3A. [MySQL 8.0 réel] Scénario A : Base totalement vide -> Flyway V1..V19 + Hibernate ddl-auto=validate")
     void realMySql8ScenarioAEmptyDatabase() throws Exception {
         String baseUrl = System.getProperty("revibeflip.test.mysql.baseUrl");
         Assumptions.assumeTrue(baseUrl != null && !baseUrl.isBlank(),
@@ -266,14 +266,14 @@ class FlywayMigrationsValidationTest {
 
         MigrateResult result = flyway.migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(14);
+        assertThat(result.migrationsExecuted).isEqualTo(20);
 
         List<String> appliedVersions = Arrays.stream(flyway.info().all())
                 .peek(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS))
                 .map(info -> info.getVersion().getVersion())
                 .toList();
         assertThat(appliedVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"
         );
 
         // 2. Validation Flyway (checksums + historique) + ré-exécution idempotente
@@ -288,7 +288,7 @@ class FlywayMigrationsValidationTest {
     }
 
     @Test
-    @DisplayName("3B. [MySQL 8.0 réel] Scénario B : État exact du VPS (V1 OK + données + V2 en échec) -> repair -> V1.5..V12 + Hibernate validate")
+    @DisplayName("3B. [MySQL 8.0 réel] Scénario B : État exact du VPS (V1 OK + données + V2 en échec) -> repair -> V1.5..V15 + Hibernate validate")
     void realMySql8ScenarioBExactVpsState() throws Exception {
         String baseUrl = System.getProperty("revibeflip.test.mysql.baseUrl");
         Assumptions.assumeTrue(baseUrl != null && !baseUrl.isBlank(),
@@ -354,17 +354,17 @@ class FlywayMigrationsValidationTest {
         assertThat(afterRepair[0].getChecksum()).isEqualTo(originalV1Checksum);
         assertThat(afterRepair[0].getState()).isEqualTo(MigrationState.SUCCESS);
 
-        // Étape 4 : Lancer la migration complète V1.5 -> V2 -> ... -> V12
+        // Étape 4 : Lancer la migration complète V1.5 -> V2 -> ... -> V16
         MigrateResult migrateResult = fullFlyway.migrate();
         assertThat(migrateResult.success).isTrue();
-        assertThat(migrateResult.migrationsExecuted).isEqualTo(13); // V1 déjà appliquée, V1.5 + V2..V13 = 13
+        assertThat(migrateResult.migrationsExecuted).isEqualTo(19); // V1 déjà appliquée, V1.5 + V2..V19 = 19
 
         List<String> appliedVersions = Arrays.stream(fullFlyway.info().all())
                 .peek(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS))
                 .map(info -> info.getVersion().getVersion())
                 .toList();
         assertThat(appliedVersions).containsExactly(
-                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"
+                "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"
         );
 
         // Vérifier que V1 n'a subi aucune erreur de checksum
@@ -412,7 +412,7 @@ class FlywayMigrationsValidationTest {
                     }
                 }
             }
-            assertThat(tables).hasSize(46);
+            assertThat(tables).hasSize(48);
 
             // Vérifier l'unicité exacte des contraintes ajoutées par V2 (aucun doublon)
             try (ResultSet rs = st.executeQuery("""
