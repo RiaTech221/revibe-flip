@@ -92,6 +92,9 @@ public class PaymentService {
     private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     public PaymentProviderMode resolveActiveWaveMode() {
+        if (waveProperties.getMode() == PaymentProviderMode.PAYTECH_LEGACY) {
+            return PaymentProviderMode.PAYTECH_LEGACY;
+        }
         PlatformSetting setting = platformSettingRepository.findFirstByOrderByIdAsc().orElse(null);
         String configuredMode = (setting != null && setting.getWavePaymentMode() != null && !setting.getWavePaymentMode().isBlank())
                 ? setting.getWavePaymentMode().trim().toUpperCase(java.util.Locale.ROOT)

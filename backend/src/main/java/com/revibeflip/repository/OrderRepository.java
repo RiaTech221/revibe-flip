@@ -152,4 +152,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Object[]> findSellerTopProducts(@Param("sellerId") Long sellerId, org.springframework.data.domain.Pageable pageable);
 
     List<Order> findByStatusAndReservationExpiresAtBefore(OrderStatus status, java.time.LocalDateTime now);
+
+    @Query("SELECT COUNT(o) > 0 FROM Order o LEFT JOIN o.items oi WHERE o.id <> :excludeOrderId AND o.status IN :statuses AND (o.product.id = :productId OR oi.product.id = :productId)")
+    boolean existsOtherActiveOrderForProduct(
+            @Param("productId") Long productId,
+            @Param("excludeOrderId") Long excludeOrderId,
+            @Param("statuses") java.util.Collection<OrderStatus> statuses
+    );
 }

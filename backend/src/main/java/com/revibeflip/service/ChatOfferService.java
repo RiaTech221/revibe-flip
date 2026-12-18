@@ -496,8 +496,8 @@ public class ChatOfferService {
             order.setStatus(OrderStatus.EXPIRED);
             orderRepository.save(order);
 
-            // Ne libérer l'article réservé que si cette commande détenait effectivement une réservation
-            // (offre chat acceptée ou preuve Wave soumise), afin de ne jamais débloquer la réservation d'un autre acheteur.
+            // Libérer l'article réservé si cette commande détenait la réservation (offre chat ou preuve Wave)
+            // ou si aucune autre commande active ne détient de réservation sur cet article.
             boolean orderHeldReservation;
             if (order.getChatOfferId() != null || paymentRepository == null) {
                 orderHeldReservation = true;
@@ -508,17 +508,15 @@ public class ChatOfferService {
                         || orderPayment.getStatus() == com.revibeflip.entity.enums.PaymentStatus.FUNDS_VERIFIED);
             }
 
-            if (orderHeldReservation) {
-                if (order.getProduct() != null && order.getProduct().getStatus() == ProductStatus.RESERVED) {
-                    order.getProduct().setStatus(ProductStatus.ACTIVE);
-                    productRepository.save(order.getProduct());
-                }
-                if (order.getItems() != null) {
-                    for (OrderItem item : order.getItems()) {
-                        if (item.getProduct() != null && item.getProduct().getStatus() == ProductStatus.RESERVED) {
-                            item.getProduct().setStatus(ProductStatus.ACTIVE);
-                            productRepository.save(item.getProduct());
-                        }
+            if (canReleaseReservedProduct(order.getProduct(), order, orderHeldReservation)) {
+                order.getProduct().setStatus(ProductStatus.ACTIVE);
+                productRepository.save(order.getProduct());
+            }
+            if (order.getItems() != null) {
+                for (OrderItem item : order.getItems()) {
+                    if (canReleaseReservedProduct(item.getProduct(), order, orderHeldReservation)) {
+                        item.getProduct().setStatus(ProductStatus.ACTIVE);
+                        productRepository.save(item.getProduct());
                     }
                 }
             }
@@ -556,5 +554,26 @@ public class ChatOfferService {
                     System.currentTimeMillis() - start
             );
         }
+    }
+
+    private boolean canReleaseReservedProduct(Product product, Order expiringOrder, boolean orderHeldReservation) {
+        if (product == null || product.getStatus() != ProductStatus.RESERVED) {
+            return false;
+        }
+        if (orderHeldReservation) {
+            return true;
+        }
+        return !orderRepository.existsOtherActiveOrderForProduct(
+                product.getId(),
+                expiringOrder.getId(),
+                List.of(
+                        OrderStatus.AWAITING_PAYMENT,
+                        OrderStatus.PENDING_PAYMENT,
+                        OrderStatus.PAID_ESCROW_LOCKED,
+                        OrderStatus.SHIPPED,
+                        OrderStatus.DELIVERED,
+                        OrderStatus.DISPUTED
+                )
+        );
     }
 }
