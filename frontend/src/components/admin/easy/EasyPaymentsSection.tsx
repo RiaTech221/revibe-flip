@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { CreditCard, ShieldCheck, Search, Percent } from 'lucide-react';
-import { AdminPayment, AdminDashboard } from '../../../types';
+import { CreditCard, ShieldCheck, Search, Percent, ArrowUpRight, History } from 'lucide-react';
+import { AdminPayment, AdminDashboard, FinanceDashboard, SellerPayoutItem } from '../../../types';
 import { InfoHoverButton } from './InfoHoverButton';
+import { PayoutsTab } from '../../finance/FinanceTabPanels';
 
 interface EasyPaymentsSectionProps {
   payments: AdminPayment[];
   dashboard: AdminDashboard | null;
+  financeDashboard?: FinanceDashboard | null;
+  payouts?: SellerPayoutItem[];
+  onRefreshFinance?: () => void;
+  onNotify?: (msg: string, isError?: boolean) => void;
   formatPrice: (amount?: number | null) => string;
   formatDate: (dateStr?: string) => string;
 }
@@ -13,11 +18,22 @@ interface EasyPaymentsSectionProps {
 export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
   payments,
   dashboard,
+  financeDashboard,
+  payouts = [],
+  onRefreshFinance,
+  onNotify,
   formatPrice,
   formatDate,
 }) => {
+  const [subView, setSubView] = useState<'payouts' | 'history'>('payouts');
   const [filterMethod, setFilterMethod] = useState<'ALL' | 'WAVE' | 'ORANGE_MONEY' | 'FREE_MONEY'>('ALL');
   const [search, setSearch] = useState('');
+
+  const pendingPayoutsCount =
+    financeDashboard?.pendingPayoutsCount ??
+    payouts.filter(
+      (p) => !p.blockedByDispute && (p.status === 'PENDING' || p.status === 'MANUAL_REQUIRED')
+    ).length;
 
   const filteredPayments = payments.filter((p) => {
     const matchesMethod = filterMethod === 'ALL' || p.paymentMethod === filterMethod;
@@ -31,20 +47,77 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
   });
 
   return (
-    <div className="space-y-3 animate-fadeIn">
-      {/* 1. EN-TÊTE INLINE + 3 BLOCS FINANCIERS COMPACTS */}
-      <div className="flex items-center gap-2">
-        <h2 className="text-base sm:text-lg font-black text-gray-900">
-          Argent &amp; Séquestre
-        </h2>
-        <InfoHoverButton
-          align="left"
-          title="Comment fonctionne le séquestre ?"
-          text="Quand un acheteur paie par Mobile Money, la plateforme conserve les fonds en sécurité. Dès que la réception du colis est confirmée, l'argent est versé au vendeur."
-        />
+    <div className="space-y-4 animate-fadeIn">
+      {/* 1. EN-TÊTE INLINE + 4 BLOCS FINANCIERS COMPACTS */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-black text-gray-900">
+            Argent, Séquestre &amp; Paiement Vendeurs
+          </h2>
+          <InfoHoverButton
+            align="left"
+            title="Comment fonctionne le séquestre et le paiement vendeur ?"
+            text="Quand un acheteur paie via Wave, la plateforme conserve les fonds en sécurité. Dès que le colis est confirmé reçu, le vendeur apparaît dans « Vendeurs à payer » : copiez son numéro et son montant net, payez-le sur Wave puis cliquez sur « Marquer payé »."
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-gray-200 shadow-2xs text-xs">
+          <button
+            type="button"
+            onClick={() => setSubView('payouts')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-black cursor-pointer transition-all ${
+              subView === 'payouts'
+                ? 'bg-purple-700 text-white shadow-xs'
+                : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Vendeurs à payer</span>
+            {pendingPayoutsCount > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                  subView === 'payouts' ? 'bg-white text-purple-700' : 'bg-rose-600 text-white'
+                }`}
+              >
+                {pendingPayoutsCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView('history')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition-all ${
+              subView === 'history'
+                ? 'bg-purple-700 text-white shadow-xs'
+                : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Historique &amp; Séquestre</span>
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div
+          onClick={() => setSubView('payouts')}
+          className="bg-white rounded-2xl px-4 py-3 border border-purple-200 shadow-xs flex items-center justify-between gap-3 cursor-pointer hover:shadow-md transition-shadow"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-lg sm:text-xl font-black text-purple-700 leading-tight truncate">
+                {formatPrice(financeDashboard?.dueToSellersAmount ?? 0)}
+              </div>
+              <div className="text-[11px] font-bold text-gray-600 truncate">
+                Dû aux vendeurs ({pendingPayoutsCount})
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -103,7 +176,17 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
         </div>
       </div>
 
-      {/* 3. TABLEAU DES TRANSACTIONS */}
+      {/* 2. VUE VENDEURS À PAYER (BOUTONS 1 CLIC) */}
+      {subView === 'payouts' && (
+        <PayoutsTab
+          payouts={payouts}
+          onRefresh={() => onRefreshFinance?.()}
+          onNotify={(msg, isError) => onNotify?.(msg, isError)}
+        />
+      )}
+
+      {/* 3. TABLEAU HISTORIQUE DES TRANSACTIONS & SÉQUESTRE */}
+      {subView === 'history' && (
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2.5">
           <h3 className="text-sm font-black text-gray-900 shrink-0">Détail des paiements</h3>
@@ -234,6 +317,7 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

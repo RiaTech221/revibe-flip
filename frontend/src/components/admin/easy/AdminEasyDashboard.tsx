@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ShoppingBag,
   Truck,
@@ -17,7 +17,9 @@ import {
   X,
   KeyRound,
   ArrowLeft,
-  Wallet,
+  CheckCircle2,
+  SlidersHorizontal,
+  BellRing,
 } from 'lucide-react';
 import { Logo } from '../../Logo';
 import {
@@ -26,7 +28,11 @@ import {
   Order,
   AdminPayment,
   User,
+  FinanceDashboard,
+  SellerPayoutItem,
 } from '../../../types';
+import { financeApi } from '../../../services/api';
+import { PaymentsVerificationTab } from '../../finance/FinanceTabPanels';
 import { EasyOverviewSection } from './EasyOverviewSection';
 import { EasyProductsSection } from './EasyProductsSection';
 import { EasyPaymentsSection } from './EasyPaymentsSection';
@@ -34,10 +40,19 @@ import { EasyOrdersSection } from './EasyOrdersSection';
 import { EasyUsersSection } from './EasyUsersSection';
 import { EasyReportsSection } from './EasyReportsSection';
 import { EasyOrderDetailModal } from './EasyOrderDetailModal';
+import { AdminAdvancedAccountingSection } from './AdminAdvancedAccountingSection';
 import { InfoHoverButton } from './InfoHoverButton';
 import { MemberFormData } from './EasyUserFormModal';
 
-export type EasyTabType = 'overview' | 'products' | 'payments' | 'orders' | 'users' | 'reports';
+export type EasyTabType =
+  | 'overview'
+  | 'to_collect'
+  | 'products'
+  | 'payments'
+  | 'orders'
+  | 'users'
+  | 'reports'
+  | 'accounting';
 
 const MAINTAINER_ACCESS_CODE = 'NDIITTECH2026';
 
@@ -94,7 +109,6 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   refreshing,
   onLogout,
 }) => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<EasyTabType>('overview');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
@@ -102,8 +116,69 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   const [showCode, setShowCode] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
 
+  // Données Finance intégrées directement dans Admin (À encaisser + Vendeurs à payer + Comptabilité avancée)
+  const [financeDashboard, setFinanceDashboard] = useState<FinanceDashboard | null>(null);
+  const [wavePayments, setWavePayments] = useState<AdminPayment[]>([]);
+  const [wavePaymentFilter, setWavePaymentFilter] = useState('TO_PROCESS');
+  const [wavePaymentQuery, setWavePaymentQuery] = useState('');
+  const [sellerPayouts, setSellerPayouts] = useState<SellerPayoutItem[]>([]);
+  const [financeFeedback, setFinanceFeedback] = useState<{ msg: string; isError?: boolean } | null>(null);
+
+  const notifyFinance = useCallback((msg: string, isError = false) => {
+    setFinanceFeedback({ msg, isError });
+    window.setTimeout(() => setFinanceFeedback(null), 5000);
+  }, []);
+
+  const loadFinanceData = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const [dashRes, payRes, payoutRes] = await Promise.all([
+        financeApi.getDashboard(),
+        financeApi.getPayments({
+          status:
+            wavePaymentFilter !== 'ALL' && wavePaymentFilter !== 'TO_PROCESS'
+              ? wavePaymentFilter
+              : undefined,
+          query: wavePaymentQuery || undefined,
+          size: 100,
+        }),
+        financeApi.getPayouts({ size: 80 }),
+      ]);
+      if (dashRes.data?.data) setFinanceDashboard(dashRes.data.data);
+      if (payRes.data?.data) setWavePayments(payRes.data.data.content || []);
+      if (payoutRes.data?.data) setSellerPayouts(payoutRes.data.data.content || []);
+    } catch {
+      // Silencieux si endpoint finance indisponible
+    }
+  }, [isAdmin, wavePaymentFilter, wavePaymentQuery]);
+
+  useEffect(() => {
+    loadFinanceData();
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadFinanceData();
+      }
+    }, 15_000);
+    return () => window.clearInterval(intervalId);
+  }, [loadFinanceData]);
+
+  const handleRefreshAll = () => {
+    onRefresh();
+    loadFinanceData();
+  };
+
   const pendingModeration = dashboard?.actionItems?.pendingModerationProducts || 0;
   const pendingReports = dashboard?.actionItems?.pendingReportsAndDisputes || 0;
+  const pendingToCollect = financeDashboard
+    ? financeDashboard.pendingVerificationCount +
+      (financeDashboard.fundsVerifiedCount || 0) +
+      financeDashboard.infoRequestedCount
+    : 0;
+  const pendingSellerPayouts = financeDashboard?.pendingPayoutsCount || 0;
+  const advancedAccountingAlerts =
+    (financeDashboard?.openDisputesCount || 0) +
+    (financeDashboard?.pendingRefundsCount || 0) +
+    (financeDashboard?.openReconciliationAnomaliesCount || 0);
 
   const tabs: Array<{
     id: EasyTabType;
@@ -117,17 +192,30 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       label: 'Accueil & Chiffres',
       icon: <Home className="w-4 h-4" />,
     },
+    ...(isAdmin
+      ? [
+          {
+            id: 'to_collect' as EasyTabType,
+            label: 'À encaisser',
+            icon: <CheckCircle2 className="w-4 h-4" />,
+            badge: pendingToCollect > 0 ? pendingToCollect : undefined,
+            badgeColor: 'bg-amber-500 text-white',
+          },
+        ]
+      : []),
+    {
+      id: 'payments',
+      label: 'Argent & Séquestre',
+      icon: <ShieldCheck className="w-4 h-4" />,
+      badge: pendingSellerPayouts > 0 ? pendingSellerPayouts : undefined,
+      badgeColor: 'bg-emerald-600 text-white',
+    },
     {
       id: 'products',
       label: 'Vêtements',
       icon: <ShoppingBag className="w-4 h-4" />,
       badge: pendingModeration > 0 ? pendingModeration : undefined,
       badgeColor: 'bg-amber-500 text-white',
-    },
-    {
-      id: 'payments',
-      label: 'Argent & Séquestre',
-      icon: <ShieldCheck className="w-4 h-4" />,
     },
     {
       id: 'orders',
@@ -219,7 +307,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
 
             <button
               type="button"
-              onClick={onRefresh}
+              onClick={handleRefreshAll}
               disabled={refreshing}
               className="p-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors cursor-pointer"
               title="Actualiser les données"
@@ -275,12 +363,21 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => navigate('/finance')}
-                  className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-cyan-800 hover:bg-cyan-900 text-white border border-cyan-700 shadow-xs"
-                  title="Ouvrir l'espace Gestion Finance Wave Business"
+                  onClick={() => setActiveTab('accounting')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border shadow-xs ${
+                    activeTab === 'accounting'
+                      ? 'bg-cyan-800 text-white border-cyan-800'
+                      : 'bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border-cyan-200'
+                  }`}
+                  title="Ouvrir la comptabilité avancée (commissions, remboursements, journal, rapprochement)"
                 >
-                  <Wallet className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Gestion Finance</span>
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Comptabilité avancée</span>
+                  {advancedAccountingAlerts > 0 && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-black bg-rose-600 text-white">
+                      {advancedAccountingAlerts}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -299,7 +396,42 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       </header>
 
       {/* 3. ZONE DE CONTENU PRINCIPALE */}
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
+        {financeFeedback && (
+          <div
+            className={`p-3.5 rounded-2xl border text-xs font-bold ${
+              financeFeedback.isError
+                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}
+          >
+            {financeFeedback.msg}
+          </div>
+        )}
+
+        {isAdmin && pendingToCollect > 0 && activeTab !== 'to_collect' && (
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 text-amber-950 font-bold">
+              <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <BellRing className="w-4 h-4 animate-pulse" />
+              </span>
+              <span>
+                <strong>{pendingToCollect} paiement(s) Wave</strong> déclaré(s) en attente de confirmation.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setWavePaymentFilter('TO_PROCESS');
+                setActiveTab('to_collect');
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs cursor-pointer transition-colors"
+            >
+              Ouvrir À encaisser
+            </button>
+          </div>
+        )}
+
         {activeTab === 'overview' && (
           <EasyOverviewSection
             dashboard={dashboard}
@@ -309,6 +441,39 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             formatPrice={formatPrice}
             formatDate={formatDate}
           />
+        )}
+
+        {activeTab === 'to_collect' && isAdmin && (
+          <div className="space-y-3 animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black text-gray-900">
+                Paiements Wave à encaisser
+              </h2>
+              <InfoHoverButton
+                align="left"
+                title="Validation rapide en 1 clic"
+                text="Vérifiez simplement le montant total, le numéro Wave et l'heure sur votre téléphone Wave Business, puis cliquez sur Confirmer."
+              />
+            </div>
+            <PaymentsVerificationTab
+              payments={wavePayments}
+              statusFilter={wavePaymentFilter}
+              setStatusFilter={setWavePaymentFilter}
+              search={wavePaymentQuery}
+              setSearch={setWavePaymentQuery}
+              counts={
+                financeDashboard
+                  ? {
+                      pendingVerification: financeDashboard.pendingVerificationCount,
+                      fundsVerified: financeDashboard.fundsVerifiedCount || 0,
+                      infoRequested: financeDashboard.infoRequestedCount,
+                    }
+                  : undefined
+              }
+              onRefresh={handleRefreshAll}
+              onNotify={notifyFinance}
+            />
+          </div>
         )}
 
         {activeTab === 'products' && (
@@ -325,8 +490,21 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           <EasyPaymentsSection
             payments={payments}
             dashboard={dashboard}
+            financeDashboard={financeDashboard}
+            payouts={sellerPayouts}
+            onRefreshFinance={handleRefreshAll}
+            onNotify={notifyFinance}
             formatPrice={formatPrice}
             formatDate={formatDate}
+          />
+        )}
+
+        {activeTab === 'accounting' && isAdmin && (
+          <AdminAdvancedAccountingSection
+            isAdmin={isAdmin}
+            financeDashboard={financeDashboard}
+            onRefreshSummary={handleRefreshAll}
+            onNotify={notifyFinance}
           />
         )}
 
