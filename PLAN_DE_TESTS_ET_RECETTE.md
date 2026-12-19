@@ -29,23 +29,18 @@ flowchart TD
 
 ## 2. INVENTAIRE DES TESTS AUTOMATISÉS BACKEND (JUNIT 5 & SPRING BOOT)
 
-Le backend Spring Boot intègre **13 classes de tests automatisés** situées dans `backend/src/test/java/com/revibeflip/` :
+Le backend Spring Boot intègre **61 classes de tests automatisés** (**488 tests JUnit 5 / Spring Boot** exécutés par `./mvnw test`) situées dans `backend/src/test/java/com/revibeflip/`. Les principales classes clés sont :
 
-| Catégorie | Classe de Test | Fichier Source | Description & Portée |
-| :--- | :--- | :--- | :--- |
-| **Boot & Contexte** | `RevibeFlipBackendApplicationTests` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/RevibeFlipBackendApplicationTests.java) | Vérifie l'initialisation complète du contexte Spring Boot, l'injection des beans et la connectivité DB. |
-| **Intégration E2E** | `RevibeFlipIntegrationTests` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/RevibeFlipIntegrationTests.java) | Parcours V1 complet : Inscription $\rightarrow$ OTP $\rightarrow$ Publication $\rightarrow$ Commande $\rightarrow$ Escrow Wave $\rightarrow$ Livraison $\rightarrow$ Clôture & Review. |
-| **Sécurité RBAC** | `AdminSecurityIntegrationTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/controller/AdminSecurityIntegrationTest.java) | Vérifie le blocage HTTP 403 pour `ROLE_USER` et l'accès autorisé 200 pour `ROLE_ADMIN` sur `/api/admin/**`. |
-| **Sécurité RBAC** | `BuyerSecurityIntegrationTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/controller/BuyerSecurityIntegrationTest.java) | Vérifie l'interdiction pour un acheteur d'accéder aux données privées ou commandes d'un autre utilisateur. |
-| **Sécurité RBAC** | `SellerSecurityIntegrationTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/controller/SellerSecurityIntegrationTest.java) | Vérifie que seul le propriétaire d'un article ou de la boutique peut éditer/supprimer ses annonces. |
-| **Sécurité RBAC** | `ChatSecurityIntegrationTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/controller/ChatSecurityIntegrationTest.java) | Vérifie que seuls l'acheteur et le vendeur d'une conversation peuvent lire ou envoyer des messages/offres. |
-| **Test Unitaire** | `CartServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/CartServiceTest.java) | 326 lignes : tests de la règle mono-vendeur, exception `SellerConflictException`, conversion panier en commande, détection doublons. |
-| **Test Unitaire** | `ChatOfferServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/ChatOfferServiceTest.java) | Tests de création d'offres in-chat, acceptation/refus, contre-offre, et mise à jour du prix négocié. |
-| **Test Unitaire** | `BuyerOrderReviewServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/BuyerOrderReviewServiceTest.java) | Tests de confirmation de réception par l'acheteur, déblocage des fonds sous séquestre et soumission d'avis 1-5 étoiles. |
-| **Test Unitaire** | `SellerServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/SellerServiceTest.java) | Tests de création de profil vendeur, gestion du catalogue, changement de statut d'articles (ACTIVE $\rightarrow$ RESERVED $\rightarrow$ SOLD). |
-| **Test Unitaire** | `AdminServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/AdminServiceTest.java) | Tests du calcul des KPIs financiers (commissions totales, frais de validation), suspension d'utilisateurs et modération. |
-| **Test Unitaire** | `CmsServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/CmsServiceTest.java) | Tests de gestion des bannières promotionnelles, des pages légales (CGU/CGV) et des catégories dynamiques. |
-| **Test Unitaire** | `MediaAssetServiceTest` | [Lien](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/test/java/com/revibeflip/service/MediaAssetServiceTest.java) | Tests de validation des uploads d'images (formats JPEG/PNG/WebP autorisés, rejet des extensions exécutables). |
+| Catégorie | Classe de Test | Portée principale |
+| :--- | :--- | :--- |
+| **Boot & Contexte** | `RevibeFlipBackendApplicationTests` | Vérifie l'initialisation complète du contexte Spring Boot, l'injection des beans et la connectivité DB. |
+| **Intégration E2E** | `RevibeFlipIntegrationTests` | Parcours V1 complet : Inscription -> OTP -> Publication -> Commande -> Paiement & Séquestre -> Livraison -> Clôture & Review. |
+| **Finance & Wave** | `WaveManualFinanceIntegrationTest` | Parcours Wave Business Manuel complet : soumission référence, vérification comptable en 2 étapes (`FUNDS_VERIFIED` -> `SUCCESS`), reversements, litiges, remboursements et journal immuable. |
+| **Sécurité Production** | `ProductionAuditSecurityTests` | Audit de sécurité production (isolation des profils, absence de données ou comptes de démo, en-têtes et garde-fous). |
+| **Sécurité Paiement** | `ConcurrentPaymentSecurityTest`, `EscrowReleaseSecurityTest` | Protection anti-double-vente sous concurrence, idempotence IPN et protocole de libération séquestre en 3 temps (SEC-03). |
+| **Schéma MySQL 8** | `FlywayMigrationsValidationTest` | Validation complète de la chaîne des migrations Flyway (`V1` à `V19`) et de leur compatibilité MySQL 8. |
+| **Sécurité RBAC** | `AdminSecurityIntegrationTest`, `AdminCollaboratorSecurityIntegrationTest`, `BuyerSecurityIntegrationTest`, `SellerSecurityIntegrationTest`, `ChatSecurityIntegrationTest` | Isolation stricte des rôles (`ROLE_USER`, `ROLE_COLLABORATOR`, `ROLE_FINANCIAL_MANAGER`, `ROLE_ADMIN`) et des données privées. |
+| **Tests Unitaires Métier** | `CartServiceTest`, `ChatOfferServiceTest`, `BuyerOrderReviewServiceTest`, `SellerServiceTest`, `AdminServiceTest`, `CmsServiceTest`, `MediaAssetServiceTest`, `UploadControllerCategoryFallbackTest` | Panier mono-vendeur, offres in-chat, avis, statut articles, KPIs admin, CMS, validation médias et repli sécurisé des images catégories. |
 
 ---
 
@@ -85,12 +80,14 @@ Ce cahier détaille les scénarios de test fonctionnels à exécuter manuellemen
      - Total acheteur débité = 22 200 FCFA.
      - Commission plateforme (20%) = 4 000 FCFA.
      - Payout net vendeur = 16 000 FCFA.
-  3. Simuler le paiement Wave (`POST /api/payments/process`).
+  3. Initier le paiement réel (`POST /api/payments/initiate`) :
+     - En mode **Wave Business Manuel** (actif en production) : l'acheteur paie via le lien/QR Code Wave Business, soumet sa référence de transaction (`POST /api/payments/order/{orderId}/submit-wave-proof`), puis un Gestionnaire Financier/Admin vérifie les fonds reçus et valide définitivement (`POST /api/finance/payments/{id}/verify-funds` puis `/confirm`).
+     - En mode **Wave API Checkout / PayTech** : redirection vers la passerelle réelle et confirmation serveur par webhook signé (HMAC-SHA256 / IPN SHA-256). **Aucun paiement simulé n'existe en production** (seuls les tests automatisés dans `src/test/` utilisent des doubles de test Mockito).
 - **Résultat Attendu** :
   - Statut paiement = `SUCCESS`.
   - Statut séquestre = `LOCKED`.
   - Statut article = `SOLD` (retiré immédiatement du catalogue public pour éviter la double-vente).
-- **Vérification Code** : Couvert par `RevibeFlipIntegrationTests#testEndToEndV1Flow` (lignes 98-142).
+- **Vérification Code** : Couvert par `WaveManualFinanceIntegrationTest`, `ConcurrentPaymentSecurityTest` et `RevibeFlipIntegrationTests`.
 
 ### Scénario TC-04 : Messagerie et Négociation d'Offre In-Chat
 - **Objectif** : Vérifier le protocole d'offre de prix directe entre acheteur et vendeur.
@@ -139,7 +136,7 @@ Ce cahier détaille les scénarios de test fonctionnels à exécuter manuellemen
 | **REQ-ESCROW-01** | Frais de séquestre acheteur fixés à 1% du prix d'achat | `RevibeFlipIntegrationTests`, `CartServiceTest` | `TC-03` |
 | **REQ-ESCROW-02** | Rémunération vendeur déduite de 20% de commission de mise en relation | `RevibeFlipIntegrationTests`, `AdminServiceTest` | `TC-03` |
 | **REQ-ESCROW-03** | Blocage des fonds en séquestre jusqu'à validation acheteur | `RevibeFlipIntegrationTests`, `BuyerOrderReviewServiceTest` | `TC-03`, `TC-05` |
-| **REQ-PAY-01** | Intégration passerelles Wave et Orange Money (simulée/API) | `PaymentServiceTest`, `RevibeFlipIntegrationTests` | `TC-03` |
+| **REQ-PAY-01** | Paiement Mobile Money réel sans simulation (Wave Business Manuel vérifié en 2 étapes, Wave Checkout API HMAC-SHA256 et PayTech) | `WaveManualFinanceIntegrationTest`, `ConcurrentPaymentSecurityTest`, `EscrowReleaseSecurityTest`, `RevibeFlipIntegrationTests` | `TC-03` |
 | **REQ-CHAT-01** | Messagerie privée acheteur-vendeur et négociation d'offre de prix | `ChatSecurityIntegrationTest`, `ChatOfferServiceTest` | `TC-04` |
 | **REQ-REV-01** | Système de notation et avis vérifié après commande livrée | `BuyerOrderReviewServiceTest` | `TC-05` |
 | **REQ-ADM-01** | Tableau de bord financier et modération des comptes utilisateurs | `AdminSecurityIntegrationTest`, `AdminServiceTest` | `TC-06` |
@@ -149,7 +146,7 @@ Ce cahier détaille les scénarios de test fonctionnels à exécuter manuellemen
 ## 5. GUIDE D'EXÉCUTION DES TESTS
 
 ### 5.1 Exécution Globale de la Suite Backend
-Pour lancer l'ensemble des 13 classes de tests automatisés :
+Pour lancer l'ensemble des 61 classes de tests automatisés (488 tests) :
 ```bash
 cd backend
 ./mvnw clean test
@@ -182,7 +179,7 @@ Un résumé complet du nombre de tests exécutés, réussis, échoués ou ignor�
 
 ## 6. VALIDATION DE CONFORMITÉ & SIGN-OFF TECHNIQUE
 
-- [x] **13 classes de tests automatisés JUnit 5 / Spring Boot** implémentées et intégrées dans le code source.
+- [x] **61 classes de tests automatisés JUnit 5 / Spring Boot (488 tests)** implémentées et intégrées dans le code source (incluant `ProductionAuditSecurityTests`, `WaveManualFinanceIntegrationTest` et `FlywayMigrationsValidationTest`).
 - [x] **Tests de régression et de calcul financier** (1% séquestre, 20% commission, 2 000 FCFA livraison) validés par assertions strictes.
 - [x] **Tests d'isolation de sécurité RBAC** (accès restreint admin/buyer/seller/chat) documentés et vérifiés.
 - [x] **Cahier de recette E2E 6 étapes (TC-01 à TC-06)** formalisé pour les séances de recette utilisateur (UAT).

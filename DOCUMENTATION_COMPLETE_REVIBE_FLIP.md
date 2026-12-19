@@ -106,7 +106,7 @@ Toutes les entités se trouvent dans `backend/src/main/java/com/revibeflip/entit
   - Chaîne de filtres Spring Security (`SecurityFilterChain`).
   - Session Stateless (`SessionCreationPolicy.STATELESS`).
   - Configuration CORS permissive pour développement local (`localhost:5173`, `localhost:3000`) et production.
-  - Règles d'accès : routes publiques (`/api/v1/auth/**`, `/api/v1/products/**` en GET, `/api/v1/public-content/**`, `/swagger-ui/**`), routes vendeurs/acheteurs authentifiées, routes administratives restreintes à `ROLE_ADMIN` (`/api/v1/admin/**`).
+  - Règles d'accès : routes publiques (`/api/auth/**`, `/api/products/**` en GET, `/api/categories/**`, `/api/countries/**`, `/api/public/**`, `/swagger-ui/**`), routes vendeurs/acheteurs authentifiées, routes financières restreintes à `ROLE_ADMIN` / `ROLE_FINANCIAL_MANAGER` (`/api/finance/**`), routes administratives restreintes à `ROLE_ADMIN` / `ROLE_COLLABORATOR` (`/api/admin/**`, avec alias `/api/v1/admin/**` sur collaborateurs et maintenance).
 - [`JwtUtil.java`](file:///c:/Users/falla/Desktop/revibe-flip/backend/src/main/java/com/revibeflip/security/JwtUtil.java) :
   - Génération, validation et parsing des tokens JWT (HMAC-SHA256).
   - Extraction du nom d'utilisateur (téléphone/email), du rôle et de la date d'expiration.
@@ -179,7 +179,7 @@ Le frontend se situe dans `frontend/` et utilise Vite comme bundler :
 - [`main.tsx`](file:///c:/Users/falla/Desktop/revibe-flip/frontend/src/main.tsx) : Point d'entrée React, montage du DOM avec `createRoot` et styles globaux Tailwind.
 - [`App.tsx`](file:///c:/Users/falla/Desktop/revibe-flip/frontend/src/App.tsx) : Routeur principal (`react-router-dom`), arborescence des routes, intégration des contextes `AuthProvider` et `CartProvider`, `Navbar`, `Footer`, `AnnouncementBanner`, `CartDrawer` et `ScrollToTop`.
 - [`types/index.ts`](file:///c:/Users/falla/Desktop/revibe-flip/frontend/src/types/index.ts) : Définitions TypeScript complètes (User, Product, Order, Cart, Message, DeliveryMode, PaymentMethod).
-- [`services/api.ts`](file:///c:/Users/falla/Desktop/revibe-flip/frontend/src/services/api.ts) : Instance Axios configurée avec `baseURL: http://localhost:8080/api/v1`, intercepteur d'injection automatique du token JWT (`Bearer <token>`), gestion automatique des erreurs 401 (déconnexion) et exports modulaires (`authApi`, `productApi`, `cartApi`, `orderApi`, `paymentApi`, `chatApi`, `adminApi`, `cmsApi`).
+- `frontend/src/services/api.ts` : Instance Axios configurée avec `baseURL` issu de `VITE_API_URL` (`/api` en production derrière Nginx, `http://localhost:8080/api` en développement local), intercepteur d'injection automatique du token JWT (`Bearer <token>`), gestion automatique des erreurs 401 (déconnexion) et exports modulaires (`authApi`, `productApi`, `cartApi`, `orderApi`, `paymentApi`, `financeApi`, `chatApi`, `adminApi`, `cmsApi`).
 
 ---
 

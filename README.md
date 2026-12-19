@@ -77,12 +77,13 @@ npm start
 ## 🔐 Déploiement en Production
 
 ### 1. Configuration `.env` obligatoire
-Copiez `.env.example` vers `.env` et renseignez **toutes** les variables requises (au démarrage en `prod`, l'application refuse de démarrer si PayTech, SMS, JWT ou la BDD sont manquants) :
-- **Base de données** : `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`
-- **JWT & CORS** : `JWT_SECRET` (minimum 32 octets aléatoires), `CORS_ALLOWED_ORIGINS` (domaines exacts, sans `*`)
-- **PayTech** : `PAYTECH_API_KEY`, `PAYTECH_API_SECRET`, `PAYTECH_ENV` (`test` ou `prod`), `PAYTECH_IPN_URL`, `PAYTECH_SUCCESS_URL`, `PAYTECH_CANCEL_URL`
-- **SMS OTP** : `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`
-- **Bootstrap du 1er Administrateur** : `REVIBE_BOOTSTRAP_ADMIN_PHONE`, `REVIBE_BOOTSTRAP_ADMIN_EMAIL`, `REVIBE_BOOTSTRAP_ADMIN_PASSWORD` (min. 12 caractères avec majuscule, minuscule, chiffre et caractère spécial — changement imposé à la première connexion)
+Copiez `.env.example` vers `.env` et renseignez les variables requises (au démarrage en `prod`, l'application exige la BDD et `REVIBE_JWT_SECRET`, et vérifie PayTech si `WAVE_PAYMENT_MODE=PAYTECH_LEGACY`) :
+- **Base de données** : `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`
+- **JWT & CORS** : `REVIBE_JWT_SECRET` (minimum 32 octets aléatoires), `REVIBE_CORS_ALLOWED_ORIGINS` (domaines exacts, sans `*`)
+- **Wave Business (actif par défaut)** : `WAVE_PAYMENT_MODE` (`WAVE_MANUAL` ou `WAVE_API`), `WAVE_PAYMENT_LINK`, `WAVE_MERCHANT_NAME`, `WAVE_MERCHANT_PHONE`, `WAVE_SUCCESS_URL`, `WAVE_ERROR_URL` *(et `WAVE_API_KEY`, `WAVE_WEBHOOK_SECRET` pour le mode `WAVE_API`)*
+- **PayTech (optionnel en mode `WAVE_MANUAL`)** : `PAYTECH_API_KEY`, `PAYTECH_API_SECRET`, `PAYTECH_ENV` (`test` ou `prod`), `PAYTECH_IPN_URL`, `PAYTECH_SUCCESS_URL`, `PAYTECH_CANCEL_URL`, `PAYTECH_TRANSFER_CALLBACK_URL`, `PAYTECH_ALLOWED_IPS`
+- **SMS OTP** : `SMS_PROVIDER`, `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`
+- **Bootstrap du 1er Administrateur** : `REVIBE_BOOTSTRAP_ADMIN_PHONE`, `REVIBE_BOOTSTRAP_ADMIN_PASSWORD` (min. 12 caractères avec majuscule, minuscule, chiffre et caractère spécial — changement imposé à la première connexion)
 
 ### 2. Build Production (sans données ni classes dev)
 ```bash

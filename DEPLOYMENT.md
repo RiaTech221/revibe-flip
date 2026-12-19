@@ -93,31 +93,40 @@ Adaptez les valeurs critiques suivantes pour la production (voir aussi `.env.exa
 SPRING_PROFILES_ACTIVE=prod
 
 # Base de données MySQL (utilisateur applicatif non-root)
-DB_NAME=revibeflip
-DB_USERNAME=revibeflip_user
-DB_PASSWORD=<MOT_DE_PASSE_BDD_ROBUSTE>
+MYSQL_DATABASE=revibeflip
+MYSQL_USER=revibeflip_user
+MYSQL_PASSWORD=<MOT_DE_PASSE_BDD_ROBUSTE>
 MYSQL_ROOT_PASSWORD=<MOT_DE_PASSE_ROOT_ROBUSTE>
 
-# Clé secrète JWT (min. 32 octets aléatoires : openssl rand -hex 32)
-JWT_SECRET=<COLLEZ_VOTRE_CLE_SECRETE_ICI>
-JWT_EXPIRATION_MS=900000
-CORS_ALLOWED_ORIGINS=https://revibeflip.com,https://www.revibeflip.com
+# Clé secrète JWT (min. 32 octets aléatoires : openssl rand -base64 48)
+REVIBE_JWT_SECRET=<COLLEZ_VOTRE_CLE_SECRETE_ICI>
+REVIBE_JWT_ACCESS_EXPIRATION_MS=900000
+REVIBE_CORS_ALLOWED_ORIGINS=https://revibeflip.tech,https://www.revibeflip.tech
 
-# PayTech (https://doc.paytech.sn)
+# Wave Business (mode WAVE_MANUAL actif par défaut)
+WAVE_PAYMENT_MODE=WAVE_MANUAL
+WAVE_PAYMENT_LINK=<LIEN_MARCHAND_WAVE_HTTPS>
+WAVE_MERCHANT_NAME=ReVibe FliP Wave Business
+WAVE_MERCHANT_PHONE=+221XXXXXXXXX
+WAVE_SUCCESS_URL=https://revibeflip.tech/payment/success
+WAVE_ERROR_URL=https://revibeflip.tech/payment/cancel
+
+# PayTech (optionnel en mode WAVE_MANUAL — https://doc.paytech.sn)
 PAYTECH_API_KEY=<VOTRE_CLE_API_PAYTECH>
 PAYTECH_API_SECRET=<VOTRE_SECRET_PAYTECH>
 PAYTECH_ENV=prod
-PAYTECH_IPN_URL=https://revibeflip.com/api/payments/ipn
-PAYTECH_SUCCESS_URL=https://revibeflip.com/orders/payment-return?status=success
-PAYTECH_CANCEL_URL=https://revibeflip.com/orders/payment-return?status=cancel
-PAYTECH_TRANSFER_CALLBACK_URL=https://revibeflip.com/api/payments/transfer-ipn
+PAYTECH_IPN_URL=https://api.revibeflip.tech/api/payments/ipn
+PAYTECH_SUCCESS_URL=https://revibeflip.tech/orders/payment-return?status=success
+PAYTECH_CANCEL_URL=https://revibeflip.tech/orders/payment-return?status=cancel
+PAYTECH_TRANSFER_CALLBACK_URL=https://api.revibeflip.tech/api/payments/transfer-ipn
+PAYTECH_ALLOWED_IPS=
 
 # SMS OTP & Bootstrap du 1er Administrateur
 SMS_API_URL=<URL_API_SMS>
 SMS_API_KEY=<CLE_API_SMS>
 SMS_SENDER_ID=ReVibeFliP
 REVIBE_BOOTSTRAP_ADMIN_PHONE=+221XXXXXXXXX
-REVIBE_BOOTSTRAP_ADMIN_EMAIL=admin@revibeflip.com
+REVIBE_BOOTSTRAP_ADMIN_EMAIL=admin@revibeflip.tech
 REVIBE_BOOTSTRAP_ADMIN_PASSWORD=<MOT_DE_PASSE_ADMIN_12_CHARS_FORT>
 ```
 
