@@ -68,6 +68,26 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
   const [editingPhoneMobile, setEditingPhoneMobile] = useState(
     !Boolean(existingPayment?.payerPhoneNumber || defaultPhone)
   );
+  const waveOpenedStorageKey = `revibe_wave_opened_${orderId}`;
+  const [hasOpenedWave, setHasOpenedWave] = useState<boolean>(() => {
+    if (existingPayment?.status === 'INFO_REQUESTED' || existingPayment?.waveTransactionReference) {
+      return true;
+    }
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage.getItem(`revibe_wave_opened_${orderId}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleOpenWaveClick = () => {
+    setHasOpenedWave(true);
+    try {
+      window.sessionStorage.setItem(waveOpenedStorageKey, '1');
+    } catch {
+      // Ignore storage error
+    }
+  };
 
   useEffect(() => {
     if (!initialMerchantPhone || !initialInstructions || !initialPaymentLink) {
@@ -292,17 +312,18 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                 href={resolvedPaymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleOpenWaveClick}
                 className="w-full min-h-[48px] py-3.5 sm:py-3 px-4 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <ExternalLink className="w-4 h-4 shrink-0" />
                 <span>Ouvrir Wave ({amount.toLocaleString('fr-FR')} FCFA)</span>
               </a>
 
-              {/* 2. Sur téléphone (< sm) : gros bouton J'ai effectué le paiement directement sous Ouvrir Wave, sans scroller */}
+              {/* 2. Sur téléphone (< sm) : désactivé tant que Ouvrir Wave n'a pas été cliqué */}
               <button
                 type="submit"
-                disabled={submitting || uploadingProof || !canSubmit}
-                className="sm:hidden w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                disabled={submitting || uploadingProof || !canSubmit || !hasOpenedWave}
+                className="sm:hidden w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
