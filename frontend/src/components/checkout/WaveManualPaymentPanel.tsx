@@ -282,14 +282,6 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
             ) : null}
 
             <div className="flex-1 w-full space-y-2.5">
-              <p className="text-[11px] text-slate-700 leading-relaxed">
-                <span className="sm:hidden">
-                  Touchez le bouton ci-dessous pour ouvrir Wave avec le montant exact prérempli.
-                </span>
-                <span className="hidden sm:inline">
-                  Scannez ce QR Code avec votre téléphone ou cliquez ci-dessous pour ouvrir directement Wave avec le montant exact prérempli.
-                </span>
-              </p>
               <a
                 href={resolvedPaymentLink}
                 target="_blank"
