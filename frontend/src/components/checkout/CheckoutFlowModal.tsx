@@ -84,6 +84,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
   const [processingOrder, setProcessingOrder] = useState(false);
   const [pendingOrderId, setPendingOrderId] = useState<number | null>(null);
   const [waveManualSession, setWaveManualSession] = useState<PaymentInitiationResponse | null>(null);
+  const [waveProofSubmitted, setWaveProofSubmitted] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<PaymentErrorDescription | null>(null);
   const submitLockRef = useRef(false);
@@ -121,11 +122,28 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
   const handleBack = () => {
     setValidationError(null);
     setPaymentError(null);
+    if (waveManualSession) {
+      if (waveProofSubmitted) {
+        onClose();
+        return;
+      }
+      setWaveManualSession(null);
+      setStep('CONFIRMATION');
+      return;
+    }
     if (step === 'DELIVERY') {
       onClose();
       return;
     }
     setStep(prevCheckoutStep(step));
+  };
+
+  const handleGoToStep = (targetStep: CheckoutStepId) => {
+    if (processingOrder || waveProofSubmitted) return;
+    setValidationError(null);
+    setPaymentError(null);
+    setWaveManualSession(null);
+    setStep(targetStep);
   };
 
   const handleConfirmAndPay = async () => {
@@ -150,26 +168,34 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
     setProcessingOrder(true);
 
     try {
+      const deliveryPayload = {
+        deliveryMode,
+        deliveryAddress:
+          deliveryMode === 'HOME_DELIVERY'
+            ? deliveryAddress
+            : 'Remise en main propre convenue',
+        deliveryCity,
+        deliveryPhone,
+        deliveryNotes,
+      };
       let orderId = pendingOrderId;
-      if (!orderId) {
-        const deliveryPayload = {
-          deliveryMode,
-          deliveryAddress:
-            deliveryMode === 'HOME_DELIVERY'
-              ? deliveryAddress
-              : 'Remise en main propre convenue',
-          deliveryCity,
-          deliveryPhone,
-          deliveryNotes,
-        };
-        const orderRes = isCartCheckout
-          ? await cartApi.checkout(deliveryPayload)
-          : await orderApi.create({
-              productId: primaryProduct.id,
-              ...deliveryPayload,
-            });
+      if (!isCartCheckout) {
+        // Le backend réutilise automatiquement la commande PENDING_PAYMENT existante
+        // pour cet acheteur/article et met à jour adresse, mode de livraison et montant sans doublon.
+        const orderRes = await orderApi.create({
+          productId: primaryProduct.id,
+          ...deliveryPayload,
+        });
         orderId = orderRes.data.data.id;
         setPendingOrderId(orderId);
+      } else if (!orderId) {
+        const orderRes = await cartApi.checkout(deliveryPayload);
+        orderId = orderRes.data.data.id;
+        setPendingOrderId(orderId);
+      }
+
+      if (!orderId) {
+        throw new Error('Impossible de préparer la commande.');
       }
 
       const payRes = await paymentApi.initiate({
@@ -237,15 +263,25 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       footer={
         waveManualSession ? (
           <div className="flex items-center justify-between gap-3">
+            {!waveProofSubmitted && (
+              <button
+                type="button"
+                onClick={handleBack}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Étape précédente</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
                 onClose();
                 navigate(`/orders/${waveManualSession.orderId}`);
               }}
-              className="w-full py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
             >
-              Voir la commande et payer plus tard
+              {waveProofSubmitted ? 'Voir ma commande' : 'Voir la commande et payer plus tard'}
             </button>
           </div>
         ) : (
@@ -289,24 +325,48 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       }
     >
       {waveManualSession ? (
-        <WaveManualPaymentPanel
-          orderId={waveManualSession.orderId}
-          orderNumber={waveManualSession.orderNumber}
-          amount={waveManualSession.amount}
-          defaultPhone={paymentPhone || deliveryPhone}
-          merchantName={waveManualSession.merchantName}
-          merchantPhone={waveManualSession.merchantPhone}
-          instructionsText={waveManualSession.instructionsText}
-          paymentLink={waveManualSession.paymentLink}
-          waveLinkAvailable={waveManualSession.waveLinkAvailable}
-          onGoToOrder={() => {
-            onClose();
-            navigate(`/orders/${waveManualSession.orderId}`);
-          }}
-        />
+        <div className="space-y-3">
+          {!waveProofSubmitted && (
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-purple-700 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Retour à l&apos;étape précédente (modifier livraison ou numéro)</span>
+            </button>
+          )}
+          <WaveManualPaymentPanel
+            orderId={waveManualSession.orderId}
+            orderNumber={waveManualSession.orderNumber}
+            amount={waveManualSession.amount}
+            defaultPhone={paymentPhone || deliveryPhone}
+            merchantName={waveManualSession.merchantName}
+            merchantPhone={waveManualSession.merchantPhone}
+            instructionsText={waveManualSession.instructionsText}
+            paymentLink={waveManualSession.paymentLink}
+            waveLinkAvailable={waveManualSession.waveLinkAvailable}
+            onProofSubmitted={() => setWaveProofSubmitted(true)}
+            onGoToOrder={() => {
+              onClose();
+              navigate(`/orders/${waveManualSession.orderId}`);
+            }}
+          />
+        </div>
       ) : (
       <div className="space-y-4">
-        {/* Indicateur des 3 étapes */}
+        {/* Retour rapide + Indicateur des 3 étapes cliquables */}
+        {stepIndex > 0 && (
+          <button
+            type="button"
+            onClick={handleBack}
+            disabled={processingOrder}
+            className="inline-flex items-center gap-1 text-xs font-bold text-gray-600 hover:text-purple-700 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Retour à l&apos;étape précédente ({CHECKOUT_STEPS[stepIndex - 1]?.label})</span>
+          </button>
+        )}
         <ol className="grid grid-cols-3 gap-2 text-[11px]">
           {CHECKOUT_STEPS.map((s, idx) => {
             const isCurrent = idx === stepIndex;
@@ -315,15 +375,29 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
               <li
                 key={s.id}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`px-2.5 py-1.5 rounded-xl text-center font-bold border ${
-                  isCurrent
-                    ? 'bg-purple-50 border-purple-300 text-purple-800'
-                    : isDone
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                    : 'bg-gray-50 border-gray-200 text-gray-400'
-                }`}
               >
-                {idx + 1}. {s.label}
+                {isDone ? (
+                  <button
+                    type="button"
+                    onClick={() => handleGoToStep(s.id)}
+                    disabled={processingOrder}
+                    className="w-full px-2.5 py-1.5 rounded-xl text-center font-bold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
+                    title={`Revenir à l'étape ${s.label}`}
+                  >
+                    <ChevronLeft className="w-3 h-3 shrink-0" />
+                    <span>{idx + 1}. {s.label}</span>
+                  </button>
+                ) : (
+                  <div
+                    className={`px-2.5 py-1.5 rounded-xl text-center font-bold border ${
+                      isCurrent
+                        ? 'bg-purple-50 border-purple-300 text-purple-800'
+                        : 'bg-gray-50 border-gray-200 text-gray-400'
+                    }`}
+                  >
+                    {idx + 1}. {s.label}
+                  </div>
+                )}
               </li>
             );
           })}
