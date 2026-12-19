@@ -84,7 +84,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
   const instructions =
     initialInstructions ||
     config?.instructions ||
-    'Scannez le QR Code Wave avec votre téléphone (ou cliquez sur le bouton Wave), payez le montant exact, puis saisissez votre ID de transaction Wave ci-dessous.';
+    'Payez le montant exact via le bouton ou le QR Code Wave ci-dessous, puis cliquez sur « J’ai effectué le paiement » pour lancer la vérification rapide.';
 
   useEffect(() => {
     let cancelled = false;
@@ -137,25 +137,28 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
   };
 
   const normalizedWaveRef = waveRef.trim().replace(/\s+/g, '').toUpperCase();
-  const isWaveRefValid = /^[A-Z0-9\-_./]{6,120}$/.test(normalizedWaveRef);
+  const isWaveRefValid =
+    normalizedWaveRef.length === 0 || /^[A-Z0-9\-_./]{6,120}$/.test(normalizedWaveRef);
+  const cleanPayerPhone = payerPhone.trim();
+  const canSubmit = Boolean(cleanPayerPhone || normalizedWaveRef) && isWaveRefValid;
 
   const handleSubmitProof = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!normalizedWaveRef) {
-      setError('La référence de transaction Wave est obligatoire pour vérifier votre paiement.');
+    if (!cleanPayerPhone && !normalizedWaveRef) {
+      setError('Indiquez votre numéro Wave utilisé pour payer (ou votre référence Wave).');
       return;
     }
     if (!isWaveRefValid) {
-      setError('Saisissez une référence Wave valide (au moins 6 caractères, lettres et chiffres de votre reçu Wave).');
+      setError('Si vous renseignez une référence Wave, elle doit contenir au moins 6 caractères (lettres et chiffres).');
       return;
     }
     setSubmitting(true);
     setError(null);
     try {
       const res = await paymentApi.submitWaveProof(orderId, {
-        waveTransactionReference: normalizedWaveRef,
+        waveTransactionReference: normalizedWaveRef || undefined,
         proofImageUrl: proofUrl || undefined,
-        payerPhoneNumber: payerPhone.trim() || undefined,
+        payerPhoneNumber: cleanPayerPhone || undefined,
         buyerNotes: buyerNotes.trim() || undefined,
       });
       if (res.data?.data) {
@@ -165,7 +168,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          "Une erreur est survenue lors de l'envoi de votre référence Wave."
+          "Une erreur est survenue lors de l'envoi de votre confirmation de paiement."
       );
     } finally {
       setSubmitting(false);
@@ -199,11 +202,20 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
               : 'Vous avez payé cet article — Vérification en cours'}
           </h4>
           <p className={`${isFundsVerified ? 'text-cyan-900' : 'text-amber-900'} leading-relaxed max-w-md mx-auto`}>
-            Votre référence Wave <strong className="font-mono">{submittedPayment.waveTransactionReference}</strong>{' '}
+            Votre déclaration de paiement de <strong>{amount.toLocaleString('fr-FR')} FCFA</strong>{' '}
+            {submittedPayment.waveTransactionReference ? (
+              <>
+                (réf. <strong className="font-mono">{submittedPayment.waveTransactionReference}</strong>)
+              </>
+            ) : submittedPayment.payerPhoneNumber ? (
+              <>
+                (depuis le <strong className="font-mono">{submittedPayment.payerPhoneNumber}</strong>)
+              </>
+            ) : null}{' '}
             pour la commande <strong className="font-mono">{orderNumber}</strong>{' '}
             {isFundsVerified
               ? 'a bien été constatée sur Wave Business. La validation définitive prend encore un instant ; vous pourrez suivre votre commande dès confirmation.'
-              : 'a bien été enregistrée. Notre équipe financière doit vérifier la transaction sur Wave Business : cela peut prendre quelques minutes. Dès que la vérification est terminée, vous recevrez une notification et pourrez suivre votre commande.'}
+              : 'a bien été envoyée. L’administrateur vérifie la réception sur Wave Business : dès validation, vous recevrez une notification et le vendeur préparera votre commande.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] font-bold">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
@@ -366,30 +378,47 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
         </div>
       )}
 
-      <div className="space-y-1.5">
+      <div className="space-y-2 p-4 rounded-2xl bg-purple-50/60 border border-purple-200">
         <div className="flex items-center justify-between gap-2">
           <label className="block font-black text-gray-900">
-            2. Référence / ID de transaction Wave
+            2. Confirmer votre paiement en 1 clic
           </label>
-          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-            Obligatoire
+          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            Rapide
           </span>
         </div>
-        <input
-          type="text"
-          required
-          minLength={6}
-          value={waveRef}
-          onChange={(e) => {
-            setWaveRef(e.target.value);
-            if (error) setError(null);
-          }}
-          placeholder="Ex. T241215WAVE88912 (copiez l'ID sur votre reçu Wave)"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-300 font-mono font-bold uppercase text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
-        />
-        <p className="text-[11px] text-gray-500">
-          Ouvrez votre reçu dans l&apos;application Wave et recopiez l&apos;<strong>ID de transaction</strong> (minimum 6 caractères) afin que notre équipe financière vérifie votre paiement rapidement.
-        </p>
+        <div>
+          <label className="block text-[11px] font-bold text-gray-700 mb-1">
+            Numéro Wave utilisé pour payer
+          </label>
+          <input
+            type="tel"
+            required={!normalizedWaveRef}
+            value={payerPhone}
+            onChange={(e) => {
+              setPayerPhone(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="Ex. +221 77 123 45 67"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+          />
+          <p className="text-[11px] text-gray-500 mt-1">
+            Pré-rempli avec votre numéro. Modifiez-le uniquement si vous avez payé depuis le téléphone d&apos;un proche.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting || uploadingProof || !canSubmit}
+          className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors mt-2"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          <span>
+            {submitting
+              ? 'Envoi de votre confirmation...'
+              : `J'ai effectué le paiement (${amount.toLocaleString('fr-FR')} FCFA)`}
+          </span>
+        </button>
       </div>
 
       <div>
@@ -402,7 +431,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
           <span>
             {showOptionalFields
               ? 'Masquer les options facultatives'
-              : 'Options facultatives (capture d’écran, numéro émetteur, note)'}
+              : 'Options facultatives (ID de transaction Wave, capture d’écran, note)'}
           </span>
         </button>
 
@@ -410,13 +439,16 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
           <div className="mt-3 space-y-3 p-3 rounded-xl bg-gray-50/80 border border-gray-200">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Numéro Wave émetteur</label>
+                <label className="block font-bold text-gray-700 mb-1">ID de transaction Wave (facultatif)</label>
                 <input
-                  type="tel"
-                  value={payerPhone}
-                  onChange={(e) => setPayerPhone(e.target.value)}
-                  placeholder="Ex. +221 77 123 45 67"
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                  type="text"
+                  value={waveRef}
+                  onChange={(e) => {
+                    setWaveRef(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Ex. T241215WAVE88912"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 font-mono uppercase text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
                 />
               </div>
               <div>
@@ -472,15 +504,6 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
           Séquestre protégé : votre paiement est vérifié sur Wave Business avant validation définitive de la commande.
         </span>
       </div>
-
-      <button
-        type="submit"
-        disabled={submitting || uploadingProof || !isWaveRefValid}
-        className="w-full py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs shadow-md shadow-purple-700/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-      >
-        <CheckCircle2 className="w-4 h-4" />
-        <span>{submitting ? 'Envoi en cours...' : 'Valider mon paiement Wave'}</span>
-      </button>
     </form>
   );
 };

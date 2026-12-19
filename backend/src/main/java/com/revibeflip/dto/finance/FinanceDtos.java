@@ -67,10 +67,9 @@ public class FinanceDtos {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class SubmitWaveProofRequest {
-        @NotBlank(message = "La référence de transaction Wave est obligatoire")
-        @Size(min = 6, max = 120, message = "La référence Wave doit contenir entre 6 et 120 caractères")
+        @Size(max = 120, message = "La référence Wave ne doit pas dépasser 120 caractères")
         @jakarta.validation.constraints.Pattern(
-                regexp = "^[A-Za-z0-9\\-_./ ]+$",
+                regexp = "^$|^[A-Za-z0-9\\-_./ ]+$",
                 message = "La référence Wave ne doit contenir que des lettres, chiffres ou tirets"
         )
         private String waveTransactionReference;
@@ -298,7 +297,6 @@ public class FinanceDtos {
         @DecimalMin(value = "1.00", message = "Le montant doit être positif")
         private BigDecimal amountSent;
 
-        @NotBlank(message = "La référence de transaction Wave est obligatoire")
         @Size(max = 120)
         private String waveTransferReference;
 

@@ -1085,11 +1085,27 @@ public class PaymentService {
             throw new IllegalStateException("Ce paiement a déjà été confirmé ou remboursé.");
         }
 
-        String cleanWaveRef = request.getWaveTransactionReference().trim().replaceAll("\\s+", "").toUpperCase(java.util.Locale.ROOT);
-        if (cleanWaveRef.length() < 6) {
-            throw new IllegalArgumentException("La référence de transaction Wave est obligatoire (au moins 6 caractères).");
+        String rawWaveRef = request.getWaveTransactionReference() != null ? request.getWaveTransactionReference().trim() : "";
+        String cleanWaveRef = null;
+        if (!rawWaveRef.isEmpty()) {
+            cleanWaveRef = rawWaveRef.replaceAll("\\s+", "").toUpperCase(java.util.Locale.ROOT);
+            if (cleanWaveRef.length() < 6) {
+                throw new IllegalArgumentException("Si vous indiquez une référence Wave, elle doit contenir au moins 6 caractères.");
+            }
+            assertWaveReferenceAvailable(cleanWaveRef, order.getId());
         }
-        assertWaveReferenceAvailable(cleanWaveRef, order.getId());
+
+        String resolvedPayerPhone = (request.getPayerPhoneNumber() != null && !request.getPayerPhoneNumber().isBlank())
+                ? request.getPayerPhoneNumber().trim()
+                : (payment.getPayerPhoneNumber() != null && !payment.getPayerPhoneNumber().isBlank()
+                    ? payment.getPayerPhoneNumber().trim()
+                    : (order.getDeliveryPhone() != null && !order.getDeliveryPhone().isBlank()
+                        ? order.getDeliveryPhone().trim()
+                        : buyer.getPhone()));
+
+        if (cleanWaveRef == null && (resolvedPayerPhone == null || resolvedPayerPhone.isBlank())) {
+            throw new IllegalArgumentException("Indiquez votre numéro Wave payeur ou votre référence de transaction Wave.");
+        }
 
         // Réserver atomiquement le(s) article(s) uniquement au moment où l'acheteur déclare son paiement Wave
         boolean alreadyReservedByThisOrder = payment.getStatus() == PaymentStatus.PENDING_VERIFICATION
@@ -1105,14 +1121,14 @@ public class PaymentService {
         payment.setProviderMode(PaymentProviderMode.WAVE_MANUAL);
         payment.setPaymentMethod(PaymentMethod.WAVE);
         payment.setTransactionReference(order.getOrderNumber());
-        payment.setWaveTransactionReference(cleanWaveRef);
+        if (cleanWaveRef != null) {
+            payment.setWaveTransactionReference(cleanWaveRef);
+        }
         if (request.getProofImageUrl() != null && !request.getProofImageUrl().isBlank()) {
             payment.setProofImageUrl(request.getProofImageUrl().trim());
         }
-        if (request.getPayerPhoneNumber() != null && !request.getPayerPhoneNumber().isBlank()) {
-            payment.setPayerPhoneNumber(request.getPayerPhoneNumber().trim());
-        } else if (payment.getPayerPhoneNumber() == null) {
-            payment.setPayerPhoneNumber(buyer.getPhone());
+        if (resolvedPayerPhone != null && !resolvedPayerPhone.isBlank()) {
+            payment.setPayerPhoneNumber(resolvedPayerPhone);
         }
         payment.setProofSubmittedAt(LocalDateTime.now());
         payment.setStatus(PaymentStatus.PENDING_VERIFICATION);
@@ -1131,6 +1147,8 @@ public class PaymentService {
 
         Payment saved = paymentRepository.save(payment);
 
+        String refSummary = cleanWaveRef != null ? "Réf. " + cleanWaveRef : "Tél. Wave " + resolvedPayerPhone;
+
         financialJournalService.recordOperation(
                 FinancialOperationType.PAYMENT_SUBMITTED,
                 saved.getAmount(),
@@ -1139,7 +1157,7 @@ public class PaymentService {
                 buyer,
                 PaymentStatus.PENDING_VERIFICATION.name(),
                 cleanWaveRef,
-                "Justificatif de paiement Wave transmis pour la commande " + order.getOrderNumber() + " (en attente de vérification)",
+                "Déclaration de paiement Wave transmise pour la commande " + order.getOrderNumber() + " (" + refSummary + ", en attente de vérification)",
                 request.getBuyerNotes(),
                 null
         );
@@ -1147,8 +1165,8 @@ public class PaymentService {
         notificationService.createNotification(
                 buyer,
                 "Paiement en attente de vérification",
-                "Votre référence Wave (" + cleanWaveRef + ") pour la commande " + order.getOrderNumber()
-                        + " a bien été enregistrée. Elle est en cours de vérification sur notre compte Wave Business.",
+                "Votre déclaration de paiement Wave (" + refSummary + ") pour la commande " + order.getOrderNumber()
+                        + " a bien été enregistrée. L'administrateur vérifie la réception sur Wave Business.",
                 NotificationType.PAYMENT_PENDING_VERIFICATION,
                 "/orders/" + order.getId()
         );
@@ -1156,9 +1174,9 @@ public class PaymentService {
         financialJournalService.notifyFinanceAndAdmins(
                 java.util.Set.of(Role.ROLE_FINANCIAL_MANAGER, Role.ROLE_ADMIN),
                 NotificationType.PAYMENT_PENDING_VERIFICATION,
-                "Nouveau paiement Wave à vérifier",
-                "L'acheteur " + buyer.getFullName() + " a déclaré un paiement Wave de "
-                        + saved.getAmount().toPlainString() + " FCFA (Réf. " + cleanWaveRef + ") pour la commande " + order.getOrderNumber() + ".",
+                "Nouveau paiement Wave à confirmer",
+                buyer.getFullName() + " (" + resolvedPayerPhone + ") déclare avoir payé "
+                        + saved.getAmount().toPlainString() + " FCFA (" + refSummary + ") pour la commande " + order.getOrderNumber() + ".",
                 "/finance?tab=payments"
         );
 

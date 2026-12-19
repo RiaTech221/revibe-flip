@@ -171,7 +171,10 @@ public class SellerPayoutService {
             throw new IllegalStateException("Reversement bloqué : un litige est toujours en cours sur cette commande.");
         }
 
-        String waveRef = request.getWaveTransferReference().trim();
+        String rawWaveRef = request.getWaveTransferReference() != null ? request.getWaveTransferReference().trim() : "";
+        String waveRef = rawWaveRef.isEmpty()
+                ? "WV-PAYOUT-" + order.getOrderNumber() + "-" + System.currentTimeMillis()
+                : rawWaveRef;
         if (sellerPayoutRepository.existsByWaveTransferReference(waveRef)) {
             throw new IllegalStateException("Cette référence de virement Wave (" + waveRef + ") est déjà utilisée sur un autre reversement.");
         }

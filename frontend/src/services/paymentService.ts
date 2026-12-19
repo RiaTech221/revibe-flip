@@ -22,7 +22,7 @@ export interface PaymentInitiationResponse {
 }
 
 export interface SubmitWaveProofPayload {
-  waveTransactionReference: string;
+  waveTransactionReference?: string;
   proofImageUrl?: string;
   payerPhoneNumber?: string;
   buyerNotes?: string;

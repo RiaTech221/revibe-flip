@@ -103,7 +103,10 @@ public class OrderService {
         int reservationHours = platformSettingRepository.findFirstByOrderByIdAsc()
                 .map(PlatformSetting::getReservationDurationHours)
                 .orElse(24);
-        LocalDateTime reservationExpiresAt = LocalDateTime.now().plusHours(reservationHours);
+        LocalDateTime now = LocalDateTime.now();
+        // Fenêtre courte (2h max) tant que le paiement n'a pas été déclaré ; prolongée à 24h dès la déclaration Wave
+        int draftHours = Math.min(2, Math.max(1, reservationHours));
+        LocalDateTime reservationExpiresAt = now.plusHours(draftHours);
 
         // Point 4 : Taux configurables lus depuis la base de données (PlatformSetting)
         BigDecimal rawCommissionPct = platformSettingRepository.findFirstByOrderByIdAsc()
@@ -131,6 +134,83 @@ public class OrderService {
         // Platform commission on the product sale
         BigDecimal platformCommission = itemPrice.multiply(currentCommissionRate).setScale(0, RoundingMode.HALF_UP);
         BigDecimal sellerPayout = itemPrice.subtract(platformCommission);
+
+        // Anti-doublon : réutiliser une commande PENDING_PAYMENT déjà ouverte par ce même acheteur sur ce même article
+        List<Order> existingPendingOrders = orderRepository.findByBuyerIdAndProductIdAndStatusOrderByCreatedAtDesc(
+                buyer.getId(), product.getId(), OrderStatus.PENDING_PAYMENT
+        );
+        if (existingPendingOrders != null && !existingPendingOrders.isEmpty()) {
+            for (Order existing : existingPendingOrders) {
+                if (existing.getChatOfferId() != null) {
+                    continue;
+                }
+                if (existing.getItems() != null && existing.getItems().size() > 1) {
+                    continue;
+                }
+                Payment existingPayment = paymentRepository.findByOrderId(existing.getId()).orElse(null);
+                boolean proofAlreadySubmitted = existingPayment != null && (
+                        existingPayment.getStatus() == PaymentStatus.PENDING_VERIFICATION
+                                || existingPayment.getStatus() == PaymentStatus.FUNDS_VERIFIED
+                                || existingPayment.getStatus() == PaymentStatus.INFO_REQUESTED
+                                || existingPayment.getStatus() == PaymentStatus.SUCCESS
+                );
+                if (proofAlreadySubmitted) {
+                    return enrichOrderDtoForViewer(existing, buyer);
+                }
+
+                boolean isExpired = existing.getReservationExpiresAt() != null
+                        && now.isAfter(existing.getReservationExpiresAt());
+                if (isExpired) {
+                    existing.setStatus(OrderStatus.EXPIRED);
+                    orderRepository.save(existing);
+                    if (existingPayment != null && existingPayment.getStatus() == PaymentStatus.INITIATED) {
+                        existingPayment.setStatus(PaymentStatus.FAILED);
+                        paymentRepository.save(existingPayment);
+                    }
+                    continue;
+                }
+
+                // Réutilisation propre : mettre à jour livraison et montants sans créer de doublon
+                existing.setOriginalPrice(itemPrice);
+                existing.setAgreedPrice(itemPrice);
+                existing.setItemPrice(itemPrice);
+                existing.setValidationFee(validationFee);
+                existing.setDeliveryFee(deliveryFee);
+                existing.setTotalAmount(totalAmount);
+                existing.setPlatformCommission(platformCommission);
+                existing.setCommissionRateApplied(rawCommissionPct);
+                existing.setValidationFeeRateApplied(rawValidationFeePct);
+                existing.setSellerPayout(sellerPayout);
+                existing.setDeliveryMode(request.getDeliveryMode());
+                existing.setDeliveryAddress(request.getDeliveryAddress());
+                existing.setDeliveryCity(request.getDeliveryCity() != null ? request.getDeliveryCity() : "Dakar");
+                existing.setDeliveryPhone(request.getDeliveryPhone() != null ? request.getDeliveryPhone() : buyer.getPhone());
+                existing.setDeliveryNotes(request.getDeliveryNotes());
+                existing.setReservationExpiresAt(reservationExpiresAt);
+                Order reusedOrder = orderRepository.save(existing);
+
+                deliveryRepository.findByOrderId(reusedOrder.getId()).ifPresent(d -> {
+                    d.setMode(request.getDeliveryMode());
+                    d.setCarrierName(DeliveryMode.HOME_DELIVERY.equals(request.getDeliveryMode())
+                            ? "Express Moto Dakar"
+                            : "Remise en main propre");
+                    deliveryRepository.save(d);
+                });
+
+                if (existingPayment != null && (existingPayment.getStatus() == PaymentStatus.INITIATED
+                        || existingPayment.getStatus() == PaymentStatus.FAILED
+                        || existingPayment.getStatus() == PaymentStatus.REJECTED)) {
+                    existingPayment.setAmount(totalAmount);
+                    existingPayment.setValidationFee(validationFee);
+                    paymentRepository.save(existingPayment);
+                }
+
+                cleanupProductFromBuyerCart(buyer.getId(), product.getId());
+                log.info("Commande PENDING_PAYMENT réutilisée sans doublon : {} (acheteur={}, produit={})",
+                        reusedOrder.getOrderNumber(), buyer.getId(), product.getId());
+                return enrichOrderDtoForViewer(reusedOrder, buyer);
+            }
+        }
 
         String orderNumber = "RF-" + java.time.LocalDate.now().getYear() + "-" + String.format("%05d", 10000 + random.nextInt(90000));
 
@@ -173,19 +253,7 @@ public class OrderService {
         deliveryRepository.save(delivery);
 
         // Nettoyage automatique de l'article dans le panier de l'acheteur s'il y était
-        try {
-            cartRepository.findByBuyerId(buyer.getId()).ifPresent(cart -> {
-                boolean removed = cart.getItems().removeIf(item -> item.getProduct().getId().equals(product.getId()));
-                if (removed) {
-                    if (cart.getItems().isEmpty()) {
-                        cart.setSeller(null);
-                    }
-                    cartRepository.save(cart);
-                }
-            });
-        } catch (Exception e) {
-            log.warn("Impossible de nettoyer le panier de l'acheteur {} : {}", buyer.getId(), e.getMessage());
-        }
+        cleanupProductFromBuyerCart(buyer.getId(), product.getId());
 
         // Notify seller of new pending order
         notificationService.createTemplatedNotification(
@@ -203,6 +271,22 @@ public class OrderService {
         );
 
         return enrichOrderDtoForViewer(savedOrder, buyer);
+    }
+
+    private void cleanupProductFromBuyerCart(Long buyerId, Long productId) {
+        try {
+            cartRepository.findByBuyerId(buyerId).ifPresent(cart -> {
+                boolean removed = cart.getItems().removeIf(item -> item.getProduct().getId().equals(productId));
+                if (removed) {
+                    if (cart.getItems().isEmpty()) {
+                        cart.setSeller(null);
+                    }
+                    cartRepository.save(cart);
+                }
+            });
+        } catch (Exception e) {
+            log.warn("Impossible de nettoyer le panier de l'acheteur {} : {}", buyerId, e.getMessage());
+        }
     }
 
     /**
