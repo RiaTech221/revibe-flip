@@ -6,7 +6,6 @@ import {
   Check,
   Upload,
   Clock,
-  ShieldCheck,
   AlertCircle,
   Smartphone,
   FileImage,
@@ -14,6 +13,7 @@ import {
   QrCode,
   ChevronDown,
   ChevronUp,
+  Pencil,
 } from 'lucide-react';
 import { paymentApi, uploadApi } from '../../services/api';
 import { Payment, WavePaymentConfig } from '../../types';
@@ -65,6 +65,9 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
   const [copiedField, setCopiedField] = useState<'phone' | 'ref' | 'amount' | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [showOptionalFields, setShowOptionalFields] = useState(Boolean(existingPayment?.proofImageUrl));
+  const [editingPhoneMobile, setEditingPhoneMobile] = useState(
+    !Boolean(existingPayment?.payerPhoneNumber || defaultPhone)
+  );
 
   useEffect(() => {
     if (!initialMerchantPhone || !initialInstructions || !initialPaymentLink) {
@@ -254,67 +257,121 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
 
   return (
     <form onSubmit={handleSubmitProof} className="space-y-4 text-xs">
-      <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 text-slate-900 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-purple-900 font-black">
+      {/* Carte principale aérée */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-gray-200 shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+          <div className="flex items-center gap-2 text-gray-900 font-black text-sm">
             <Smartphone className="w-4 h-4 text-purple-700 shrink-0" />
-            <span>1. Payer {amount.toLocaleString('fr-FR')} FCFA avec Wave</span>
+            <span>Payer avec Wave</span>
           </div>
-          <span className="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
-            Wave Business
+          <span className="text-base sm:text-lg font-black text-purple-700 whitespace-nowrap">
+            {amount.toLocaleString('fr-FR')} FCFA
           </span>
         </div>
 
         {resolvedPaymentLink ? (
-          <div className="flex flex-col sm:flex-row items-center gap-3.5 p-3 rounded-xl bg-white border border-purple-100">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            {/* QR Code masqué sur téléphone (< sm), visible sur ordinateur */}
             {qrCodeDataUrl ? (
-              <div className="hidden sm:flex shrink-0 flex-col items-center gap-1">
+              <div className="hidden sm:flex shrink-0 flex-col items-center gap-1.5">
                 <img
                   src={qrCodeDataUrl}
-                  alt={`QR Code Wave Business pour la commande ${orderNumber}`}
-                  className="w-36 h-36 rounded-xl border border-slate-200 bg-white p-1"
+                  alt={`QR Code Wave pour la commande ${orderNumber}`}
+                  className="w-36 h-36 rounded-2xl border border-gray-200 bg-white p-1.5"
                 />
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500">
                   <QrCode className="w-3 h-3 text-purple-700" />
-                  <span>Scannez sans quitter cette page</span>
+                  <span>Scannez avec Wave</span>
                 </span>
               </div>
             ) : null}
 
-            <div className="flex-1 w-full space-y-2.5">
+            <div className="flex-1 w-full space-y-3">
+              {/* 1. Gros bouton Ouvrir Wave */}
               <a
                 href={resolvedPaymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[46px] sm:min-h-0 py-3.5 sm:py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm sm:text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                className="w-full min-h-[48px] py-3.5 sm:py-3 px-4 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <ExternalLink className="w-4 h-4 shrink-0" />
                 <span>Ouvrir Wave ({amount.toLocaleString('fr-FR')} FCFA)</span>
               </a>
-              <div className="grid grid-cols-1 gap-1.5 pt-0.5 text-[11px]">
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
-                  <span className="text-slate-500">Réf. commande : <strong className="font-mono text-purple-700">{orderNumber}</strong></span>
+
+              {/* 2. Sur téléphone (< sm) : gros bouton J'ai effectué le paiement directement sous Ouvrir Wave, sans scroller */}
+              <button
+                type="submit"
+                disabled={submitting || uploadingProof || !canSubmit}
+                className="sm:hidden w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {submitting ? 'Envoi en cours...' : "J'ai effectué le paiement"}
+                </span>
+              </button>
+
+              {/* Numéro Wave discret sur mobile (modifiable en 1 tap) */}
+              <div className="sm:hidden">
+                {!editingPhoneMobile && cleanPayerPhone ? (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-[11px]">
+                    <span className="text-gray-600 truncate">
+                      Votre n° Wave : <strong className="font-mono text-gray-900">{payerPhone}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingPhoneMobile(true)}
+                      className="inline-flex items-center gap-1 font-bold text-purple-700 shrink-0 cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Modifier</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                      Numéro Wave utilisé pour payer
+                    </label>
+                    <input
+                      type="tel"
+                      value={payerPhone}
+                      onChange={(e) => {
+                        setPayerPhone(e.target.value);
+                        if (error) setError(null);
+                      }}
+                      placeholder="Ex. +221 77 123 45 67"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 font-mono font-bold text-gray-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-purple-600"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Infos discrètes Réf. & Marchand */}
+              <div className="grid grid-cols-1 gap-1.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-50 border border-gray-100">
+                  <span className="text-gray-500">
+                    Réf. : <strong className="font-mono text-gray-900">{orderNumber}</strong>
+                  </span>
                   <button
                     type="button"
                     onClick={() => copyValue(orderNumber, 'ref')}
                     className="p-1 rounded-md hover:bg-purple-100 text-purple-700 cursor-pointer"
                     title="Copier la référence commande"
                   >
-                    {copiedField === 'ref' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedField === 'ref' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 </div>
                 {merchantPhone && (
-                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
-                    <span className="text-slate-500 truncate">
-                      Marchand : <strong className="font-mono text-purple-800">{merchantPhone}</strong>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-50 border border-gray-100">
+                    <span className="text-gray-500 truncate">
+                      Marchand : <strong className="font-mono text-gray-900">{merchantPhone}</strong>
                     </span>
                     <button
                       type="button"
                       onClick={() => copyValue(merchantPhone, 'phone')}
-                      className="p-1 rounded-md hover:bg-purple-100 text-purple-800 cursor-pointer"
+                      className="p-1 rounded-md hover:bg-purple-100 text-purple-700 cursor-pointer"
                       title="Copier le numéro Wave"
                     >
-                      {copiedField === 'phone' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedField === 'phone' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 )}
@@ -323,12 +380,12 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
           </div>
         ) : (
           <>
-            <p className="text-[11px] text-slate-700 leading-relaxed">{instructions}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <div className="p-2.5 rounded-xl bg-white border border-purple-100 flex items-center justify-between gap-2">
+            <p className="text-[11px] text-gray-600 leading-relaxed">{instructions}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-bold text-slate-500 uppercase">Compte Wave Marchand</span>
-                  <span className="font-black text-slate-900 block truncate">{merchantName}</span>
+                  <span className="block text-[10px] font-bold text-gray-500 uppercase">Compte Wave Marchand</span>
+                  <span className="font-black text-gray-900 block truncate">{merchantName}</span>
                   <span className="font-mono font-black text-purple-800">
                     {merchantPhone || 'Numéro en cours de configuration'}
                   </span>
@@ -337,32 +394,29 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => copyValue(merchantPhone, 'phone')}
-                    className="p-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 shrink-0 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-white border border-gray-200 hover:bg-purple-50 text-purple-700 shrink-0 cursor-pointer"
                     title="Copier le numéro Wave"
                   >
-                    {copiedField === 'phone' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedField === 'phone' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 )}
               </div>
 
-              <div className="p-2.5 rounded-xl bg-white border border-purple-100 flex items-center justify-between gap-2">
+              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-bold text-slate-500 uppercase">Référence commande unique</span>
+                  <span className="block text-[10px] font-bold text-gray-500 uppercase">Référence commande</span>
                   <span className="font-mono font-black text-purple-700 text-sm block truncate">{orderNumber}</span>
-                  <span className="text-[11px] font-bold text-slate-700">{amount.toLocaleString('fr-FR')} FCFA</span>
+                  <span className="text-[11px] font-bold text-gray-700">{amount.toLocaleString('fr-FR')} FCFA</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyValue(orderNumber, 'ref')}
-                  className="p-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 shrink-0 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white border border-gray-200 hover:bg-purple-50 text-purple-700 shrink-0 cursor-pointer"
                   title="Copier la référence commande"
                 >
-                  {copiedField === 'ref' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedField === 'ref' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold">
-              Le lien direct Wave Business n&apos;est pas encore chargé par le serveur. Vous pouvez régler par transfert Wave vers le numéro marchand ci-dessus, ou redémarrer le backend après configuration de <code>WAVE_PAYMENT_LINK</code>.
             </div>
           </>
         )}
@@ -375,50 +429,39 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
         </div>
       )}
 
-      <div className="space-y-2 p-4 rounded-2xl bg-purple-50/60 border border-purple-200">
-        <div className="flex items-center justify-between gap-2">
-          <label className="block font-black text-gray-900">
-            2. Confirmer votre paiement en 1 clic
-          </label>
-          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-            Rapide
-          </span>
-        </div>
+      {/* Confirmation ordinateur (>= sm) ou mode sans lien Wave */}
+      <div className={`${resolvedPaymentLink ? 'hidden sm:block' : 'block'} space-y-3 p-4 sm:p-5 rounded-2xl bg-gray-50/80 border border-gray-200`}>
         <div>
-          <label className="block text-[11px] font-bold text-gray-700 mb-1">
+          <label className="block text-[11px] font-bold text-gray-700 mb-1.5">
             Numéro Wave utilisé pour payer
           </label>
           <input
             type="tel"
-            required={!normalizedWaveRef}
             value={payerPhone}
             onChange={(e) => {
               setPayerPhone(e.target.value);
               if (error) setError(null);
             }}
             placeholder="Ex. +221 77 123 45 67"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
           />
-          <p className="text-[11px] text-gray-500 mt-1">
-            Pré-rempli avec votre numéro. Modifiez-le uniquement si vous avez payé depuis le téléphone d&apos;un proche.
-          </p>
         </div>
 
         <button
           type="submit"
           disabled={submitting || uploadingProof || !canSubmit}
-          className="w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors mt-2"
+          className="w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors"
         >
-          <CheckCircle2 className="w-4 h-4" />
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>
             {submitting
-              ? 'Envoi de votre confirmation...'
+              ? 'Envoi en cours...'
               : `J'ai effectué le paiement (${amount.toLocaleString('fr-FR')} FCFA)`}
           </span>
         </button>
       </div>
 
-      <div>
+      <div className="pt-0.5">
         <button
           type="button"
           onClick={() => setShowOptionalFields((prev) => !prev)}
@@ -428,12 +471,12 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
           <span>
             {showOptionalFields
               ? 'Masquer les options facultatives'
-              : 'Options facultatives (ID de transaction Wave, capture d’écran, note)'}
+              : 'Options facultatives (ID transaction, capture, note)'}
           </span>
         </button>
 
         {showOptionalFields && (
-          <div className="mt-3 space-y-3 p-3 rounded-xl bg-gray-50/80 border border-gray-200">
+          <div className="mt-3 space-y-3 p-3.5 rounded-2xl bg-gray-50/80 border border-gray-200">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-gray-700 mb-1">ID de transaction Wave (facultatif)</label>
@@ -493,13 +536,6 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
             </div>
           </div>
         )}
-      </div>
-
-      <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 flex items-start gap-2 text-[11px] text-gray-600">
-        <ShieldCheck className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
-        <span>
-          Séquestre protégé : votre paiement est vérifié sur Wave Business avant validation définitive de la commande.
-        </span>
       </div>
     </form>
   );

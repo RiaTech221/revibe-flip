@@ -251,7 +251,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       title="Finalisation de votre achat"
       subtitle={
         waveManualSession
-          ? `Commande ${waveManualSession.orderNumber} — Paiement Wave Business`
+          ? `Commande ${waveManualSession.orderNumber}`
           : `Étape ${stepIndex + 1}/${CHECKOUT_STEPS.length} — ${CHECKOUT_STEPS[stepIndex]?.label}`
       }
       maxWidthClassName="max-w-lg"
@@ -335,10 +335,10 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-purple-700 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-purple-700 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>Retour à l&apos;étape précédente (modifier livraison ou numéro)</span>
+              <span>Modifier livraison ou numéro</span>
             </button>
           )}
           <WaveManualPaymentPanel
@@ -560,19 +560,14 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
 
         {step === 'PAYMENT' && (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-2xl border-2 border-purple-600 bg-purple-50/60 flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-black text-gray-900">Wave Business Sénégal</span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
-                    Lien direct Wave
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-600 leading-relaxed">
-                  À l&apos;étape suivante, un lien direct Wave (et un QR Code sur ordinateur) avec le montant exact s&apos;affichera dans cette fenêtre.
+            <div className="p-4 rounded-2xl border-2 border-purple-600 bg-purple-50/50 flex items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <span className="font-black text-sm text-gray-900 block">Paiement par Wave</span>
+                <p className="text-[11px] text-gray-600">
+                  Lien direct Wave avec le montant exact prérempli à l&apos;étape suivante.
                 </p>
               </div>
-              <CheckCircle2 className="w-5 h-5 text-purple-700 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-purple-700 shrink-0" />
             </div>
 
             <div>
