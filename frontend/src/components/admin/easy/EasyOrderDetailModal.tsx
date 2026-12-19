@@ -114,7 +114,7 @@ export const EasyOrderDetailModal: React.FC<EasyOrderDetailModalProps> = ({
 
           <div className="p-4 rounded-2xl border border-gray-150 bg-white space-y-1.5">
             <div className="text-[11px] font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-              <UserIcon className="w-3.5 h-3.5 text-pink-600" />
+              <UserIcon className="w-3.5 h-3.5 text-purple-600" />
               <span>Vendeur</span>
             </div>
             <div className="font-bold text-gray-900">
@@ -157,7 +157,7 @@ export const EasyOrderDetailModal: React.FC<EasyOrderDetailModalProps> = ({
         <div className="p-4 rounded-2xl border border-gray-150 bg-white space-y-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5 text-blue-600" />
+              <Truck className="w-3.5 h-3.5 text-purple-600" />
               <span>Livraison ({delivStatus})</span>
             </span>
             {order.delivery?.trackingNumber && (

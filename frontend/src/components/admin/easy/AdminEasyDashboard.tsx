@@ -192,7 +192,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             label: 'À encaisser',
             icon: <CheckCircle2 className="w-4 h-4" />,
             badge: pendingToCollect > 0 ? pendingToCollect : undefined,
-            badgeColor: 'bg-amber-500 text-white',
+            badgeColor: 'bg-amber-600 text-white',
           },
         ]
       : []),
@@ -201,21 +201,21 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       label: 'Argent & Séquestre',
       icon: <ShieldCheck className="w-4 h-4" />,
       badge: pendingSellerPayouts > 0 ? pendingSellerPayouts : undefined,
-      badgeColor: 'bg-emerald-600 text-white',
+      badgeColor: 'bg-purple-700 text-white',
     },
     {
       id: 'products',
       label: 'Vêtements',
       icon: <ShoppingBag className="w-4 h-4" />,
       badge: pendingModeration > 0 ? pendingModeration : undefined,
-      badgeColor: 'bg-amber-500 text-white',
+      badgeColor: 'bg-amber-600 text-white',
     },
     {
       id: 'orders',
       label: 'Colis & Livraisons',
       icon: <Truck className="w-4 h-4" />,
       badge: orders.length > 0 ? orders.length : undefined,
-      badgeColor: 'bg-purple-100 text-purple-700',
+      badgeColor: 'bg-gray-100 text-gray-700',
     },
     {
       id: 'users',
@@ -227,7 +227,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       label: 'Signalements',
       icon: <AlertTriangle className="w-4 h-4" />,
       badge: pendingReports > 0 ? pendingReports : undefined,
-      badgeColor: 'bg-rose-500 text-white',
+      badgeColor: 'bg-rose-600 text-white',
     },
   ];
 
@@ -267,7 +267,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <h1 className="text-sm font-black text-gray-900 leading-none">
                 ReVibe FliP Administration
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-black">
                 Mode Simplifié
               </span>
               <InfoHoverButton

@@ -62,19 +62,19 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
       label: 'Argent en sécurité',
       value: formatPrice(dashboard?.escrowLockedFunds?.value),
       icon: <ShieldCheck className="w-5 h-5" />,
-      iconBg: 'bg-emerald-100 text-emerald-700',
-      valueColor: 'text-emerald-600',
-      borderHover: 'hover:border-emerald-300',
+      iconBg: 'bg-purple-50 text-purple-700',
+      valueColor: 'text-emerald-700',
+      borderHover: 'hover:border-purple-300',
       helpTitle: 'Fonds sous séquestre',
-      helpText: 'Fonds protégés (Wave / Orange Money) en attente que les acheteurs confirment la réception de leurs colis.',
+      helpText: 'Fonds protégés (Wave Business) en attente que les acheteurs confirment la réception de leurs colis.',
     },
     {
       label: 'Articles en boutique',
       value: String(dashboard?.totalProducts || 0),
       icon: <ShoppingBag className="w-5 h-5" />,
-      iconBg: 'bg-blue-100 text-blue-700',
+      iconBg: 'bg-purple-50 text-purple-700',
       valueColor: 'text-gray-900',
-      borderHover: 'hover:border-blue-300',
+      borderHover: 'hover:border-purple-300',
       helpTitle: 'Articles en boutique',
       helpText: 'Vêtements, chaussures et accessoires enregistrés sur la plateforme.',
     },
@@ -82,9 +82,9 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
       label: 'Membres inscrits',
       value: String(dashboard?.totalUsers || 0),
       icon: <Users className="w-5 h-5" />,
-      iconBg: 'bg-pink-100 text-pink-700',
+      iconBg: 'bg-purple-50 text-purple-700',
       valueColor: 'text-gray-900',
-      borderHover: 'hover:border-pink-300',
+      borderHover: 'hover:border-purple-300',
       helpTitle: 'Membres inscrits',
       helpText: 'Acheteurs, vendeurs et administrateurs enregistrés sur ReVibe FliP.',
     },
@@ -327,11 +327,11 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
                     badgeText = 'Payée (Séquestre)';
                     icon = <ShieldCheck className="w-3 h-3" />;
                   } else if (order.status === 'SHIPPED') {
-                    badgeColor = 'bg-blue-100 text-blue-800';
+                    badgeColor = 'bg-amber-100 text-amber-800';
                     badgeText = 'En livraison';
                     icon = <Truck className="w-3 h-3" />;
                   } else if (order.status === 'DELIVERED') {
-                    badgeColor = 'bg-teal-100 text-teal-800';
+                    badgeColor = 'bg-emerald-50 text-emerald-700';
                     badgeText = 'Livrée';
                     icon = <CheckCircle className="w-3 h-3" />;
                   }

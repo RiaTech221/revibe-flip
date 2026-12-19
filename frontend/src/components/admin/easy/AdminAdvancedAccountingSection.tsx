@@ -151,11 +151,11 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
   return (
     <div className="space-y-4 animate-fadeIn">
       {/* En-tête + Solde Wave Business */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-cyan-200 shadow-xs space-y-4 text-xs">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-xs space-y-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-cyan-700" />
+              <Wallet className="w-4 h-4 text-purple-700" />
               <span>Comptabilité avancée Wave Business</span>
             </h2>
             <p className="text-[11px] text-gray-500 mt-0.5">
@@ -174,7 +174,7 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
                 setWaveBalanceNotes('');
                 setIsWaveBalanceModalOpen(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black cursor-pointer"
             >
               Déclarer solde réel Wave
             </button>
@@ -194,16 +194,16 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
                 Encaissements confirmés − Reversements − Remboursements
               </span>
             </div>
-            <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200">
-              <span className="text-[10px] font-black text-cyan-700 uppercase">
+            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200">
+              <span className="text-[10px] font-black text-gray-600 uppercase">
                 Solde réel Wave Business déclaré
               </span>
-              <p className="text-lg font-black text-cyan-950 mt-0.5">
+              <p className="text-lg font-black text-gray-900 mt-0.5">
                 {financeDashboard.waveBusinessReportedBalance != null
                   ? formatFcfa(financeDashboard.waveBusinessReportedBalance)
                   : 'Non saisi'}
               </p>
-              <span className="text-[10px] text-cyan-800">
+              <span className="text-[10px] text-gray-500">
                 {financeDashboard.waveBalanceUpdatedAt
                   ? `Mis à jour le ${formatDateTimeFr(financeDashboard.waveBalanceUpdatedAt)} par ${financeDashboard.waveBalanceUpdatedBy}`
                   : 'Saisissez le solde constaté sur Wave Business'}
@@ -348,7 +348,7 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black cursor-pointer"
             >
               Enregistrer
             </button>

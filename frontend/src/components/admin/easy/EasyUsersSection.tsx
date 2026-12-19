@@ -204,7 +204,7 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                     >
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-600 to-pink-500 text-white font-black text-xs flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-purple-700 text-white font-black text-xs flex items-center justify-center shrink-0">
                             {(u.firstName?.[0] || u.fullName?.[0] || 'M').toUpperCase()}
                             {(u.lastName?.[0] || '').toUpperCase()}
                           </div>
@@ -227,11 +227,11 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                             Administrateur
                           </span>
                         ) : u.role === 'ROLE_FINANCIAL_MANAGER' ? (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
                             Gestionnaire Financier
                           </span>
                         ) : isCollab ? (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700">
                             Collaborateur
                           </span>
                         ) : (
@@ -290,7 +290,7 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
                             }}
                             title="Modifier le membre"
                             aria-label="Modifier le membre"
-                            className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors cursor-pointer"
+                            className="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 transition-colors cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>

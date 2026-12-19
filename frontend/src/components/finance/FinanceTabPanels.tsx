@@ -132,9 +132,9 @@ export const PaymentsVerificationTab: React.FC<{
       case 'PENDING_VERIFICATION':
         return 'border-l-4 border-l-amber-500 bg-amber-50/20';
       case 'FUNDS_VERIFIED':
-        return 'border-l-4 border-l-cyan-600 bg-cyan-50/20';
+        return 'border-l-4 border-l-purple-600 bg-purple-50/20';
       case 'INFO_REQUESTED':
-        return 'border-l-4 border-l-orange-500';
+        return 'border-l-4 border-l-amber-500';
       case 'SUCCESS':
         return 'border-l-4 border-l-emerald-500';
       case 'REJECTED':
@@ -184,9 +184,9 @@ export const PaymentsVerificationTab: React.FC<{
       case 'PENDING_VERIFICATION':
         return 'bg-amber-100 text-amber-900';
       case 'FUNDS_VERIFIED':
-        return 'bg-cyan-100 text-cyan-900';
+        return 'bg-purple-100 text-purple-900';
       case 'INFO_REQUESTED':
-        return 'bg-orange-100 text-orange-900';
+        return 'bg-amber-100 text-amber-900';
       case 'SUCCESS':
         return 'bg-emerald-100 text-emerald-800';
       case 'REJECTED':
@@ -303,14 +303,14 @@ export const PaymentsVerificationTab: React.FC<{
                 <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <p className="font-black text-gray-900 text-sm">{p.buyerName}</p>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200">
-                      <span className="text-[10px] font-bold text-cyan-700">Wave :</span>
-                      <span className="font-mono font-black text-cyan-950 text-xs">{displayPhone}</span>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200">
+                      <span className="text-[10px] font-bold text-purple-700">Wave :</span>
+                      <span className="font-mono font-black text-purple-950 text-xs">{displayPhone}</span>
                       {displayPhone !== '—' && (
                         <button
                           type="button"
                           onClick={() => copyText(displayPhone, `ph-${p.id}`)}
-                          className="p-0.5 rounded hover:bg-cyan-100 text-cyan-700 cursor-pointer"
+                          className="p-0.5 rounded hover:bg-purple-100 text-purple-700 cursor-pointer"
                           title="Copier le numéro Wave"
                         >
                           {copiedKey === `ph-${p.id}` ? (
@@ -452,7 +452,7 @@ export const PaymentsVerificationTab: React.FC<{
               </p>
               <p className="text-gray-700">
                 Acheteur : <strong>{decisionModal.payment.buyerName}</strong> • Tél. Wave :{' '}
-                <span className="font-mono font-black text-cyan-900">
+                <span className="font-mono font-black text-purple-900">
                   {decisionModal.payment.payerPhoneNumber || decisionModal.payment.buyerPhone || '—'}
                 </span>
               </p>
@@ -602,7 +602,7 @@ export const FundsTrackingTab: React.FC<{
                       <p className="font-mono font-black text-gray-900">{row.orderNumber}</p>
                       <p className="text-[11px] text-gray-500 truncate max-w-[170px]">{row.productTitle}</p>
                       {row.waveReference && (
-                        <p className="text-[10px] font-mono text-cyan-800">Wave : {row.waveReference}</p>
+                        <p className="text-[10px] font-mono text-purple-800">Wave : {row.waveReference}</p>
                       )}
                     </td>
                     <td className="p-3.5">
@@ -897,12 +897,12 @@ export const PayoutsTab: React.FC<{
                     <td className="p-3.5">
                       <p className="font-mono font-black text-gray-900">{sp.orderNumber}</p>
                       <p className="font-bold text-gray-800">{sp.sellerName}</p>
-                      <div className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200">
-                        <span className="font-mono text-[11px] font-bold text-cyan-900">{sp.beneficiaryPhone}</span>
+                      <div className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md bg-purple-50 border border-purple-200">
+                        <span className="font-mono text-[11px] font-bold text-purple-900">{sp.beneficiaryPhone}</span>
                         <button
                           type="button"
                           onClick={() => copyPayoutText(sp.beneficiaryPhone, `ph-${sp.id}`)}
-                          className="p-0.5 rounded hover:bg-cyan-100 text-cyan-700 cursor-pointer"
+                          className="p-0.5 rounded hover:bg-purple-100 text-purple-700 cursor-pointer"
                           title="Copier le numéro Wave vendeur"
                         >
                           {copiedKey === `ph-${sp.id}` ? (
@@ -945,7 +945,7 @@ export const PayoutsTab: React.FC<{
                         {sp.blockedByDispute ? 'Bloqué (Litige)' : sp.statusLabel}
                       </span>
                       {sp.waveTransferReference && (
-                        <p className="font-mono text-[10px] text-cyan-800 mt-1">
+                        <p className="font-mono text-[10px] text-purple-800 mt-1">
                           Wave : {sp.waveTransferReference} • {sp.operatorName}
                         </p>
                       )}
@@ -1400,7 +1400,7 @@ export const RefundsTab: React.FC<{
                         {r.statusLabel}
                       </span>
                       {r.waveRefundReference && (
-                        <p className="font-mono text-[10px] text-cyan-800 mt-1">
+                        <p className="font-mono text-[10px] text-purple-800 mt-1">
                           Wave : {r.waveRefundReference} • {r.operatorName}
                         </p>
                       )}
@@ -1696,7 +1696,7 @@ export const JournalTab: React.FC<{
                     {op.buyerName && <p className="text-[10px] text-gray-500">Ach : {op.buyerName}</p>}
                     {op.sellerName && <p className="text-[10px] text-gray-500">Vend : {op.sellerName}</p>}
                   </td>
-                  <td className="p-3.5 font-mono text-[11px] text-cyan-800">{op.waveReference || '—'}</td>
+                  <td className="p-3.5 font-mono text-[11px] text-purple-800">{op.waveReference || '—'}</td>
                   <td className="p-3.5 max-w-xs">
                     <p className="font-bold text-gray-800">{op.actorName}</p>
                     {op.description && <p className="text-[11px] text-gray-600">{op.description}</p>}
@@ -1917,7 +1917,7 @@ export const ReconciliationTab: React.FC<{
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-cyan-700" />
+            <Wallet className="w-4 h-4 text-purple-700" />
             <input
               type="number"
               value={waveBalance}
@@ -1943,7 +1943,7 @@ export const ReconciliationTab: React.FC<{
             <button
               type="button"
               onClick={parseCsvInput}
-              className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-bold shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold shrink-0 cursor-pointer"
             >
               Charger ces lignes
             </button>
@@ -2071,7 +2071,7 @@ export const ReconciliationTab: React.FC<{
                     <td className="p-3.5 font-bold text-rose-800 max-w-[200px]">{a.anomalyTypeLabel}</td>
                     <td className="p-3.5">
                       <p className="font-mono font-bold text-gray-900">{a.orderNumber || '—'}</p>
-                      <p className="font-mono text-[10px] text-cyan-800">{a.waveReference || '—'}</p>
+                      <p className="font-mono text-[10px] text-purple-800">{a.waveReference || '—'}</p>
                     </td>
                     <td className="p-3.5">
                       <p className="text-[11px]">App : {formatFcfa(a.expectedAmount)}</p>

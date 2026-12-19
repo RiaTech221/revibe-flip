@@ -293,7 +293,7 @@ export const FinancePage: React.FC = () => {
             </Link>
             <div>
               <h1 className="text-sm sm:text-base font-black text-gray-900 flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-lg bg-cyan-600 text-white text-[10px] font-black">
+                <span className="px-2 py-0.5 rounded-lg bg-purple-700 text-white text-[10px] font-black">
                   WAVE BUSINESS
                 </span>
                 <span>Gestion Finance</span>
@@ -531,11 +531,11 @@ export const FinancePage: React.FC = () => {
             </div>
 
             {/* Distinction RevibeFlip vs Wave Business */}
-            <div className="bg-white rounded-3xl p-5 border border-cyan-200 shadow-xs space-y-4">
+            <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-cyan-700" />
+                    <Wallet className="w-4 h-4 text-purple-700" />
                     <span>Distinction Comptabilité interne RevibeFlip vs Compte Wave Business</span>
                   </h3>
                   <p className="text-[11px] text-gray-500 mt-0.5">{dashboard.accountingNotice}</p>
@@ -551,7 +551,7 @@ export const FinancePage: React.FC = () => {
                     setWaveBalanceNotes('');
                     setIsWaveBalanceModalOpen(true);
                   }}
-                  className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black cursor-pointer"
                 >
                   Déclarer le solde réel Wave Business
                 </button>
@@ -563,14 +563,14 @@ export const FinancePage: React.FC = () => {
                   <p className="text-lg font-black text-purple-950 mt-1">{formatFcfa(dashboard.revibeTrackedNetPosition)}</p>
                   <span className="text-[10px] text-purple-800">Encaissements confirmés - Reversements - Remboursements</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-cyan-50 border border-cyan-200">
-                  <span className="text-[10px] font-black text-cyan-700 uppercase">Solde réel Wave Business déclaré</span>
-                  <p className="text-lg font-black text-cyan-950 mt-1">
+                <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200">
+                  <span className="text-[10px] font-black text-gray-600 uppercase">Solde réel Wave Business déclaré</span>
+                  <p className="text-lg font-black text-gray-900 mt-1">
                     {dashboard.waveBusinessReportedBalance != null
                       ? formatFcfa(dashboard.waveBusinessReportedBalance)
                       : 'Non saisi'}
                   </p>
-                  <span className="text-[10px] text-cyan-800">
+                  <span className="text-[10px] text-gray-500">
                     {dashboard.waveBalanceUpdatedAt
                       ? `Mis à jour le ${formatDateTimeFr(dashboard.waveBalanceUpdatedAt)} par ${dashboard.waveBalanceUpdatedBy}`
                       : 'Connectez-vous à Wave Business pour relever le solde réel'}
@@ -696,7 +696,7 @@ export const FinancePage: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black cursor-pointer"
             >
               Enregistrer
             </button>
@@ -719,7 +719,7 @@ const KpiCard: React.FC<{
     emerald: 'border-emerald-200 text-emerald-800',
     amber: 'border-amber-200 text-amber-900',
     rose: 'border-rose-200 text-rose-800',
-    cyan: 'border-cyan-200 text-cyan-900',
+    cyan: 'border-purple-200 text-purple-900',
   }[accent];
 
   return (

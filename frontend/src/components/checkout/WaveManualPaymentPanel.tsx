@@ -185,13 +185,13 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
         <div
           className={`p-5 rounded-2xl border space-y-2.5 text-center ${
             isFundsVerified
-              ? 'bg-cyan-50 border-cyan-200 text-cyan-950'
+              ? 'bg-purple-50 border-purple-200 text-purple-950'
               : 'bg-amber-50 border-amber-200 text-amber-950'
           }`}
         >
           <div
             className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${
-              isFundsVerified ? 'bg-cyan-100 text-cyan-700' : 'bg-amber-100 text-amber-700'
+              isFundsVerified ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-700'
             }`}
           >
             <Clock className="w-6 h-6" />
@@ -201,7 +201,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
               ? 'Fonds Wave constatés — Validation finale en cours'
               : 'Vous avez payé cet article — Vérification en cours'}
           </h4>
-          <p className={`${isFundsVerified ? 'text-cyan-900' : 'text-amber-900'} leading-relaxed max-w-md mx-auto`}>
+          <p className={`${isFundsVerified ? 'text-purple-900' : 'text-amber-900'} leading-relaxed max-w-md mx-auto`}>
             Votre déclaration de paiement de <strong>{amount.toLocaleString('fr-FR')} FCFA</strong>{' '}
             {submittedPayment.waveTransactionReference ? (
               <>
@@ -224,7 +224,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
             <span className="text-slate-400">→</span>
             <span
               className={`px-2.5 py-1 rounded-full ${
-                isFundsVerified ? 'bg-cyan-200 text-cyan-950' : 'bg-amber-200 text-amber-950'
+                isFundsVerified ? 'bg-purple-200 text-purple-950' : 'bg-amber-200 text-amber-950'
               }`}
             >
               2. Vérification équipe finance
@@ -234,7 +234,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
               3. Suivi de commande
             </span>
           </div>
-          <p className={`text-[11px] ${isFundsVerified ? 'text-cyan-800' : 'text-amber-800'}`}>
+          <p className={`text-[11px] ${isFundsVerified ? 'text-purple-800' : 'text-amber-800'}`}>
             Votre article est réservé pendant la vérification ; aucune autre personne ne peut l&apos;acheter entre-temps.
           </p>
         </div>
@@ -254,19 +254,19 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
 
   return (
     <form onSubmit={handleSubmitProof} className="space-y-4 text-xs">
-      <div className="p-4 rounded-2xl bg-cyan-50/80 border border-cyan-200 text-slate-900 space-y-3">
+      <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 text-slate-900 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-cyan-900 font-black">
-            <Smartphone className="w-4 h-4 text-cyan-700 shrink-0" />
+          <div className="flex items-center gap-2 text-purple-900 font-black">
+            <Smartphone className="w-4 h-4 text-purple-700 shrink-0" />
             <span>1. Payer {amount.toLocaleString('fr-FR')} FCFA avec Wave</span>
           </div>
-          <span className="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
+          <span className="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
             Wave Business
           </span>
         </div>
 
         {resolvedPaymentLink ? (
-          <div className="flex flex-col sm:flex-row items-center gap-3.5 p-3 rounded-xl bg-white border border-cyan-100">
+          <div className="flex flex-col sm:flex-row items-center gap-3.5 p-3 rounded-xl bg-white border border-purple-100">
             {qrCodeDataUrl ? (
               <div className="shrink-0 flex flex-col items-center gap-1">
                 <img
@@ -275,7 +275,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                   className="w-36 h-36 rounded-xl border border-slate-200 bg-white p-1"
                 />
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                  <QrCode className="w-3 h-3 text-cyan-700" />
+                  <QrCode className="w-3 h-3 text-purple-700" />
                   <span>Scannez sans quitter cette page</span>
                 </span>
               </div>
@@ -289,7 +289,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                 href={resolvedPaymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2.5 px-4 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                className="w-full py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Ouvrir Wave ({amount.toLocaleString('fr-FR')} FCFA)</span>
@@ -309,12 +309,12 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                 {merchantPhone && (
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
                     <span className="text-slate-500 truncate">
-                      Marchand : <strong className="font-mono text-cyan-800">{merchantPhone}</strong>
+                      Marchand : <strong className="font-mono text-purple-800">{merchantPhone}</strong>
                     </span>
                     <button
                       type="button"
                       onClick={() => copyValue(merchantPhone, 'phone')}
-                      className="p-1 rounded-md hover:bg-cyan-100 text-cyan-800 cursor-pointer"
+                      className="p-1 rounded-md hover:bg-purple-100 text-purple-800 cursor-pointer"
                       title="Copier le numéro Wave"
                     >
                       {copiedField === 'phone' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -328,11 +328,11 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
           <>
             <p className="text-[11px] text-slate-700 leading-relaxed">{instructions}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <div className="p-2.5 rounded-xl bg-white border border-cyan-100 flex items-center justify-between gap-2">
+              <div className="p-2.5 rounded-xl bg-white border border-purple-100 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <span className="block text-[10px] font-bold text-slate-500 uppercase">Compte Wave Marchand</span>
                   <span className="font-black text-slate-900 block truncate">{merchantName}</span>
-                  <span className="font-mono font-black text-cyan-800">
+                  <span className="font-mono font-black text-purple-800">
                     {merchantPhone || 'Numéro en cours de configuration'}
                   </span>
                 </div>
@@ -340,7 +340,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => copyValue(merchantPhone, 'phone')}
-                    className="p-1.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 shrink-0 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 shrink-0 cursor-pointer"
                     title="Copier le numéro Wave"
                   >
                     {copiedField === 'phone' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -348,7 +348,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
                 )}
               </div>
 
-              <div className="p-2.5 rounded-xl bg-white border border-cyan-100 flex items-center justify-between gap-2">
+              <div className="p-2.5 rounded-xl bg-white border border-purple-100 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <span className="block text-[10px] font-bold text-slate-500 uppercase">Référence commande unique</span>
                   <span className="font-mono font-black text-purple-700 text-sm block truncate">{orderNumber}</span>
