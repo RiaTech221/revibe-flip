@@ -16,6 +16,9 @@ import {
   ShieldCheck,
   ArrowLeft,
   BellRing,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { financeApi } from '../services/api';
@@ -44,8 +47,6 @@ import {
   RefundsTab,
 } from '../components/finance/FinanceTabPanels';
 import { Modal } from '../components/common/Modal';
-import { FinanceAccessGateCard } from '../components/finance/FinanceAccessModal';
-import { isAdminFinanceUnlocked, lockAdminFinanceAccess } from '../utils/financeAccess';
 
 type FinanceTab =
   | 'dashboard'
@@ -70,24 +71,36 @@ const VALID_FINANCE_TABS: FinanceTab[] = [
   'reconciliation',
 ];
 
+const ADVANCED_FINANCE_TABS: FinanceTab[] = [
+  'funds',
+  'commissions',
+  'disputes',
+  'refunds',
+  'journal',
+  'reconciliation',
+];
+
 export const FinancePage: React.FC = () => {
   const { user, isAdmin, logout } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [adminFinanceUnlocked, setAdminFinanceUnlocked] = useState<boolean>(
-    () => !isAdmin || isAdminFinanceUnlocked()
-  );
   const rawTabParam = searchParams.get('tab') as FinanceTab | null;
   const activeTab: FinanceTab =
-    rawTabParam && VALID_FINANCE_TABS.includes(rawTabParam) ? rawTabParam : 'dashboard';
+    rawTabParam && VALID_FINANCE_TABS.includes(rawTabParam) ? rawTabParam : 'payments';
+  const [showAdvancedTabs, setShowAdvancedTabs] = useState<boolean>(() =>
+    Boolean(rawTabParam && ADVANCED_FINANCE_TABS.includes(rawTabParam))
+  );
   const setActiveTab = (tab: FinanceTab) => {
-    setSearchParams(tab === 'dashboard' ? {} : { tab });
+    if (ADVANCED_FINANCE_TABS.includes(tab)) {
+      setShowAdvancedTabs(true);
+    }
+    setSearchParams(tab === 'payments' ? {} : { tab });
   };
   const [refreshing, setRefreshing] = useState(false);
   const [feedback, setFeedback] = useState<{ msg: string; isError?: boolean } | null>(null);
 
   const [dashboard, setDashboard] = useState<FinanceDashboard | null>(null);
   const [payments, setPayments] = useState<AdminPayment[]>([]);
-  const [paymentStatus, setPaymentStatus] = useState('PENDING_VERIFICATION');
+  const [paymentStatus, setPaymentStatus] = useState('TO_PROCESS');
   const [paymentQuery, setPaymentQuery] = useState('');
 
   const [fundsTracking, setFundsTracking] = useState<OrderFundTracking[]>([]);
@@ -151,7 +164,10 @@ export const FinancePage: React.FC = () => {
       ] = await Promise.all([
         financeApi.getDashboard(),
         financeApi.getPayments({
-          status: paymentStatus !== 'ALL' ? paymentStatus : undefined,
+          status:
+            paymentStatus !== 'ALL' && paymentStatus !== 'TO_PROCESS'
+              ? paymentStatus
+              : undefined,
           query: paymentQuery || undefined,
           size: 100,
         }),
@@ -195,11 +211,6 @@ export const FinancePage: React.FC = () => {
   }, [paymentStatus, paymentQuery, fundStage, journalQuery]);
 
   useEffect(() => {
-    setAdminFinanceUnlocked(!isAdmin || isAdminFinanceUnlocked());
-  }, [isAdmin]);
-
-  useEffect(() => {
-    if (!adminFinanceUnlocked) return;
     loadAll();
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -207,7 +218,7 @@ export const FinancePage: React.FC = () => {
       }
     }, 15_000);
     return () => window.clearInterval(intervalId);
-  }, [adminFinanceUnlocked, loadAll]);
+  }, [loadAll]);
 
   const handleWaveBalanceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,24 +232,27 @@ export const FinancePage: React.FC = () => {
     }
   };
 
-  const navTabs: Array<{ id: FinanceTab; label: string; icon: React.ReactNode; badge?: number }> = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: <LayoutDashboard className="w-4 h-4" /> },
+  const primaryTabs: Array<{ id: FinanceTab; label: string; icon: React.ReactNode; badge?: number }> = [
     {
       id: 'payments',
-      label: 'Paiements Wave',
+      label: 'À encaisser',
       icon: <CheckCircle2 className="w-4 h-4" />,
       badge: dashboard
         ? dashboard.pendingVerificationCount + dashboard.infoRequestedCount + (dashboard.fundsVerifiedCount || 0)
         : 0,
     },
-    { id: 'funds', label: 'Suivi par commande', icon: <Layers className="w-4 h-4" /> },
-    { id: 'commissions', label: 'Commissions', icon: <Percent className="w-4 h-4" /> },
     {
       id: 'payouts',
-      label: 'Reversements vendeurs',
+      label: 'Vendeurs à payer',
       icon: <ArrowUpRight className="w-4 h-4" />,
       badge: dashboard?.pendingPayoutsCount || 0,
     },
+    { id: 'dashboard', label: 'Résumé', icon: <LayoutDashboard className="w-4 h-4" /> },
+  ];
+
+  const advancedTabs: Array<{ id: FinanceTab; label: string; icon: React.ReactNode; badge?: number }> = [
+    { id: 'funds', label: 'Suivi par commande', icon: <Layers className="w-4 h-4" /> },
+    { id: 'commissions', label: 'Commissions', icon: <Percent className="w-4 h-4" /> },
     {
       id: 'disputes',
       label: 'Litiges',
@@ -260,9 +274,10 @@ export const FinancePage: React.FC = () => {
     },
   ];
 
-  if (isAdmin && !adminFinanceUnlocked) {
-    return <FinanceAccessGateCard onSuccess={() => setAdminFinanceUnlocked(true)} />;
-  }
+  const advancedAlertCount =
+    (dashboard?.openDisputesCount || 0) +
+    (dashboard?.pendingRefundsCount || 0) +
+    (dashboard?.openReconciliationAnomaliesCount || 0);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-800 pb-16">
@@ -271,11 +286,6 @@ export const FinancePage: React.FC = () => {
           <div className="flex items-center gap-3">
             <Link
               to={isAdmin ? '/admin' : '/'}
-              onClick={() => {
-                if (isAdmin) {
-                  lockAdminFinanceAccess();
-                }
-              }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -283,13 +293,13 @@ export const FinancePage: React.FC = () => {
             </Link>
             <div>
               <h1 className="text-sm sm:text-base font-black text-gray-900 flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-lg bg-cyan-600 text-white text-[10px] font-black">
+                <span className="px-2 py-0.5 rounded-lg bg-purple-700 text-white text-[10px] font-black">
                   WAVE BUSINESS
                 </span>
-                <span>Espace Gestionnaire Financier</span>
+                <span>Gestion Finance</span>
               </h1>
               <p className="text-[11px] text-gray-500">
-                Opérateur : {user?.fullName} • {isAdmin ? 'Supervision Administrateur' : 'Gestionnaire Financier'}
+                Opérateur : {user?.fullName} • {isAdmin ? 'Administrateur' : 'Gestionnaire Financier'}
               </p>
             </div>
           </div>
@@ -316,32 +326,82 @@ export const FinancePage: React.FC = () => {
         </div>
 
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-100 overflow-x-auto">
-          <div className="flex items-center gap-1.5 py-2">
-            {navTabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
-                  activeTab === t.id
-                    ? 'bg-purple-700 text-white shadow-xs'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                {t.icon}
-                <span>{t.label}</span>
-                {t.badge !== undefined && t.badge > 0 && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                      activeTab === t.id ? 'bg-white text-purple-700' : 'bg-rose-600 text-white'
-                    }`}
-                  >
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            ))}
+          <div className="flex items-center justify-between gap-2 py-2">
+            <div className="flex items-center gap-1.5">
+              {primaryTabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition-all ${
+                    activeTab === t.id
+                      ? 'bg-purple-700 text-white shadow-xs'
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                  {t.badge !== undefined && t.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                        activeTab === t.id ? 'bg-white text-purple-700' : 'bg-rose-600 text-white'
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAdvancedTabs((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all border ${
+                showAdvancedTabs || ADVANCED_FINANCE_TABS.includes(activeTab)
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Comptabilité avancée</span>
+              {advancedAlertCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white">
+                  {advancedAlertCount}
+                </span>
+              )}
+              {showAdvancedTabs ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
           </div>
+
+          {showAdvancedTabs && (
+            <div className="flex items-center gap-1.5 pb-2.5 pt-1 border-t border-gray-100 overflow-x-auto">
+              {advancedTabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+                    activeTab === t.id
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-gray-600 bg-gray-50 hover:bg-gray-100'
+                  }`}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                  {t.badge !== undefined && t.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                        activeTab === t.id ? 'bg-white text-slate-900' : 'bg-rose-600 text-white'
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </header>
 
@@ -365,9 +425,7 @@ export const FinancePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setPaymentStatus(
-                    dashboard.pendingVerificationCount > 0 ? 'PENDING_VERIFICATION' : 'FUNDS_VERIFIED'
-                  );
+                  setPaymentStatus('TO_PROCESS');
                   setActiveTab('payments');
                 }}
                 className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs cursor-pointer transition-colors"
@@ -473,11 +531,11 @@ export const FinancePage: React.FC = () => {
             </div>
 
             {/* Distinction RevibeFlip vs Wave Business */}
-            <div className="bg-white rounded-3xl p-5 border border-cyan-200 shadow-xs space-y-4">
+            <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-cyan-700" />
+                    <Wallet className="w-4 h-4 text-purple-700" />
                     <span>Distinction Comptabilité interne RevibeFlip vs Compte Wave Business</span>
                   </h3>
                   <p className="text-[11px] text-gray-500 mt-0.5">{dashboard.accountingNotice}</p>
@@ -493,7 +551,7 @@ export const FinancePage: React.FC = () => {
                     setWaveBalanceNotes('');
                     setIsWaveBalanceModalOpen(true);
                   }}
-                  className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black cursor-pointer"
                 >
                   Déclarer le solde réel Wave Business
                 </button>
@@ -505,14 +563,14 @@ export const FinancePage: React.FC = () => {
                   <p className="text-lg font-black text-purple-950 mt-1">{formatFcfa(dashboard.revibeTrackedNetPosition)}</p>
                   <span className="text-[10px] text-purple-800">Encaissements confirmés - Reversements - Remboursements</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-cyan-50 border border-cyan-200">
-                  <span className="text-[10px] font-black text-cyan-700 uppercase">Solde réel Wave Business déclaré</span>
-                  <p className="text-lg font-black text-cyan-950 mt-1">
+                <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200">
+                  <span className="text-[10px] font-black text-gray-600 uppercase">Solde réel Wave Business déclaré</span>
+                  <p className="text-lg font-black text-gray-900 mt-1">
                     {dashboard.waveBusinessReportedBalance != null
                       ? formatFcfa(dashboard.waveBusinessReportedBalance)
                       : 'Non saisi'}
                   </p>
-                  <span className="text-[10px] text-cyan-800">
+                  <span className="text-[10px] text-gray-500">
                     {dashboard.waveBalanceUpdatedAt
                       ? `Mis à jour le ${formatDateTimeFr(dashboard.waveBalanceUpdatedAt)} par ${dashboard.waveBalanceUpdatedBy}`
                       : 'Connectez-vous à Wave Business pour relever le solde réel'}
@@ -638,7 +696,7 @@ export const FinancePage: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-black cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black cursor-pointer"
             >
               Enregistrer
             </button>
@@ -661,7 +719,7 @@ const KpiCard: React.FC<{
     emerald: 'border-emerald-200 text-emerald-800',
     amber: 'border-amber-200 text-amber-900',
     rose: 'border-rose-200 text-rose-800',
-    cyan: 'border-cyan-200 text-cyan-900',
+    cyan: 'border-purple-200 text-purple-900',
   }[accent];
 
   return (

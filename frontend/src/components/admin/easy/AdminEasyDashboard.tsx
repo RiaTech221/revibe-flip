@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ShoppingBag,
   Truck,
@@ -17,9 +17,9 @@ import {
   X,
   KeyRound,
   ArrowLeft,
-  Wallet,
+  CheckCircle2,
+  BellRing,
 } from 'lucide-react';
-import { FinanceAccessModal } from '../../finance/FinanceAccessModal';
 import { Logo } from '../../Logo';
 import {
   AdminDashboard,
@@ -27,7 +27,11 @@ import {
   Order,
   AdminPayment,
   User,
+  FinanceDashboard,
+  SellerPayoutItem,
 } from '../../../types';
+import { financeApi } from '../../../services/api';
+import { PaymentsVerificationTab } from '../../finance/FinanceTabPanels';
 import { EasyOverviewSection } from './EasyOverviewSection';
 import { EasyProductsSection } from './EasyProductsSection';
 import { EasyPaymentsSection } from './EasyPaymentsSection';
@@ -38,7 +42,14 @@ import { EasyOrderDetailModal } from './EasyOrderDetailModal';
 import { InfoHoverButton } from './InfoHoverButton';
 import { MemberFormData } from './EasyUserFormModal';
 
-export type EasyTabType = 'overview' | 'products' | 'payments' | 'orders' | 'users' | 'reports';
+export type EasyTabType =
+  | 'overview'
+  | 'to_collect'
+  | 'products'
+  | 'payments'
+  | 'orders'
+  | 'users'
+  | 'reports';
 
 const MAINTAINER_ACCESS_CODE = 'NDIITTECH2026';
 
@@ -95,17 +106,72 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   refreshing,
   onLogout,
 }) => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<EasyTabType>('overview');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
-  const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
   const [maintenanceCode, setMaintenanceCode] = useState('');
   const [showCode, setShowCode] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
 
+  // Données Finance intégrées directement dans Admin (À encaisser + Vendeurs à payer + Comptabilité avancée)
+  const [financeDashboard, setFinanceDashboard] = useState<FinanceDashboard | null>(null);
+  const [wavePayments, setWavePayments] = useState<AdminPayment[]>([]);
+  const [wavePaymentFilter, setWavePaymentFilter] = useState('TO_PROCESS');
+  const [wavePaymentQuery, setWavePaymentQuery] = useState('');
+  const [sellerPayouts, setSellerPayouts] = useState<SellerPayoutItem[]>([]);
+  const [financeFeedback, setFinanceFeedback] = useState<{ msg: string; isError?: boolean } | null>(null);
+
+  const notifyFinance = useCallback((msg: string, isError = false) => {
+    setFinanceFeedback({ msg, isError });
+    window.setTimeout(() => setFinanceFeedback(null), 5000);
+  }, []);
+
+  const loadFinanceData = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const [dashRes, payRes, payoutRes] = await Promise.all([
+        financeApi.getDashboard(),
+        financeApi.getPayments({
+          status:
+            wavePaymentFilter !== 'ALL' && wavePaymentFilter !== 'TO_PROCESS'
+              ? wavePaymentFilter
+              : undefined,
+          query: wavePaymentQuery || undefined,
+          size: 100,
+        }),
+        financeApi.getPayouts({ size: 80 }),
+      ]);
+      if (dashRes.data?.data) setFinanceDashboard(dashRes.data.data);
+      if (payRes.data?.data) setWavePayments(payRes.data.data.content || []);
+      if (payoutRes.data?.data) setSellerPayouts(payoutRes.data.data.content || []);
+    } catch {
+      // Silencieux si endpoint finance indisponible
+    }
+  }, [isAdmin, wavePaymentFilter, wavePaymentQuery]);
+
+  useEffect(() => {
+    loadFinanceData();
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadFinanceData();
+      }
+    }, 15_000);
+    return () => window.clearInterval(intervalId);
+  }, [loadFinanceData]);
+
+  const handleRefreshAll = () => {
+    onRefresh();
+    loadFinanceData();
+  };
+
   const pendingModeration = dashboard?.actionItems?.pendingModerationProducts || 0;
   const pendingReports = dashboard?.actionItems?.pendingReportsAndDisputes || 0;
+  const pendingToCollect = financeDashboard
+    ? financeDashboard.pendingVerificationCount +
+      (financeDashboard.fundsVerifiedCount || 0) +
+      financeDashboard.infoRequestedCount
+    : 0;
+  const pendingSellerPayouts = financeDashboard?.pendingPayoutsCount || 0;
 
   const tabs: Array<{
     id: EasyTabType;
@@ -119,24 +185,37 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       label: 'Accueil & Chiffres',
       icon: <Home className="w-4 h-4" />,
     },
+    ...(isAdmin
+      ? [
+          {
+            id: 'to_collect' as EasyTabType,
+            label: 'À encaisser',
+            icon: <CheckCircle2 className="w-4 h-4" />,
+            badge: pendingToCollect > 0 ? pendingToCollect : undefined,
+            badgeColor: 'bg-amber-600 text-white',
+          },
+        ]
+      : []),
+    {
+      id: 'payments',
+      label: 'Argent & Séquestre',
+      icon: <ShieldCheck className="w-4 h-4" />,
+      badge: pendingSellerPayouts > 0 ? pendingSellerPayouts : undefined,
+      badgeColor: 'bg-purple-700 text-white',
+    },
     {
       id: 'products',
       label: 'Vêtements',
       icon: <ShoppingBag className="w-4 h-4" />,
       badge: pendingModeration > 0 ? pendingModeration : undefined,
-      badgeColor: 'bg-amber-500 text-white',
-    },
-    {
-      id: 'payments',
-      label: 'Argent & Séquestre',
-      icon: <ShieldCheck className="w-4 h-4" />,
+      badgeColor: 'bg-amber-600 text-white',
     },
     {
       id: 'orders',
       label: 'Colis & Livraisons',
       icon: <Truck className="w-4 h-4" />,
       badge: orders.length > 0 ? orders.length : undefined,
-      badgeColor: 'bg-purple-100 text-purple-700',
+      badgeColor: 'bg-gray-100 text-gray-700',
     },
     {
       id: 'users',
@@ -145,10 +224,10 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
     },
     {
       id: 'reports',
-      label: 'Litiges & Réclamations',
+      label: 'Signalements',
       icon: <AlertTriangle className="w-4 h-4" />,
       badge: pendingReports > 0 ? pendingReports : undefined,
-      badgeColor: 'bg-rose-500 text-white',
+      badgeColor: 'bg-rose-600 text-white',
     },
   ];
 
@@ -188,7 +267,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <h1 className="text-sm font-black text-gray-900 leading-none">
                 ReVibe FliP Administration
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-black">
                 Mode Simplifié
               </span>
               <InfoHoverButton
@@ -221,7 +300,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
 
             <button
               type="button"
-              onClick={onRefresh}
+              onClick={handleRefreshAll}
               disabled={refreshing}
               className="p-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 transition-colors cursor-pointer"
               title="Actualiser les données"
@@ -277,16 +356,6 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsFinanceModalOpen(true)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-cyan-800 hover:bg-cyan-900 text-white border border-cyan-700 shadow-xs"
-                  title="Réservé à la gestion financière (code requis)"
-                >
-                  <Wallet className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Gestion Finance</span>
-                  <Lock className="w-3 h-3 text-cyan-200" />
-                </button>
-                <button
-                  type="button"
                   onClick={openMaintenancePrompt}
                   className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white border border-slate-800 shadow-xs"
                   title="Réservé au maintenancier / développeur (code requis)"
@@ -302,16 +371,86 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       </header>
 
       {/* 3. ZONE DE CONTENU PRINCIPALE */}
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
+        {financeFeedback && (
+          <div
+            className={`p-3.5 rounded-2xl border text-xs font-bold ${
+              financeFeedback.isError
+                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}
+          >
+            {financeFeedback.msg}
+          </div>
+        )}
+
+        {isAdmin && pendingToCollect > 0 && activeTab !== 'to_collect' && activeTab !== 'overview' && (
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 text-amber-950 font-bold">
+              <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <BellRing className="w-4 h-4 animate-pulse" />
+              </span>
+              <span>
+                <strong>{pendingToCollect} paiement(s) Wave</strong> déclaré(s) en attente de confirmation.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setWavePaymentFilter('TO_PROCESS');
+                setActiveTab('to_collect');
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs cursor-pointer transition-colors"
+            >
+              Ouvrir À encaisser
+            </button>
+          </div>
+        )}
+
         {activeTab === 'overview' && (
           <EasyOverviewSection
             dashboard={dashboard}
             orders={orders}
+            pendingToCollect={pendingToCollect}
+            pendingSellerPayouts={pendingSellerPayouts}
             onNavigateTab={(tab) => setActiveTab(tab as EasyTabType)}
             onViewOrderDetail={(order) => setSelectedOrderDetail(order)}
             formatPrice={formatPrice}
             formatDate={formatDate}
           />
+        )}
+
+        {activeTab === 'to_collect' && isAdmin && (
+          <div className="space-y-3 animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black text-gray-900">
+                Paiements Wave à encaisser
+              </h2>
+              <InfoHoverButton
+                align="left"
+                title="Validation rapide en 1 clic"
+                text="Vérifiez simplement le montant total, le numéro Wave et l'heure sur votre téléphone Wave Business, puis cliquez sur Confirmer."
+              />
+            </div>
+            <PaymentsVerificationTab
+              payments={wavePayments}
+              statusFilter={wavePaymentFilter}
+              setStatusFilter={setWavePaymentFilter}
+              search={wavePaymentQuery}
+              setSearch={setWavePaymentQuery}
+              counts={
+                financeDashboard
+                  ? {
+                      pendingVerification: financeDashboard.pendingVerificationCount,
+                      fundsVerified: financeDashboard.fundsVerifiedCount || 0,
+                      infoRequested: financeDashboard.infoRequestedCount,
+                    }
+                  : undefined
+              }
+              onRefresh={handleRefreshAll}
+              onNotify={notifyFinance}
+            />
+          </div>
         )}
 
         {activeTab === 'products' && (
@@ -328,6 +467,11 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           <EasyPaymentsSection
             payments={payments}
             dashboard={dashboard}
+            financeDashboard={financeDashboard}
+            payouts={sellerPayouts}
+            isAdmin={isAdmin}
+            onRefreshFinance={handleRefreshAll}
+            onNotify={notifyFinance}
             formatPrice={formatPrice}
             formatDate={formatDate}
           />
@@ -466,15 +610,6 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
         </div>,
         document.body
       )}
-
-      <FinanceAccessModal
-        isOpen={isFinanceModalOpen}
-        onClose={() => setIsFinanceModalOpen(false)}
-        onSuccess={() => {
-          setIsFinanceModalOpen(false);
-          navigate('/finance');
-        }}
-      />
     </div>
   );
 };

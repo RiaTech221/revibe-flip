@@ -101,7 +101,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
               type="button"
               onClick={() => setFilter('IN_TRANSIT')}
               className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                filter === 'IN_TRANSIT' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600'
+                filter === 'IN_TRANSIT' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
               }`}
             >
               En route
@@ -179,7 +179,7 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
                   } else if (isInTransit) {
                     statusBadge = {
                       text: 'En route',
-                      bg: 'bg-blue-100 text-blue-800',
+                      bg: 'bg-purple-100 text-purple-800',
                       icon: <Truck className="w-3 h-3" />,
                     };
                   }

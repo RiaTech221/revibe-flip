@@ -29,12 +29,12 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
       <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base sm:text-lg font-black text-gray-900">
-            Litiges &amp; Réclamations
+            Signalements
           </h2>
           <InfoHoverButton
             align="left"
-            title="Traitement des réclamations"
-            text="Examinez les signalements ouverts par les acheteurs ou vendeurs sur une annonce, un membre ou une commande, puis prenez une décision."
+            title="Traitement des signalements"
+            text="Examinez les signalements ouverts par les utilisateurs sur une annonce ou un membre, puis prenez une décision (les litiges financiers de commandes payées se gèrent dans Comptabilité avancée)."
           />
           <span
             className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${
@@ -43,7 +43,7 @@ export const EasyReportsSection: React.FC<EasyReportsSectionProps> = ({
                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'
             }`}
           >
-            {pendingCount > 0 ? `${pendingCount} à traiter` : 'Aucun litige en attente'}
+            {pendingCount > 0 ? `${pendingCount} à traiter` : 'Aucun signalement en attente'}
           </span>
         </div>
 

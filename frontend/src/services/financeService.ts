@@ -76,7 +76,7 @@ export const financeApi = {
     payoutId: number,
     payload: {
       amountSent: number;
-      waveTransferReference: string;
+      waveTransferReference?: string;
       transferDate?: string;
       beneficiaryName: string;
       beneficiaryPhone: string;

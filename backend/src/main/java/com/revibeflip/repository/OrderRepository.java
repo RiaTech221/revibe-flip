@@ -153,6 +153,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByStatusAndReservationExpiresAtBefore(OrderStatus status, java.time.LocalDateTime now);
 
+    List<Order> findByBuyerIdAndProductIdAndStatusOrderByCreatedAtDesc(Long buyerId, Long productId, OrderStatus status);
+
+    List<Order> findByBuyerIdAndStatusOrderByCreatedAtDesc(Long buyerId, OrderStatus status);
+
     @Query("SELECT COUNT(o) > 0 FROM Order o LEFT JOIN o.items oi WHERE o.id <> :excludeOrderId AND o.status IN :statuses AND (o.product.id = :productId OR oi.product.id = :productId)")
     boolean existsOtherActiveOrderForProduct(
             @Param("productId") Long productId,

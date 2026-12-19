@@ -66,13 +66,33 @@ export const PaymentsVerificationTab: React.FC<{
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [decisionModal, setDecisionModal] = useState<{
-    mode: 'VERIFY_FUNDS' | 'CONFIRM' | 'REJECT' | 'INFO';
+    mode: 'CONFIRM' | 'REJECT' | 'INFO';
     payment: AdminPayment;
   } | null>(null);
   const [decisionMessage, setDecisionMessage] = useState('');
   const [verifiedRefOverride, setVerifiedRefOverride] = useState('');
-  const [collectedAmountInput, setCollectedAmountInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const visiblePayments = payments.filter((p) => {
+    if (statusFilter === 'TO_PROCESS') {
+      return (
+        p.status === 'PENDING_VERIFICATION' ||
+        p.status === 'FUNDS_VERIFIED' ||
+        p.status === 'INFO_REQUESTED'
+      );
+    }
+    if (statusFilter === 'ALL') {
+      // Masquer les brouillons INITIATED (acheteurs qui ont juste cliqué sur le lien Wave sans confirmer)
+      return p.status !== 'INITIATED';
+    }
+    return p.status === statusFilter;
+  });
+
+  const toProcessTotalCount = counts
+    ? counts.pendingVerification + counts.fundsVerified + counts.infoRequested
+    : visiblePayments.filter((p) =>
+        ['PENDING_VERIFICATION', 'FUNDS_VERIFIED', 'INFO_REQUESTED'].includes(p.status)
+      ).length;
 
   const copyText = async (val: string, key: string) => {
     try {
@@ -112,9 +132,9 @@ export const PaymentsVerificationTab: React.FC<{
       case 'PENDING_VERIFICATION':
         return 'border-l-4 border-l-amber-500 bg-amber-50/20';
       case 'FUNDS_VERIFIED':
-        return 'border-l-4 border-l-cyan-600 bg-cyan-50/20';
+        return 'border-l-4 border-l-purple-600 bg-purple-50/20';
       case 'INFO_REQUESTED':
-        return 'border-l-4 border-l-orange-500';
+        return 'border-l-4 border-l-amber-500';
       case 'SUCCESS':
         return 'border-l-4 border-l-emerald-500';
       case 'REJECTED':
@@ -124,11 +144,10 @@ export const PaymentsVerificationTab: React.FC<{
     }
   };
 
-  const openModal = (mode: 'VERIFY_FUNDS' | 'CONFIRM' | 'REJECT' | 'INFO', p: AdminPayment) => {
+  const openModal = (mode: 'CONFIRM' | 'REJECT' | 'INFO', p: AdminPayment) => {
     setDecisionModal({ mode, payment: p });
     setDecisionMessage('');
     setVerifiedRefOverride(p.waveTransactionReference || '');
-    setCollectedAmountInput(String(p.collectedAmount ?? p.totalAmount ?? ''));
   };
 
   const handleDecisionSubmit = async (e: React.FormEvent) => {
@@ -137,25 +156,18 @@ export const PaymentsVerificationTab: React.FC<{
     setSubmitting(true);
     try {
       const { mode, payment } = decisionModal;
-      if (mode === 'VERIFY_FUNDS') {
-        await financeApi.verifyPaymentFunds(payment.id, {
-          message: decisionMessage || undefined,
-          verifiedWaveReference: verifiedRefOverride || undefined,
-          collectedAmount: collectedAmountInput ? Number(collectedAmountInput) : undefined,
-        });
-        onNotify(`Étape 1 validée : fonds vérifiés sur Wave pour ${payment.orderNumber}.`);
-      } else if (mode === 'CONFIRM') {
+      if (mode === 'CONFIRM') {
         await financeApi.confirmPayment(payment.id, {
-          message: decisionMessage || undefined,
-          verifiedWaveReference: verifiedRefOverride || undefined,
-          collectedAmount: collectedAmountInput ? Number(collectedAmountInput) : undefined,
+          message: decisionMessage.trim() || undefined,
+          verifiedWaveReference: verifiedRefOverride.trim() || undefined,
+          collectedAmount: payment.totalAmount,
         });
-        onNotify(`Paiement validé définitivement pour la commande ${payment.orderNumber}.`);
+        onNotify(`Paiement confirmé en 1 clic pour la commande ${payment.orderNumber}.`);
       } else if (mode === 'REJECT') {
-        await financeApi.rejectPayment(payment.id, { message: decisionMessage });
-        onNotify(`Paiement rejeté pour la commande ${payment.orderNumber}.`);
+        await financeApi.rejectPayment(payment.id, { message: decisionMessage.trim() });
+        onNotify(`Paiement refusé pour la commande ${payment.orderNumber}.`);
       } else {
-        await financeApi.requestPaymentInfo(payment.id, { message: decisionMessage });
+        await financeApi.requestPaymentInfo(payment.id, { message: decisionMessage.trim() });
         onNotify(`Demande de précision envoyée pour ${payment.orderNumber}.`);
       }
       setDecisionModal(null);
@@ -172,9 +184,9 @@ export const PaymentsVerificationTab: React.FC<{
       case 'PENDING_VERIFICATION':
         return 'bg-amber-100 text-amber-900';
       case 'FUNDS_VERIFIED':
-        return 'bg-cyan-100 text-cyan-900';
+        return 'bg-purple-100 text-purple-900';
       case 'INFO_REQUESTED':
-        return 'bg-orange-100 text-orange-900';
+        return 'bg-amber-100 text-amber-900';
       case 'SUCCESS':
         return 'bg-emerald-100 text-emerald-800';
       case 'REJECTED':
@@ -193,19 +205,17 @@ export const PaymentsVerificationTab: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'PENDING_VERIFICATION', label: 'À vérifier', count: counts?.pendingVerification },
-              { id: 'FUNDS_VERIFIED', label: 'Fonds vérifiés (Étape 1)', count: counts?.fundsVerified },
-              { id: 'INFO_REQUESTED', label: 'Infos demandées', count: counts?.infoRequested },
-              { id: 'SUCCESS', label: 'Validés' },
-              { id: 'REJECTED', label: 'Rejetés' },
+              { id: 'TO_PROCESS', label: 'À encaisser', count: toProcessTotalCount },
+              { id: 'SUCCESS', label: 'Confirmés' },
+              { id: 'REJECTED', label: 'Refusés' },
               { id: 'REFUNDED', label: 'Remboursés' },
-              { id: 'ALL', label: 'Tous' },
+              { id: 'ALL', label: 'Historique' },
             ].map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setStatusFilter(f.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-black cursor-pointer transition-colors ${
                   statusFilter === f.id
                     ? 'bg-purple-700 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -230,7 +240,7 @@ export const PaymentsVerificationTab: React.FC<{
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Coller réf. Wave, commande, acheteur, tél..."
+              placeholder="Rechercher par téléphone, acheteur, commande..."
               className="pl-8 pr-8 py-2 rounded-xl bg-gray-50 border border-gray-200 font-medium w-full focus:outline-none focus:bg-white focus:border-purple-600"
             />
             {search && (
@@ -247,181 +257,168 @@ export const PaymentsVerificationTab: React.FC<{
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500 pt-1 border-t border-gray-100">
           <span>
-            <strong className="text-gray-800">{payments.length}</strong> transaction(s) affichée(s) — Cliquez sur l&apos;icône copier d&apos;une référence Wave pour la retrouver instantanément dans Wave Business.
-          </span>
-          <span className="font-semibold text-cyan-800">
-            Processus rapide : 1. Vérifier fonds → 2. Valider transaction
+            <strong className="text-gray-800">{visiblePayments.length}</strong> paiement(s) affiché(s) — Vérifiez simplement <strong>Montant total + Numéro Wave + Heure</strong> sur votre application Wave Business, puis cliquez sur <strong>Confirmer</strong>.
           </span>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b border-gray-200 text-[10px] font-black text-gray-500 uppercase">
-              <tr>
-                <th className="p-3.5">Réf. Wave / Justificatif</th>
-                <th className="p-3.5">Montant</th>
-                <th className="p-3.5">Commande / Date</th>
-                <th className="p-3.5">Acheteur &amp; Vendeur</th>
-                <th className="p-3.5">Statut</th>
-                <th className="p-3.5 text-right">Actions Wave Business</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {payments.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-400">
-                    Aucun paiement ne correspond à ce filtre.
-                  </td>
-                </tr>
-              ) : (
-                payments.map((p) => {
-                  const isFundsVerified = p.status === 'FUNDS_VERIFIED';
-                  const canVerifyStep1 =
-                    p.status === 'PENDING_VERIFICATION' ||
-                    p.status === 'INFO_REQUESTED' ||
-                    p.status === 'INITIATED';
-                  const canReview = canVerifyStep1 || isFundsVerified;
-                  return (
-                    <tr key={p.id} className={`hover:bg-purple-50/30 ${rowAccentClass(p.status)}`}>
-                      <td className="p-3.5">
-                        {p.waveTransactionReference ? (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200">
-                            <span className="font-mono font-black text-cyan-900 text-xs">
-                              {p.waveTransactionReference}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => copyText(p.waveTransactionReference!, `wave-${p.id}`)}
-                              className="p-0.5 rounded hover:bg-cyan-100 text-cyan-700 cursor-pointer"
-                              title="Copier la référence Wave"
-                            >
-                              {copiedKey === `wave-${p.id}` ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] font-bold text-rose-600">Non renseignée</span>
-                        )}
-                        {p.proofImageUrl && (
+      {visiblePayments.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-gray-400 font-semibold">
+          {statusFilter === 'TO_PROCESS'
+            ? 'Aucun paiement Wave en attente de confirmation pour le moment.'
+            : 'Aucun paiement ne correspond à ce filtre.'}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {visiblePayments.map((p) => {
+            const canReview =
+              p.status === 'PENDING_VERIFICATION' ||
+              p.status === 'FUNDS_VERIFIED' ||
+              p.status === 'INFO_REQUESTED';
+            const displayPhone = p.payerPhoneNumber || p.buyerPhone || '—';
+            const declaredAt = p.proofSubmittedAt || p.createdAt;
+            const deliveryText =
+              p.deliveryFee && p.deliveryFee > 0
+                ? `Livr. ${formatFcfa(p.deliveryFee)}`
+                : 'Main propre (0 FCFA)';
+            return (
+              <div
+                key={p.id}
+                className={`bg-white rounded-2xl border border-gray-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${rowAccentClass(p.status)}`}
+              >
+                {/* Montant total reçu sur Wave */}
+                <div className="min-w-[190px]">
+                  <span className="text-[10px] font-black uppercase tracking-wide text-gray-400">
+                    Montant à recevoir sur Wave
+                  </span>
+                  <p className="text-xl font-black text-purple-700 leading-tight mt-0.5">
+                    {formatFcfa(p.totalAmount)}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-0.5">
+                    Article {formatFcfa(p.itemPrice)} + Valid. {formatFcfa(p.validationFee)} + {deliveryText}
+                  </p>
+                </div>
+
+                {/* Acheteur + Tél Wave + Heure */}
+                <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <p className="font-black text-gray-900 text-sm">{p.buyerName}</p>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200">
+                      <span className="text-[10px] font-bold text-purple-700">Wave :</span>
+                      <span className="font-mono font-black text-purple-950 text-xs">{displayPhone}</span>
+                      {displayPhone !== '—' && (
+                        <button
+                          type="button"
+                          onClick={() => copyText(displayPhone, `ph-${p.id}`)}
+                          className="p-0.5 rounded hover:bg-purple-100 text-purple-700 cursor-pointer"
+                          title="Copier le numéro Wave"
+                        >
+                          {copiedKey === `ph-${p.id}` ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-gray-500">
+                      Heure : <strong className="text-gray-700">{formatDateTimeFr(declaredAt)}</strong>
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-black text-gray-900">{p.orderNumber}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${statusBadge(p.status)}`}>
+                        {statusLabelFr(p.status)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-600 truncate max-w-[260px]">
+                      {p.productTitle} • Vendeur : {p.sellerName}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {p.waveTransactionReference && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-100 text-gray-800 font-mono text-[10px] font-bold">
+                          Réf. {p.waveTransactionReference}
                           <button
                             type="button"
-                            onClick={() => setProofPreviewUrl(p.proofImageUrl!)}
-                            className="mt-1.5 flex items-center gap-1 text-[11px] font-bold text-purple-700 hover:underline cursor-pointer"
+                            onClick={() => copyText(p.waveTransactionReference!, `wave-${p.id}`)}
+                            className="p-0.5 hover:text-purple-700 cursor-pointer"
+                            title="Copier la référence Wave"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Voir capture</span>
-                          </button>
-                        )}
-                        {p.fundsCollectedByName && (
-                          <p className="text-[10px] text-cyan-800 mt-1 font-semibold">
-                            Fonds vérifiés ({formatFcfa(p.collectedAmount ?? p.totalAmount)}) par {p.fundsCollectedByName}
-                          </p>
-                        )}
-                        {p.validatedByName ? (
-                          <p className="text-[10px] text-emerald-700 mt-0.5 font-semibold">
-                            Validé par {p.validatedByName}
-                          </p>
-                        ) : p.verifiedByName && !p.fundsCollectedByName ? (
-                          <p className="text-[10px] text-gray-500 mt-0.5">
-                            Vérifié par {p.verifiedByName}
-                          </p>
-                        ) : null}
-                      </td>
-                      <td className="p-3.5 whitespace-nowrap">
-                        <p className="text-sm font-black text-purple-700">{formatFcfa(p.totalAmount)}</p>
-                        <p className="text-[10px] text-gray-500">Comm. {formatFcfa(p.platformCommission)}</p>
-                      </td>
-                      <td className="p-3.5">
-                        <div className="inline-flex items-center gap-1">
-                          <span className="font-mono font-black text-gray-900">{p.orderNumber}</span>
-                          <button
-                            type="button"
-                            onClick={() => copyText(p.orderNumber, `ord-${p.id}`)}
-                            className="p-0.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-700 cursor-pointer"
-                            title="Copier le numéro de commande"
-                          >
-                            {copiedKey === `ord-${p.id}` ? (
+                            {copiedKey === `wave-${p.id}` ? (
                               <Check className="w-3 h-3 text-emerald-600" />
                             ) : (
                               <Copy className="w-3 h-3" />
                             )}
                           </button>
-                        </div>
-                        <p className="text-[11px] text-gray-500 truncate max-w-[180px]">{p.productTitle}</p>
-                        <p className="text-[10px] text-gray-400">{formatDateTimeFr(p.createdAt)}</p>
-                      </td>
-                      <td className="p-3.5">
-                        <p className="font-bold text-gray-900">Ach : {p.buyerName}</p>
-                        <p className="text-[10px] font-mono text-gray-600">{p.payerPhoneNumber || p.buyerPhone}</p>
-                        <p className="text-[10px] text-gray-500">Vend : {p.sellerName}</p>
-                      </td>
-                      <td className="p-3.5 whitespace-nowrap">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black ${statusBadge(p.status)}`}>
-                          {statusLabelFr(p.status)}
                         </span>
-                      </td>
-                      <td className="p-3.5 text-right whitespace-nowrap">
-                        {canReview ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            {canVerifyStep1 && (
-                              <button
-                                type="button"
-                                onClick={() => openModal('VERIFY_FUNDS', p)}
-                                className="px-2.5 py-1.5 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Wallet className="w-3.5 h-3.5" />
-                                <span>1. Vérifier fonds</span>
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openModal('CONFIRM', p)}
-                              className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>{isFundsVerified ? '2. Valider transaction' : 'Valider'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openModal('INFO', p)}
-                              className="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <MessageSquarePlus className="w-3.5 h-3.5" />
-                              <span>Infos</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openModal('REJECT', p)}
-                              className="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Rejeter</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-gray-400">Traité</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                      )}
+                      {p.proofImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setProofPreviewUrl(p.proofImageUrl!)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 hover:underline cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Voir capture</span>
+                        </button>
+                      )}
+                    </div>
+                    {p.validatedByName && (
+                      <p className="text-[10px] text-emerald-700 font-semibold">
+                        Confirmé par {p.validatedByName}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Actions 1 clic */}
+                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                  {canReview ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openModal('CONFIRM', p)}
+                        className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Confirmer</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openModal('REJECT', p)}
+                        className="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        <span>Refuser</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openModal('INFO', p)}
+                        className="px-2.5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        title="Demander une précision à l'acheteur"
+                      >
+                        <MessageSquarePlus className="w-3.5 h-3.5" />
+                        <span>Précision</span>
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-[11px] font-bold text-gray-400 px-2">Traité</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      )}
 
       {/* Preview capture */}
       <Modal
         isOpen={Boolean(proofPreviewUrl)}
         onClose={() => setProofPreviewUrl(null)}
         title="Justificatif de paiement transmis par l'acheteur"
-        subtitle="Une capture d'écran ne suffit jamais seule : vérifiez l'encaissement réel sur Wave Business."
+        subtitle="Vérifiez toujours l'encaissement réel sur votre application Wave Business."
         maxWidthClassName="max-w-lg"
       >
         {proofPreviewUrl && (
@@ -438,96 +435,79 @@ export const PaymentsVerificationTab: React.FC<{
         isOpen={Boolean(decisionModal)}
         onClose={() => !submitting && setDecisionModal(null)}
         title={
-          decisionModal?.mode === 'VERIFY_FUNDS'
-            ? `Étape 1 : Vérifier les fonds Wave — ${decisionModal.payment.orderNumber}`
-            : decisionModal?.mode === 'CONFIRM'
-            ? `Étape 2 : Valider la transaction — ${decisionModal.payment.orderNumber}`
+          decisionModal?.mode === 'CONFIRM'
+            ? `Confirmer le paiement — ${decisionModal.payment.orderNumber}`
             : decisionModal?.mode === 'REJECT'
-            ? `Rejeter le paiement — ${decisionModal?.payment.orderNumber}`
-            : `Demander des précisions — ${decisionModal?.payment.orderNumber}`
+            ? `Refuser le paiement — ${decisionModal?.payment.orderNumber}`
+            : `Demander une précision — ${decisionModal?.payment.orderNumber}`
         }
         maxWidthClassName="max-w-md"
       >
         {decisionModal && (
           <form onSubmit={handleDecisionSubmit} className="space-y-3.5 text-xs">
-            <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-              <p className="font-bold text-gray-900">
-                Montant attendu : <span className="text-purple-700">{formatFcfa(decisionModal.payment.totalAmount)}</span>
+            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1.5">
+              <p className="text-sm font-black text-gray-900">
+                Montant Wave attendu :{' '}
+                <span className="text-purple-700">{formatFcfa(decisionModal.payment.totalAmount)}</span>
               </p>
-              <p className="text-gray-600">
-                Référence déclarée : <span className="font-mono font-bold">{decisionModal.payment.waveTransactionReference || '—'}</span>
+              <p className="text-gray-700">
+                Acheteur : <strong>{decisionModal.payment.buyerName}</strong> • Tél. Wave :{' '}
+                <span className="font-mono font-black text-purple-900">
+                  {decisionModal.payment.payerPhoneNumber || decisionModal.payment.buyerPhone || '—'}
+                </span>
               </p>
-              {decisionModal.payment.fundsCollectedByName && (
-                <p className="text-cyan-800 font-bold">
-                  Fonds déjà constatés ({formatFcfa(decisionModal.payment.collectedAmount)}) par {decisionModal.payment.fundsCollectedByName}
+              {decisionModal.payment.waveTransactionReference && (
+                <p className="text-gray-600">
+                  Référence Wave :{' '}
+                  <span className="font-mono font-bold">{decisionModal.payment.waveTransactionReference}</span>
                 </p>
               )}
             </div>
 
-            {(decisionModal.mode === 'VERIFY_FUNDS' || decisionModal.mode === 'CONFIRM') && (
-              <>
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">Montant constaté sur Wave Business (FCFA) *</label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={collectedAmountInput}
-                    onChange={(e) => setCollectedAmountInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">Référence Wave vérifiée</label>
-                  <input
-                    type="text"
-                    value={verifiedRefOverride}
-                    onChange={(e) => setVerifiedRefOverride(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono"
-                  />
-                </div>
-              </>
+            {decisionModal.mode === 'CONFIRM' ? (
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Référence Wave constatée (facultatif)
+                </label>
+                <input
+                  type="text"
+                  value={verifiedRefOverride}
+                  onChange={(e) => setVerifiedRefOverride(e.target.value)}
+                  placeholder="Facultatif — laissez vide si non nécessaire"
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block font-bold text-gray-800 mb-1">
+                  {decisionModal.mode === 'REJECT'
+                    ? 'Motif du refus *'
+                    : 'Précisions demandées à l’acheteur *'}
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={decisionMessage}
+                  onChange={(e) => setDecisionMessage(e.target.value)}
+                  placeholder="Expliquez clairement la raison à l’acheteur..."
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200"
+                />
+              </div>
             )}
-
-            <div>
-              <label className="block font-bold text-gray-800 mb-1">
-                {decisionModal.mode === 'VERIFY_FUNDS' || decisionModal.mode === 'CONFIRM'
-                  ? 'Note de vérification (facultatif)'
-                  : decisionModal.mode === 'REJECT'
-                  ? 'Motif du rejet *'
-                  : 'Précisions demandées à l’acheteur *'}
-              </label>
-              <textarea
-                rows={3}
-                required={decisionModal.mode !== 'CONFIRM' && decisionModal.mode !== 'VERIFY_FUNDS'}
-                value={decisionMessage}
-                onChange={(e) => setDecisionMessage(e.target.value)}
-                placeholder={
-                  decisionModal.mode === 'VERIFY_FUNDS'
-                    ? 'Ex. Fonds constatés et récupérés sur le compte Wave Business...'
-                    : decisionModal.mode === 'CONFIRM'
-                    ? 'Ex. Validation finale confirmée...'
-                    : 'Expliquez clairement la raison à l’acheteur...'
-                }
-                className="w-full px-3 py-2 rounded-xl border border-gray-200"
-              />
-            </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setDecisionModal(null)}
-                className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold cursor-pointer"
               >
                 Annuler
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className={`px-4 py-2 rounded-xl text-white font-black cursor-pointer ${
-                  decisionModal.mode === 'VERIFY_FUNDS'
-                    ? 'bg-cyan-700 hover:bg-cyan-800'
-                    : decisionModal.mode === 'CONFIRM'
+                className={`px-5 py-2.5 rounded-xl text-white font-black cursor-pointer ${
+                  decisionModal.mode === 'CONFIRM'
                     ? 'bg-emerald-600 hover:bg-emerald-700'
                     : decisionModal.mode === 'REJECT'
                     ? 'bg-rose-600 hover:bg-rose-700'
@@ -536,11 +516,11 @@ export const PaymentsVerificationTab: React.FC<{
               >
                 {submitting
                   ? 'Traitement...'
-                  : decisionModal.mode === 'VERIFY_FUNDS'
-                  ? 'Confirmer fonds vérifiés'
                   : decisionModal.mode === 'CONFIRM'
-                  ? 'Valider la transaction'
-                  : 'Valider'}
+                  ? `Oui, reçu ${formatFcfa(decisionModal.payment.totalAmount)}`
+                  : decisionModal.mode === 'REJECT'
+                  ? 'Confirmer le refus'
+                  : 'Envoyer'}
               </button>
             </div>
           </form>
@@ -622,7 +602,7 @@ export const FundsTrackingTab: React.FC<{
                       <p className="font-mono font-black text-gray-900">{row.orderNumber}</p>
                       <p className="text-[11px] text-gray-500 truncate max-w-[170px]">{row.productTitle}</p>
                       {row.waveReference && (
-                        <p className="text-[10px] font-mono text-cyan-800">Wave : {row.waveReference}</p>
+                        <p className="text-[10px] font-mono text-purple-800">Wave : {row.waveReference}</p>
                       )}
                     </td>
                     <td className="p-3.5">
@@ -797,7 +777,7 @@ export const PayoutsTab: React.FC<{
     setBeneficiaryPhone(sp.beneficiaryPhone);
     setProofUrl('');
     setNotes('');
-    setTransferVerified(false);
+    setTransferVerified(true);
   };
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -818,7 +798,7 @@ export const PayoutsTab: React.FC<{
     try {
       await financeApi.completePayout(selectedPayout.id, {
         amountSent: Number(amountSent),
-        waveTransferReference: waveRef.trim(),
+        waveTransferReference: waveRef.trim() || undefined,
         beneficiaryName: beneficiaryName.trim(),
         beneficiaryPhone: beneficiaryPhone.trim(),
         proofImageUrl: proofUrl || undefined,
@@ -917,12 +897,12 @@ export const PayoutsTab: React.FC<{
                     <td className="p-3.5">
                       <p className="font-mono font-black text-gray-900">{sp.orderNumber}</p>
                       <p className="font-bold text-gray-800">{sp.sellerName}</p>
-                      <div className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200">
-                        <span className="font-mono text-[11px] font-bold text-cyan-900">{sp.beneficiaryPhone}</span>
+                      <div className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md bg-purple-50 border border-purple-200">
+                        <span className="font-mono text-[11px] font-bold text-purple-900">{sp.beneficiaryPhone}</span>
                         <button
                           type="button"
                           onClick={() => copyPayoutText(sp.beneficiaryPhone, `ph-${sp.id}`)}
-                          className="p-0.5 rounded hover:bg-cyan-100 text-cyan-700 cursor-pointer"
+                          className="p-0.5 rounded hover:bg-purple-100 text-purple-700 cursor-pointer"
                           title="Copier le numéro Wave vendeur"
                         >
                           {copiedKey === `ph-${sp.id}` ? (
@@ -965,7 +945,7 @@ export const PayoutsTab: React.FC<{
                         {sp.blockedByDispute ? 'Bloqué (Litige)' : sp.statusLabel}
                       </span>
                       {sp.waveTransferReference && (
-                        <p className="font-mono text-[10px] text-cyan-800 mt-1">
+                        <p className="font-mono text-[10px] text-purple-800 mt-1">
                           Wave : {sp.waveTransferReference} • {sp.operatorName}
                         </p>
                       )}
@@ -976,9 +956,9 @@ export const PayoutsTab: React.FC<{
                           type="button"
                           disabled={sp.blockedByDispute}
                           onClick={() => openCompleteModal(sp)}
-                          className="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black disabled:opacity-40 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black disabled:opacity-40 cursor-pointer"
                         >
-                          Enregistrer transfert Wave
+                          Marquer payé
                         </button>
                       ) : (
                         <span className="text-[11px] text-gray-500">
@@ -1016,13 +996,12 @@ export const PayoutsTab: React.FC<{
                 />
               </div>
               <div>
-                <label className="block font-bold text-gray-800 mb-1">Référence Wave transfert *</label>
+                <label className="block font-bold text-gray-800 mb-1">Référence Wave (facultatif)</label>
                 <input
                   type="text"
-                  required
                   value={waveRef}
                   onChange={(e) => setWaveRef(e.target.value)}
-                  placeholder="Ex. TRF-WAVE-..."
+                  placeholder="Facultatif (auto si vide)"
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono"
                 />
               </div>
@@ -1421,7 +1400,7 @@ export const RefundsTab: React.FC<{
                         {r.statusLabel}
                       </span>
                       {r.waveRefundReference && (
-                        <p className="font-mono text-[10px] text-cyan-800 mt-1">
+                        <p className="font-mono text-[10px] text-purple-800 mt-1">
                           Wave : {r.waveRefundReference} • {r.operatorName}
                         </p>
                       )}
@@ -1717,7 +1696,7 @@ export const JournalTab: React.FC<{
                     {op.buyerName && <p className="text-[10px] text-gray-500">Ach : {op.buyerName}</p>}
                     {op.sellerName && <p className="text-[10px] text-gray-500">Vend : {op.sellerName}</p>}
                   </td>
-                  <td className="p-3.5 font-mono text-[11px] text-cyan-800">{op.waveReference || '—'}</td>
+                  <td className="p-3.5 font-mono text-[11px] text-purple-800">{op.waveReference || '—'}</td>
                   <td className="p-3.5 max-w-xs">
                     <p className="font-bold text-gray-800">{op.actorName}</p>
                     {op.description && <p className="text-[11px] text-gray-600">{op.description}</p>}
@@ -1938,7 +1917,7 @@ export const ReconciliationTab: React.FC<{
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-cyan-700" />
+            <Wallet className="w-4 h-4 text-purple-700" />
             <input
               type="number"
               value={waveBalance}
@@ -1964,7 +1943,7 @@ export const ReconciliationTab: React.FC<{
             <button
               type="button"
               onClick={parseCsvInput}
-              className="px-4 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-bold shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold shrink-0 cursor-pointer"
             >
               Charger ces lignes
             </button>
@@ -2092,7 +2071,7 @@ export const ReconciliationTab: React.FC<{
                     <td className="p-3.5 font-bold text-rose-800 max-w-[200px]">{a.anomalyTypeLabel}</td>
                     <td className="p-3.5">
                       <p className="font-mono font-bold text-gray-900">{a.orderNumber || '—'}</p>
-                      <p className="font-mono text-[10px] text-cyan-800">{a.waveReference || '—'}</p>
+                      <p className="font-mono text-[10px] text-purple-800">{a.waveReference || '—'}</p>
                     </td>
                     <td className="p-3.5">
                       <p className="text-[11px]">App : {formatFcfa(a.expectedAmount)}</p>
