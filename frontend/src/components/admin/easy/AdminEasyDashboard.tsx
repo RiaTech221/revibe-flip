@@ -224,7 +224,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
     },
     {
       id: 'reports',
-      label: 'Litiges & Réclamations',
+      label: 'Signalements',
       icon: <AlertTriangle className="w-4 h-4" />,
       badge: pendingReports > 0 ? pendingReports : undefined,
       badgeColor: 'bg-rose-500 text-white',
@@ -384,7 +384,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           </div>
         )}
 
-        {isAdmin && pendingToCollect > 0 && activeTab !== 'to_collect' && (
+        {isAdmin && pendingToCollect > 0 && activeTab !== 'to_collect' && activeTab !== 'overview' && (
           <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2.5 text-amber-950 font-bold">
               <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -411,6 +411,8 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           <EasyOverviewSection
             dashboard={dashboard}
             orders={orders}
+            pendingToCollect={pendingToCollect}
+            pendingSellerPayouts={pendingSellerPayouts}
             onNavigateTab={(tab) => setActiveTab(tab as EasyTabType)}
             onViewOrderDetail={(order) => setSelectedOrderDetail(order)}
             formatPrice={formatPrice}

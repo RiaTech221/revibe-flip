@@ -16,6 +16,8 @@ import { InfoHoverButton } from './InfoHoverButton';
 interface EasyOverviewSectionProps {
   dashboard: AdminDashboard | null;
   orders: Order[];
+  pendingToCollect?: number;
+  pendingSellerPayouts?: number;
   onNavigateTab: (tab: string) => void;
   onViewOrderDetail: (order: Order) => void;
   formatPrice: (amount?: number | null) => string;
@@ -25,6 +27,8 @@ interface EasyOverviewSectionProps {
 export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
   dashboard,
   orders,
+  pendingToCollect = 0,
+  pendingSellerPayouts = 0,
   onNavigateTab,
   onViewOrderDetail,
   formatPrice,
@@ -35,7 +39,13 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
   const disputedOrders = dashboard?.actionItems?.disputedOrders || 0;
   const deliveredAwaiting = dashboard?.actionItems?.deliveredAwaitingConfirmationOrders || 0;
 
-  const totalUrgent = pendingModeration + pendingReports + disputedOrders + deliveredAwaiting;
+  const totalUrgent =
+    pendingToCollect +
+    pendingSellerPayouts +
+    pendingModeration +
+    pendingReports +
+    disputedOrders +
+    deliveredAwaiting;
 
   const kpiCards = [
     {
@@ -161,6 +171,38 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {pendingToCollect > 0 && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('to_collect')}
+                  className="flex items-center gap-3 text-left flex-1 cursor-pointer group"
+                >
+                  <span className="text-xl font-black text-amber-700">{pendingToCollect}</span>
+                  <span className="text-xs font-bold text-gray-900 group-hover:text-amber-800">
+                    Paiement(s) Wave à encaisser
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-amber-600 ml-auto group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </div>
+            )}
+
+            {pendingSellerPayouts > 0 && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('payments')}
+                  className="flex items-center gap-3 text-left flex-1 cursor-pointer group"
+                >
+                  <span className="text-xl font-black text-emerald-700">{pendingSellerPayouts}</span>
+                  <span className="text-xs font-bold text-gray-900 group-hover:text-emerald-800">
+                    Vendeur(s) à payer
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-emerald-600 ml-auto group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </div>
+            )}
+
             {pendingModeration > 0 && (
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
                 <button
@@ -193,7 +235,7 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
                     {pendingReports + disputedOrders}
                   </span>
                   <span className="text-xs font-bold text-gray-800 group-hover:text-rose-800">
-                    Litige(s) / Réclamation(s)
+                    Signalement(s) à traiter
                   </span>
                   <ArrowRight className="w-4 h-4 text-rose-600 ml-auto group-hover:translate-x-0.5 transition-transform" />
                 </button>

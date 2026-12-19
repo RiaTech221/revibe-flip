@@ -8,7 +8,6 @@ import {
   FileSearch,
   Wallet,
   ShieldCheck,
-  RefreshCw,
 } from 'lucide-react';
 import { financeApi } from '../../../services/api';
 import {
@@ -55,7 +54,6 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
   onNotify,
 }) => {
   const [subTab, setSubTab] = useState<AccountingSubTab>('funds');
-  const [loading, setLoading] = useState(false);
 
   const [fundsTracking, setFundsTracking] = useState<OrderFundTracking[]>([]);
   const [fundStage, setFundStage] = useState('ALL');
@@ -72,7 +70,6 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
   const [waveBalanceNotes, setWaveBalanceNotes] = useState('');
 
   const loadAccountingData = useCallback(async () => {
-    setLoading(true);
     try {
       const [fundsRes, commRes, dispRes, refRes, jRes, batchRes, anomRes] = await Promise.all([
         financeApi.getFundsTracking(fundStage),
@@ -95,8 +92,6 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
         err?.response?.data?.message || 'Erreur lors du chargement de la comptabilité avancée.',
         true
       );
-    } finally {
-      setLoading(false);
     }
   }, [fundStage, journalQuery, onNotify]);
 
@@ -168,15 +163,6 @@ export const AdminAdvancedAccountingSection: React.FC<AdminAdvancedAccountingSec
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleRefreshAll}
-              disabled={loading}
-              className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Actualiser</span>
-            </button>
             <button
               type="button"
               onClick={() => {
