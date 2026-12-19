@@ -5,7 +5,7 @@
  * Paiement Mobile Money (Wave, Orange Money, Free Money) et Confirmation.
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -56,8 +56,27 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [pendingOrder, setPendingOrder] = useState<any>(null);
   const [waveManualSession, setWaveManualSession] = useState<PaymentInitiationResponse | null>(null);
+  const [providerMode, setProviderMode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const submitLockRef = useRef(false);
+
+  // Mode provider actif : seul PAYTECH_LEGACY expose Orange Money / Free Money.
+  // En cas d'échec du fetch, on reste sur Wave (défaut backend = WAVE_MANUAL).
+  useEffect(() => {
+    let active = true;
+    paymentService
+      .getWaveConfig()
+      .then((config) => {
+        if (active) setProviderMode(config?.providerMode ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isPayTechLegacy = providerMode === 'PAYTECH_LEGACY';
+  const effectivePaymentMethod: PaymentMethod = isPayTechLegacy ? paymentMethod : 'WAVE';
 
   const rawItemPrice = agreedPrice || product.price;
   const estimatedAmounts = estimateOrderAmounts(rawItemPrice, deliveryMode);
@@ -133,7 +152,7 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
 
       const init = await paymentService.initializePayment({
         orderId: orderIdToPay,
-        paymentMethod,
+        paymentMethod: effectivePaymentMethod,
         phoneNumber: phoneNumber.trim(),
       });
 
@@ -222,8 +241,9 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
           </View>
 
           <PaymentMethodSelector
-            selectedMethod={paymentMethod}
+            selectedMethod={effectivePaymentMethod}
             onSelect={setPaymentMethod}
+            providerMode={providerMode}
           />
           <View style={styles.formCard}>
             <Text style={styles.sectionTitle}>Numéro Mobile Money</Text>
@@ -333,8 +353,9 @@ export const CheckoutScreen = ({ route, navigation }: any) => {
         {step === 'PAYMENT' && (
           <>
             <PaymentMethodSelector
-              selectedMethod={paymentMethod}
+              selectedMethod={effectivePaymentMethod}
               onSelect={setPaymentMethod}
+              providerMode={providerMode}
             />
             <View style={styles.formCard}>
               <Text style={styles.sectionTitle}>Numéro Mobile Money</Text>
