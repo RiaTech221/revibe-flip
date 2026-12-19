@@ -282,17 +282,19 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
             ) : null}
 
             <div className="flex-1 w-full space-y-2.5">
-              <p className="text-[11px] text-slate-700 leading-relaxed sm:hidden">
-                Appuyez ci-dessous pour ouvrir directement votre application Wave avec le montant exact prérempli.
-              </p>
-              <p className="hidden sm:block text-[11px] text-slate-700 leading-relaxed">
-                Scannez ce QR Code avec votre téléphone ou cliquez ci-dessous pour ouvrir directement Wave avec le montant exact prérempli.
+              <p className="text-[11px] text-slate-700 leading-relaxed">
+                <span className="sm:hidden">
+                  Touchez le bouton ci-dessous pour ouvrir Wave avec le montant exact prérempli.
+                </span>
+                <span className="hidden sm:inline">
+                  Scannez ce QR Code avec votre téléphone ou cliquez ci-dessous pour ouvrir directement Wave avec le montant exact prérempli.
+                </span>
               </p>
               <a
                 href={resolvedPaymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                className="w-full min-h-[46px] sm:min-h-0 py-3.5 sm:py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm sm:text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <ExternalLink className="w-4 h-4 shrink-0" />
                 <span>Ouvrir Wave ({amount.toLocaleString('fr-FR')} FCFA)</span>
