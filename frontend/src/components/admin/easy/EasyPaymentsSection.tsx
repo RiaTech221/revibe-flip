@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import {
-  CreditCard,
-  ShieldCheck,
   Search,
-  Percent,
   ArrowUpRight,
   History,
   SlidersHorizontal,
@@ -28,7 +25,6 @@ interface EasyPaymentsSectionProps {
 
 export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
   payments,
-  dashboard,
   financeDashboard,
   payouts = [],
   isAdmin = true,
@@ -65,7 +61,7 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      {/* 1. EN-TÊTE INLINE + 4 BLOCS FINANCIERS COMPACTS */}
+      {/* 1. EN-TÊTE INLINE + SOUS-ONGLETS */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-base sm:text-lg font-black text-gray-900">
@@ -112,84 +108,6 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
             <History className="w-3.5 h-3.5" />
             <span>Historique &amp; Séquestre</span>
           </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div
-          onClick={() => setSubView('payouts')}
-          className="bg-white rounded-2xl px-4 py-3 border border-purple-200 shadow-xs flex items-center justify-between gap-3 cursor-pointer hover:shadow-md transition-shadow"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-              <ArrowUpRight className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-black text-purple-700 leading-tight truncate">
-                {formatPrice(financeDashboard?.dueToSellersAmount ?? 0)}
-              </div>
-              <div className="text-[11px] font-bold text-gray-600 truncate">
-                Dû aux vendeurs ({pendingPayoutsCount})
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-black text-emerald-600 leading-tight truncate">
-                {formatPrice(dashboard?.escrowLockedFunds?.value)}
-              </div>
-              <div className="text-[11px] font-bold text-gray-600 truncate">Argent protégé</div>
-            </div>
-          </div>
-          <InfoHoverButton
-            align="left"
-            title="Argent protégé"
-            text="Fonds des commandes en cours d'expédition ou en attente de validation acheteur."
-          />
-        </div>
-
-        <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-              <Percent className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-black text-purple-700 leading-tight truncate">
-                {formatPrice(dashboard?.totalCommissions)}
-              </div>
-              <div className="text-[11px] font-bold text-gray-600 truncate">Gains ReVibe FliP</div>
-            </div>
-          </div>
-          <InfoHoverButton
-            align="right"
-            title="Gains ReVibe FliP"
-            text="Commissions (20%) et frais de validation (1%) prélevés sur les ventes terminées."
-          />
-        </div>
-
-        <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-              <CreditCard className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-black text-blue-700 leading-tight truncate">
-                {formatPrice(dashboard?.totalTransactionsAmount)}
-              </div>
-              <div className="text-[11px] font-bold text-gray-600 truncate">Total transactions</div>
-            </div>
-          </div>
-          <InfoHoverButton
-            align="right"
-            title="Total des transactions"
-            text="Somme globale des achats réglés par Mobile Money sur la période."
-          />
         </div>
       </div>
 
