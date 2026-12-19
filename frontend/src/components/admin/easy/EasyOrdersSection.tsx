@@ -136,7 +136,120 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
             <h4 className="text-sm font-bold text-gray-800">Aucune commande trouvée</h4>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Vue cartes mobile (< md) */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {filteredOrders.map((order) => {
+                const delivStatus = order.delivery?.status || order.deliveryStatus;
+                const isDelivered = delivStatus === 'DELIVERED';
+                const isInTransit =
+                  delivStatus === 'IN_TRANSIT' ||
+                  delivStatus === 'PICKED_UP' ||
+                  delivStatus === 'OUT_FOR_DELIVERY';
+                const isDisputed = order.status === 'DISPUTED';
+
+                let statusBadge = {
+                  text: 'En préparation',
+                  bg: 'bg-amber-100 text-amber-800',
+                  icon: <Clock className="w-3 h-3" />,
+                };
+                if (isDisputed) {
+                  statusBadge = {
+                    text: 'Litige',
+                    bg: 'bg-rose-100 text-rose-800',
+                    icon: <AlertTriangle className="w-3 h-3" />,
+                  };
+                } else if (isDelivered) {
+                  statusBadge = {
+                    text: 'Livré',
+                    bg: 'bg-emerald-100 text-emerald-800',
+                    icon: <CheckCircle className="w-3 h-3" />,
+                  };
+                } else if (isInTransit) {
+                  statusBadge = {
+                    text: 'En route',
+                    bg: 'bg-purple-100 text-purple-800',
+                    icon: <Truck className="w-3 h-3" />,
+                  };
+                }
+
+                return (
+                  <div
+                    key={`mobile-ord-${order.id}`}
+                    onClick={() => onViewOrderDetail(order)}
+                    className="p-4 space-y-2.5 hover:bg-purple-50/30 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-black text-gray-900">
+                          {order.orderNumber || order.id}
+                        </p>
+                        <p className="text-[11px] text-gray-400">{formatDate(order.createdAt)}</p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${statusBadge.bg}`}
+                      >
+                        {statusBadge.icon}
+                        <span>{statusBadge.text}</span>
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-bold text-gray-900 truncate">
+                        {order.productTitle || `Article ${order.productId}`}
+                      </p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        Acheteur : <strong className="text-gray-800">{order.buyer?.fullName || 'Acheteur'}</strong> ({order.buyer?.phone})
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        Vendeur : {order.seller?.fullName || 'Vendeur'} •{' '}
+                        {order.deliveryMode === 'DIRECT_HANDOVER'
+                          ? 'Main propre'
+                          : order.deliveryCity || 'Livraison à domicile'}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <div>
+                        <span className="text-sm font-black text-purple-700">
+                          {formatPrice(order.totalAmount)}
+                        </span>
+                        <span className="block text-[10px] text-gray-400">
+                          {order.deliveryMode === 'DIRECT_HANDOVER'
+                            ? 'Livraison : 0 FCFA'
+                            : `Livraison : ${formatPrice(order.deliveryFee ?? 2000)}`}
+                        </span>
+                      </div>
+
+                      <div
+                        className="flex items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onViewOrderDetail(order)}
+                          className="min-h-[40px] px-3 py-2 rounded-xl bg-gray-100 hover:bg-purple-100 text-gray-700 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Eye className="w-4 h-4" />
+                          <span>Détails</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenDeliveryModal(order)}
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Truck className="w-4 h-4" />
+                          <span>Étape</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Vue tableau desktop (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 border-b border-gray-150 text-[10px] font-black text-gray-500 uppercase tracking-wider">
                 <tr>
@@ -270,7 +383,8 @@ export const EasyOrdersSection: React.FC<EasyOrdersSectionProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

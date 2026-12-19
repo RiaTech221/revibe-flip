@@ -268,7 +268,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
         {resolvedPaymentLink ? (
           <div className="flex flex-col sm:flex-row items-center gap-3.5 p-3 rounded-xl bg-white border border-purple-100">
             {qrCodeDataUrl ? (
-              <div className="shrink-0 flex flex-col items-center gap-1">
+              <div className="hidden sm:flex shrink-0 flex-col items-center gap-1">
                 <img
                   src={qrCodeDataUrl}
                   alt={`QR Code Wave Business pour la commande ${orderNumber}`}
@@ -282,16 +282,19 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
             ) : null}
 
             <div className="flex-1 w-full space-y-2.5">
-              <p className="text-[11px] text-slate-700 leading-relaxed">
+              <p className="text-[11px] text-slate-700 leading-relaxed sm:hidden">
+                Appuyez ci-dessous pour ouvrir directement votre application Wave avec le montant exact prérempli.
+              </p>
+              <p className="hidden sm:block text-[11px] text-slate-700 leading-relaxed">
                 Scannez ce QR Code avec votre téléphone ou cliquez ci-dessous pour ouvrir directement Wave avec le montant exact prérempli.
               </p>
               <a
                 href={resolvedPaymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-4 h-4 shrink-0" />
                 <span>Ouvrir Wave ({amount.toLocaleString('fr-FR')} FCFA)</span>
               </a>
               <div className="grid grid-cols-1 gap-1.5 pt-0.5 text-[11px]">
@@ -410,7 +413,7 @@ export const WaveManualPaymentPanel: React.FC<WaveManualPaymentPanelProps> = ({
         <button
           type="submit"
           disabled={submitting || uploadingProof || !canSubmit}
-          className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors mt-2"
+          className="w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer transition-colors mt-2"
         >
           <CheckCircle2 className="w-4 h-4" />
           <span>
