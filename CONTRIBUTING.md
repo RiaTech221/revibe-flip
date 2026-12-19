@@ -24,7 +24,8 @@ Le dépôt utilise une stratégie de branches stricte et ordonnée :
 | **`main`** | **Production stable**. Code testé, validé et audité. Chaque merge est taggué (`v1.0.0`). | — | — | ❌ **Strictement protégé** (PR uniquement) |
 | **`develop`** | **Branche d'intégration principale**. C'est le tronc commun de développement quotidien. | `main` | `release` | ❌ **Protégé** (PR uniquement) |
 | **`release`** | **Branche de recette / livraison**. Stabilisation finale, tests de bout en bout et gel des fonctionnalités avant déploiement. | `develop` | `deploy` & `main` | ❌ **Protégé** (Tech Lead) |
-| **`deploy`** | **Branche de déploiement**. Déclenche automatiquement les pipelines CI/CD vers les serveurs cloud / staging. | `release` | — | ❌ **CI/CD automatisé** |
+| **`deploy`** | **Branche de déploiement**. Déclenche les déploiements vers le serveur VPS Hostinger (`revibeflip.tech`). | `main` | — | ❌ **Déploiement contrôlé** |
+| **`livraison`** | **Branche de livraison client**. Snapshot propre et prêt à livrer du code source complet. | `main` | — | ❌ **Livraison client** |
 | **`feature/*`** | Développement d'une nouvelle fonctionnalité (ex: `feature/notification-push`). | `develop` | `develop` via PR | ✔️ Développeur assigné |
 | **`fix/*`** ou **`bugfix/*`** | Correction d'une anomalie détectée sur develop. | `develop` | `develop` via PR | ✔️ Développeur assigné |
 | **`hotfix/*`** | Correctif urgent en production. | `main` | `main` & `develop` | ✔️ Tech Lead |
@@ -134,22 +135,22 @@ git push -u origin feature/nom-de-la-tache
 
 ---
 
-## 🐳 5. Environnement Conteneurisé Docker (Bonnes Pratiques)
+## 🐳 4. Environnement Conteneurisé Docker (Bonnes Pratiques)
 
 Le projet intègre une architecture Docker complète et conteneurisée selon les standards industriels :
 
 * **`backend/Dockerfile`** : Build multi-stage optimisé (Maven/Temurin JDK 21 -> Runtime Temurin JRE 21 non-root).
-* **`frontend/Dockerfile` & `frontend/nginx.conf`** : Build multi-stage (Node 20 -> Nginx Alpine ultra-léger avec routage SPA et proxy API/WebSocket).
-* **`docker-compose.yml`** : Orchestrateur complet reliant MySQL 8.0, le Backend Spring Boot, le Frontend Nginx et l'interface Adminer.
+* **`frontend/Dockerfile` & `frontend/nginx.conf`** : Build multi-stage (Node 20 -> Nginx Alpine ultra-léger avec routage SPA, PWA et proxy API/WebSocket).
+* **`docker-compose.yml`** : Orchestrateur complet reliant MySQL 8.0, le Backend Spring Boot, le Frontend Nginx et l'interface Adminer (profil `dev`).
 
 ### Lancer tout l'environnement en une seule commande :
 ```bash
 docker compose up -d --build
 ```
-* **Frontend Web** : `http://localhost` (ou `http://localhost:5173`)
+* **Frontend Web** : `http://localhost:3001` *(ou `http://localhost:5173` via `npm run dev`)*
 * **Backend API** : `http://localhost:8080/api`
-* **Base de données MySQL** : `localhost:3306`
-* **Adminer (Web UI BDD)** : `http://localhost:8081`
+* **Base de données MySQL** : réseau interne Docker (`revibeflip-mysql:3306`)
+* **Adminer (Web UI BDD, profil `dev` uniquement)** : `docker compose --profile dev up -d adminer` → `http://localhost:8081`
 
 ### Arrêter les conteneurs :
 ```bash
@@ -158,7 +159,7 @@ docker compose down
 
 ---
 
-## 🛡️ 6. Règles d'or de l'équipe
+## 🛡️ 5. Règles d'or de l'équipe
 
 1. **Aucun commit direct sur `main` ou `develop`** : tout passe par une PR avec relecture.
 2. **Ne jamais casser le build** : ne soumettez jamais une PR qui ne compile pas localement.

@@ -36,17 +36,21 @@ Sur votre terminal sécurisé, générez une clé aléatoire de 32 octets (256 b
 openssl rand -hex 32
 ```
 
-### Étape 2 : Mettre à jour la variable d'environnement sur Render
-1. Connectez-vous au tableau de bord **Render** (ou votre hébergeur cloud).
-2. Accédez à votre service backend **revibe-flip-backend**.
-3. Allez dans **Environment Variables**.
-4. Modifiez la valeur de la variable :
+### Étape 2 : Mettre à jour la variable d'environnement sur le VPS (ou votre hébergeur)
+1. Connectez-vous en SSH au VPS Hostinger (`/opt/revibe-flip`).
+2. Sauvegardez `.env` (`cp .env .env.backup && chmod 600 .env.backup`), puis éditez `/opt/revibe-flip/.env`.
+3. Modifiez la valeur de la variable :
    - Clé : `REVIBE_JWT_SECRET`
    - Valeur : *`<la nouvelle clé générée à l'étape 1>`*
-5. Cliquez sur **Save Changes**.
+4. Enregistrez le fichier (`chmod 600 .env`).
 
-### Étape 3 : Redémarrage automatique
-Render déclenche automatiquement un déploiement sans interruption (*Zero Downtime Deployment*).
+### Étape 3 : Recréation contrôlée du conteneur backend
+```bash
+cd /opt/revibe-flip
+sudo docker compose up -d --no-deps --force-recreate backend
+curl -sS https://api.revibeflip.tech/actuator/health
+```
+*(Sur un hébergeur PaaS managé, la sauvegarde de la variable d'environnement déclenche automatiquement le redémarrage du service.)*
 
 ### Impact sur les utilisateurs :
 * **Access Tokens existants :** Les jetons d'accès émis avec l'ancienne clé échouent à la vérification de signature (`SignatureException`).
@@ -58,17 +62,16 @@ Render déclenche automatiquement un déploiement sans interruption (*Zero Downt
 
 Si le secret a été exposé (ex: journalisation anormale, fuite de variables d'environnement, accès non autorisé) :
 
-### Étape 1 : Rotation immédiate du secret sur Render
-Générer et injecter immédiatement un nouveau secret sur Render (voir Étape 1 et 2 ci-dessus).
+### Étape 1 : Rotation immédiate du secret
+Générer, injecter immédiatement un nouveau `REVIBE_JWT_SECRET` dans `/opt/revibe-flip/.env` et recréer le conteneur `backend` (voir Étapes 1 à 3 ci-dessus).
 
 ### Étape 2 : Révocation globale des sessions (Obligatoire)
-Pour empêcher un attaquant qui disposerait d'anciens refresh tokens ou qui aurait forgé des jetons de continuer à accéder au système, exécuter la requête SQL suivante directement sur la base de données de production :
+Pour empêcher un attaquant qui disposerait d'anciens refresh tokens ou qui aurait forgé des jetons de continuer à accéder au système, exécuter la requête SQL suivante sur la base MySQL de production :
 
-```sql
--- Révocation immédiate de toutes les sessions actives
-UPDATE refresh_tokens SET revoked = TRUE WHERE revoked = FALSE;
+```bash
+sudo docker exec revibeflip-mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "UPDATE refresh_tokens SET revoked = TRUE WHERE revoked = FALSE;"'
 ```
-*(Alternative : `TRUNCATE TABLE refresh_tokens;`)*
+*(Ou directement en SQL : `UPDATE refresh_tokens SET revoked = TRUE WHERE revoked = FALSE;` / alternative : `TRUNCATE TABLE refresh_tokens;`)*
 
 ### Résultat :
 * Tous les utilisateurs (y compris l'attaquant) sont immédiatement déconnectés.

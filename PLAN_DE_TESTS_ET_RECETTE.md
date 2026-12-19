@@ -4,7 +4,7 @@
 ---
 
 > [!NOTE]  
-> Ce document formalise l'intégralité de la **stratégie d'assurance qualité (QA)**, le **plan de tests conforme aux standards d'ingénierie logicielle (IEEE 829)**, l'**inventaire détaillé des 13 suites de tests automatisés du backend**, le **cahier de recette fonctionnelle de bout en bout (UAT)** ainsi que la **matrice de traçabilité** des exigences métier.
+> Ce document formalise l'intégralité de la **stratégie d'assurance qualité (QA)**, le **plan de tests conforme aux standards d'ingénierie logicielle (IEEE 829)**, l'**inventaire des 61 classes de tests automatisés du backend (488 tests)**, le **cahier de recette fonctionnelle de bout en bout (UAT)** ainsi que la **matrice de traçabilité** des exigences métier.
 
 ---
 

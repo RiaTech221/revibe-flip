@@ -10,10 +10,10 @@ L'application repose sur une architecture conteneurisée **Docker Compose** prê
 
 | Conteneur | Technologie | Rôle | Port Interne | Exposition |
 | :--- | :--- | :--- | :--- | :--- |
-| **`revibeflip-frontend`** | Nginx Alpine + React 18 | Serveur Web frontal, Reverse-Proxy (`/api`, `/ws`, `/uploads`) | `80` | Public (`80` / `443`) |
-| **`revibeflip-backend`** | Java 21 JRE (Non-root) + Spring Boot 3 | API REST, Paiements PayTech, Grand livre, WebSocket STOMP | `8080` | Réseau interne Docker |
-| **`revibeflip-mysql`** | MySQL 8.0 | Base de données relationnelle persistante (Flyway) | `3306` | Réseau interne Docker |
-| **`revibeflip-adminer`** | Adminer | Interface d'administration BDD (profil `dev` uniquement) | `8080` | `8081` (désactivé en `prod`) |
+| **`revibeflip-frontend`** | Nginx Alpine + React 18 (PWA) | Serveur Web frontal, Reverse-Proxy (`/api`, `/ws`, `/api/uploads`) | `80` | `127.0.0.1:3001` (derrière Nginx hôte `80` / `443`) |
+| **`revibeflip-backend`** | Java 21 JRE (Non-root) + Spring Boot 3 | API REST, Paiements Wave Business (+ PayTech optionnel), Finance, Grand livre, WebSocket STOMP | `8080` | `127.0.0.1:8080` (derrière Nginx hôte `api.revibeflip.tech`) |
+| **`revibeflip-mysql`** | MySQL 8.0 | Base de données relationnelle persistante (Flyway `V1` à `V19`) | `3306` | Réseau interne Docker uniquement |
+| **`revibeflip-adminer`** | Adminer | Interface d'administration BDD (profil `dev` uniquement) | `8080` | `127.0.0.1:8081` (désactivé par défaut) |
 
 ### Volumes Persistants
 - **`mysql_data`** : Conserve toutes les données clients, commandes, grand livre des transactions et messages.
@@ -128,39 +128,47 @@ SMS_SENDER_ID=ReVibeFliP
 REVIBE_BOOTSTRAP_ADMIN_PHONE=+221XXXXXXXXX
 REVIBE_BOOTSTRAP_ADMIN_EMAIL=admin@revibeflip.tech
 REVIBE_BOOTSTRAP_ADMIN_PASSWORD=<MOT_DE_PASSE_ADMIN_12_CHARS_FORT>
+
+# Protection anti-bot Cloudflare Turnstile (optionnel, recommandé en production)
+VITE_TURNSTILE_SITE_KEY=<CLE_PUBLIQUE_TURNSTILE_BUILD_FRONTEND>
+REVIBE_TURNSTILE_ENABLED=true
+REVIBE_TURNSTILE_SECRET_KEY=<CLE_SECRETE_TURNSTILE_BACKEND>
 ```
 
 Enregistrez dans `nano` avec `Ctrl+O`, `Entrée`, puis quittez avec `Ctrl+X`.
 
-### 3.3 Construction et démarrage des services (profil `prod`)
+### 3.3 Construction et démarrage des services
 ```bash
-docker compose --profile prod up -d --build
+docker compose up -d --build
 ```
+*(Les 3 services de production `mysql`, `backend` et `frontend` démarrent par défaut ; `adminer` reste désactivé tant que `--profile dev` n'est pas passé.)*
 
 ### 3.4 Vérification de l'état des conteneurs
 ```bash
 docker compose ps
 ```
-Tous les services doivent afficher le statut `Up` (et `healthy` pour `revibeflip-mysql`).
+Tous les services doivent afficher le statut `Up` (et `healthy` pour `revibeflip-mysql` et `revibeflip-backend`).
 
 Pour suivre les journaux (logs) du backend en direct :
 ```bash
 docker compose logs -f backend
 ```
 
-Votre plateforme est maintenant accessible sur :
-- **Site Web & API** : `http://<IP_DE_VOTRE_VPS_HOSTINGER>`
+Votre plateforme est maintenant accessible derrière Nginx hôte sur :
+- **Site Web & PWA** : `https://revibeflip.tech`
+- **API & Santé** : `https://api.revibeflip.tech/actuator/health`
 
 ---
 
 ## 4. Mise en place d'un Nom de Domaine & HTTPS (SSL Let's Encrypt)
 
-Si vous possédez un nom de domaine (ex: `revibeflip.com` chez Hostinger) :
+Pour le domaine de production **`revibeflip.tech`** (chez Hostinger) :
 
-1. Dans la **Zone DNS Hostinger**, créez deux entrées :
+1. Dans la **Zone DNS Hostinger**, configurez trois entrées pointant vers l'IP du VPS :
    - Type **A** | Nom : `@` | Pointe vers : `<IP_DE_VOTRE_VPS_HOSTINGER>`
-   - Type **A** | Nom : `www` | Pointe vers : `<IP_DE_VOTRE_VPS_HOSTINGER>`
-2. Pour activer le cadenas HTTPS automatiquement, vous pouvez placer **Caddy** ou **Nginx + Certbot** devant le port du frontend, ou monter les certificats Let's Encrypt dans le conteneur `frontend`.
+   - Type **A** (ou **CNAME** vers `revibeflip.tech`) | Nom : `www` | Pointe vers : `<IP_DE_VOTRE_VPS_HOSTINGER>`
+   - Type **A** | Nom : `api` | Pointe vers : `<IP_DE_VOTRE_VPS_HOSTINGER>`
+2. Copiez le modèle [`deploy/nginx/revibeflip.conf`](deploy/nginx/revibeflip.conf) dans `/etc/nginx/sites-available/revibeflip.conf` (qui assure aussi la redirection canonique `301` de `https://www.revibeflip.tech` vers `https://revibeflip.tech`), activez le site puis émettez le certificat TLS Let's Encrypt avec Certbot (`sudo certbot --nginx -d revibeflip.tech -d www.revibeflip.tech -d api.revibeflip.tech --redirect`).
 
 ---
 
@@ -172,10 +180,10 @@ Si vous possédez un nom de domaine (ex: `revibeflip.com` chez Hostinger) :
 cd /opt/revibe-flip
 
 # 1. Récupérer la dernière version stable de la branche deploy
-git pull origin deploy
+git pull --ff-only origin deploy
 
 # 2. Reconstruire et relancer uniquement les conteneurs modifiés sans perte de données
-docker compose --profile prod up -d --build
+docker compose up -d --build
 
 # 3. Nettoyer les anciennes images Docker inutilisées
 docker image prune -f
@@ -195,7 +203,7 @@ Pour protéger la plateforme contre les bots, attaques DDoS et scans automatisé
    - Conservez un certificat Let's Encrypt ou un certificat Cloudflare Origin sur votre VPS (Nginx / reverse-proxy) et réglez **SSL/TLS → Full (strict)** sur Cloudflare.
 3. **WAF & Anti-Bot Cloudflare** :
    - Activez **Bot Fight Mode** et les règles WAF gérées Cloudflare (plan gratuit suffisant pour démarrer).
-   - *(Recommandé)* Activez **Cloudflare Turnstile** en renseignant `REVIBE_TURNSTILE_ENABLED=true` et `REVIBE_TURNSTILE_SECRET_KEY=...` dans `.env` : le backend vérifiera automatiquement le jeton `X-Turnstile-Token` sur `/api/auth/register`, `/api/auth/login`, `/api/auth/forgot-password`, `/api/auth/resend-otp` et `/api/contact`.
+   - *(Recommandé)* Activez **Cloudflare Turnstile** en renseignant dans `.env` : `VITE_TURNSTILE_SITE_KEY=...` *(clé publique injectée au build Vite du conteneur `frontend`)*, `REVIBE_TURNSTILE_ENABLED=true` et `REVIBE_TURNSTILE_SECRET_KEY=...` *(clé secrète vérifiée côté `backend` ; l'alias de repli `TURNSTILE_SECRET_KEY` est également accepté)*. Le backend vérifie alors automatiquement le jeton `X-Turnstile-Token` sur `/api/auth/register`, `/api/auth/login`, `/api/auth/forgot-password`, `/api/auth/resend-otp` et `/api/contact`.
    - `frontend/nginx.conf` et `RateLimitFilter` résolvent déjà l'IP réelle du visiteur via `CF-Connecting-IP` (empêchant le contournement par spoofing `X-Forwarded-For`).
 4. **Pare-feu serveur (UFW) restreint aux IP Cloudflare** :
    - Pour empêcher toute attaque directe sur l'IP du VPS en contournant Cloudflare, n'autorisez les ports `80` et `443` **que** depuis les plages IPv4/IPv6 officielles de Cloudflare (`https://www.cloudflare.com/ips/`), tout en gardant votre accès SSH sécurisé :
@@ -241,34 +249,36 @@ cat backup_revibeflip_YYYY-MM-DD.sql | docker exec -i revibeflip-mysql mysql -u 
 
 ## 8. Sécurité, Intégrations Externes & Runbook d'Incident (Production)
 
-### 8.1 Services externes requis avant mise en production
-1. **PayTech (`https://doc.paytech.sn`)** :
-   - Renseigner `PAYTECH_API_KEY`, `PAYTECH_API_SECRET`, `PAYTECH_ENV=prod`, `PAYTECH_IPN_URL`, `PAYTECH_SUCCESS_URL`, `PAYTECH_CANCEL_URL`, `PAYTECH_TRANSFER_CALLBACK_URL`.
-   - L'application refuse de démarrer en profil `prod` si une variable PayTech obligatoire manque (`PayTechConfigValidator`).
-   - Confirmer avec PayTech : l'activation du module Transfert (`/transfer/transferFund`), le support des remboursements automatisés ou manuels via dashboard, la liste des moyens de paiement actifs (`Wave`, `Orange Money`, `Free Money`), et les modalités de conservation des fonds.
-2. **Fournisseur SMS / OTP** :
-   - Renseigner `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`.
-   - L'application refuse de démarrer en profil `prod` sans configuration SMS valide (`SmsConfigValidator`).
-3. **Premier administrateur** :
-   - Définir `REVIBE_BOOTSTRAP_ADMIN_PHONE` et `REVIBE_BOOTSTRAP_ADMIN_PASSWORD` (mot de passe fort >= 12 caractères) pour le premier démarrage, puis supprimer ces variables. Le changement de mot de passe est imposé à la première connexion.
+### 8.1 Services externes et modes de paiement en production
+1. **Wave Business (Mode actif par défaut : `WAVE_MANUAL`, prêt pour `WAVE_API`)** :
+   - **Mode actif (`WAVE_PAYMENT_MODE=WAVE_MANUAL`)** : renseigner `WAVE_PAYMENT_LINK`, `WAVE_MERCHANT_NAME`, `WAVE_MERCHANT_PHONE`, `WAVE_SUCCESS_URL` et `WAVE_ERROR_URL`. L'acheteur règle via le lien/QR Code Wave Business, soumet sa référence de transaction et le gestionnaire financier/administrateur effectue la vérification comptable en 2 étapes dans `/finance`.
+   - **Mode automatique (`WAVE_PAYMENT_MODE=WAVE_API`)** : renseigner en plus `WAVE_API_KEY` et `WAVE_WEBHOOK_SECRET` (webhook signé HMAC-SHA256 sur `/api/payments/wave-webhook`), activable depuis l'espace Admin > Maintenance.
+2. **PayTech (`https://doc.paytech.sn` — optionnel en mode `WAVE_MANUAL`)** :
+   - En mode `WAVE_MANUAL` ou `WAVE_API`, **PayTech est désactivé et totalement optionnel** au démarrage.
+   - `PayTechConfigValidator` n'exige `PAYTECH_API_KEY`, `PAYTECH_API_SECRET`, `PAYTECH_ENV` (`prod`/`test`), `PAYTECH_IPN_URL`, `PAYTECH_SUCCESS_URL`, `PAYTECH_CANCEL_URL`, `PAYTECH_TRANSFER_CALLBACK_URL` et `PAYTECH_ALLOWED_IPS` **que si `WAVE_PAYMENT_MODE=PAYTECH_LEGACY`** est explicitement activé.
+3. **Fournisseur SMS / OTP** :
+   - Renseigner soit un fournisseur HTTP (`SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`), soit Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`).
+   - En profil `prod`, `SmsConfigValidator` exige qu'une configuration SMS valide soit présente dans `.env` au démarrage (l'activation fonctionnelle de l'OTP à l'inscription reste pilotable depuis l'espace Admin > Maintenance).
+4. **Premier administrateur** :
+   - Définir `REVIBE_BOOTSTRAP_ADMIN_PHONE`, `REVIBE_BOOTSTRAP_ADMIN_EMAIL` *(optionnel)* et `REVIBE_BOOTSTRAP_ADMIN_PASSWORD` (mot de passe fort >= 12 caractères) pour le premier démarrage, puis supprimer ces variables. Le changement de mot de passe est imposé à la première connexion.
 
 ### 8.2 Migrations Flyway & Sauvegardes Chiffrées
-- En production, `SPRING_JPA_DDL_AUTO=validate` et `spring.flyway.enabled=true` exécutent les scripts dans `backend/src/main/resources/db/migration/`.
+- En production, `SPRING_JPA_DDL_AUTO=validate` et `spring.flyway.enabled=true` exécutent les 20 scripts (`V1` à `V19`) dans `backend/src/main/resources/db/migration/`.
 - Avant toute mise à jour, exécuter une sauvegarde chiffrée AES-256 :
   ```bash
   BACKUP_ENCRYPTION_KEY="<cle-forte>" MYSQL_PASSWORD="<mdp>" ./scripts/backup-db.sh
   ```
-- Planifier via `cron` quotidien (ex: `0 3 * * *`) avec rétention 30 jours hors du VPS.
+- Planifier via `cron` quotidien (ex: `30 2 * * *` via `/etc/revibeflip-ops.env`) avec rétention 30 jours et réplication hors du VPS.
 
 ### 8.3 Supervision & Alertes
 - **Healthcheck backend** : `GET /actuator/health` (seul endpoint Actuator exposé en prod, sans détails sensibles).
-- **Réconciliation financière** : tâche planifiée quotidienne comparant le grand livre immuable (`ledger_entries`) aux statuts PayTech et alertant l'administration en cas d'écart.
-- **Surveillance recommandée** : sonde Uptime (ex. UptimeRobot / Prometheus + Grafana) sur `/actuator/health`, alertes disque (> 80%), CPU/RAM, et rotation des logs Docker.
+- **Réconciliation financière** : module de réconciliation (`/finance` et `/api/finance/reconciliation/run`) comparant les encaissements Wave Business, les écritures du grand livre immuable (`ledger_entries`) et les reversements vendeurs, avec détection et résolution d'anomalies (et suivi PayTech si `PAYTECH_LEGACY` est utilisé).
+- **Surveillance recommandée** : script `/opt/revibe-flip/scripts/monitor-vps.sh` en cron (toutes les 5 minutes) et/ou sonde Uptime sur `https://api.revibeflip.tech/actuator/health`, alertes disque (> 80%), CPU/RAM, et rotation des logs Docker.
 
 ### 8.4 Runbook d'Incident
 1. **Fuite de secret / clé compromise** :
-   - Générer immédiatement une nouvelle clé (`REVIBE_JWT_SECRET`, `PAYTECH_API_SECRET`, `SMS_API_KEY`), mettre à jour `.env`, redémarrer `backend` (`docker compose up -d --force-recreate backend`). La rotation de `REVIBE_JWT_SECRET` invalide instantanément tous les JWT actifs.
-2. **Écart de paiement ou IPN non reçu** :
-   - Vérifier les logs backend (aucune donnée sensible journalisée), consulter la page `/orders/:id` (vérification serveur `get-status`), ou relancer la réconciliation dans l'espace Admin (`/api/admin/ledger`).
-3. **Versement vendeur en état `MANUAL_REQUIRED` ou `FAILED`** :
-   - Consulter le grand livre Admin (`/api/admin/ledger`), effectuer le virement depuis le dashboard PayTech si l'API transfert est indisponible, puis régulariser.
+   - Générer immédiatement une nouvelle clé (`REVIBE_JWT_SECRET`, `WAVE_WEBHOOK_SECRET`, `REVIBE_TURNSTILE_SECRET_KEY`, `SMS_API_KEY`, ou `PAYTECH_API_SECRET` si utilisé), mettre à jour `.env`, puis recréer le conteneur backend (`docker compose up -d --no-deps --force-recreate backend`). La rotation de `REVIBE_JWT_SECRET` invalide instantanément tous les JWT d'accès actifs (voir [`ROTATION_SECRETS_JWT.md`](ROTATION_SECRETS_JWT.md)).
+2. **Écart de paiement ou preuve Wave / webhook non reçu** :
+   - Vérifier les logs backend (`docker compose logs --tail=100 backend`), contrôler le statut dans l'espace Finance (`/finance`) ou sur `/orders/:id` (`GET /api/payments/order/{orderId}/verify`), puis lancer une réconciliation (`/api/finance/reconciliation/run`).
+3. **Versement vendeur ou remboursement en attente / échec** :
+   - Consulter l'onglet Reversements ou Remboursements dans `/finance` (et le grand livre `/api/finance/journal`), effectuer le virement Wave Business correspondant, puis enregistrer la référence de preuve dans `/finance` pour clôturer l'écriture comptable.

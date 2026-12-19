@@ -1,6 +1,6 @@
 # Procédure de Rollback, Sauvegarde, Supervision et Bascule Production — ReVibe FliP (Hostinger)
 
-> **Rappel important :** Les intégrations **OTP/SMS** et **PayTech** sont volontairement exclues de cette phase et seront réalisées ultérieurement par le propriétaire du projet.
+> **Note d'exploitation :** Le paiement **Wave Business Manuel** (`WAVE_PAYMENT_MODE=WAVE_MANUAL`) et le module Finance (`/finance`) sont actifs en production. L'activation de l'envoi **OTP/SMS** en production et la bascule vers **Wave Checkout API** (`WAVE_API`) ou **PayTech** (`PAYTECH_LEGACY`) restent pilotables ultérieurement selon les besoins du propriétaire.
 
 ---
 
@@ -127,10 +127,10 @@ sudo docker compose up -d --no-deps backend
 3. **Vérifications préalables** :
    - [x] Frontend HTTPS opérationnel (`https://revibeflip.tech`, `https://www.revibeflip.tech`).
    - [x] Backend & API HTTPS opérationnels (`https://api.revibeflip.tech/actuator/health` → `UP`).
-   - [x] MySQL 8 sain (38 tables JPA, 13 migrations Flyway `success = 1`, `ddl-auto=validate` OK).
+   - [x] MySQL 8 sain (migrations Flyway `V1` à `V19` — 20 scripts `success = 1`, `ddl-auto=validate` OK).
    - [x] WebSocket `/ws/info` opérationnel en WSS/HTTPS.
    - [x] Cookies `Secure; HttpOnly; SameSite=Strict`, proxy de confiance (`X-Real-IP`, `X-Forwarded-Proto`), CORS strict (`https://revibeflip.tech`, `https://www.revibeflip.tech`).
-   - [ ] Validation fonctionnelle manuelle par le propriétaire (hors OTP et PayTech).
+   - [ ] Validation fonctionnelle manuelle par le propriétaire (incluant le parcours Wave Business Manuel et l'espace `/finance`).
    - [ ] Changement du mot de passe admin bootstrap + vidage de `REVIBE_BOOTSTRAP_ADMIN_PASSWORD` dans `.env`.
    - [ ] Activation du cron de sauvegarde quotidienne + réplication hors VPS + webhook d'alerte.
    - [ ] Renseignement des GitHub Secrets (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`) pour le CD automatique.
