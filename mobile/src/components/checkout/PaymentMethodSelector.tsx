@@ -26,18 +26,34 @@ const PAYMENT_OPTIONS: PaymentOption[] = [
 interface PaymentMethodSelectorProps {
   selectedMethod: PaymentMethod;
   onSelect: (method: PaymentMethod) => void;
+  /**
+   * Mode provider actif (WAVE_MANUAL, WAVE_API, PAYTECH_LEGACY).
+   * Seul PAYTECH_LEGACY supporte Orange Money / Free Money : en mode Wave
+   * (manuel ou API) le backend force PaymentMethod.WAVE — ne pas proposer
+   * les autres opérateurs pour ne pas induire l'acheteur en erreur.
+   */
+  providerMode?: string | null;
 }
 
 export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
   selectedMethod,
   onSelect,
+  providerMode,
 }) => {
+  const options =
+    providerMode === 'PAYTECH_LEGACY'
+      ? PAYMENT_OPTIONS
+      : PAYMENT_OPTIONS.filter((opt) => opt.id === 'WAVE');
+  const effectiveSelected = options.some((opt) => opt.id === selectedMethod)
+    ? selectedMethod
+    : options[0]?.id;
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Moyen de paiement sécurisé</Text>
       <View style={styles.list}>
-        {PAYMENT_OPTIONS.map((opt) => {
-          const isSelected = selectedMethod === opt.id;
+        {options.map((opt) => {
+          const isSelected = effectiveSelected === opt.id;
           return (
             <TouchableOpacity
               key={opt.id}
