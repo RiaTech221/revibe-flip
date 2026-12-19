@@ -18,7 +18,6 @@ import {
   KeyRound,
   ArrowLeft,
   CheckCircle2,
-  SlidersHorizontal,
   BellRing,
 } from 'lucide-react';
 import { Logo } from '../../Logo';
@@ -40,7 +39,6 @@ import { EasyOrdersSection } from './EasyOrdersSection';
 import { EasyUsersSection } from './EasyUsersSection';
 import { EasyReportsSection } from './EasyReportsSection';
 import { EasyOrderDetailModal } from './EasyOrderDetailModal';
-import { AdminAdvancedAccountingSection } from './AdminAdvancedAccountingSection';
 import { InfoHoverButton } from './InfoHoverButton';
 import { MemberFormData } from './EasyUserFormModal';
 
@@ -51,8 +49,7 @@ export type EasyTabType =
   | 'payments'
   | 'orders'
   | 'users'
-  | 'reports'
-  | 'accounting';
+  | 'reports';
 
 const MAINTAINER_ACCESS_CODE = 'NDIITTECH2026';
 
@@ -175,10 +172,6 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
       financeDashboard.infoRequestedCount
     : 0;
   const pendingSellerPayouts = financeDashboard?.pendingPayoutsCount || 0;
-  const advancedAccountingAlerts =
-    (financeDashboard?.openDisputesCount || 0) +
-    (financeDashboard?.pendingRefundsCount || 0) +
-    (financeDashboard?.openReconciliationAnomaliesCount || 0);
 
   const tabs: Array<{
     id: EasyTabType;
@@ -363,24 +356,6 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('accounting')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border shadow-xs ${
-                    activeTab === 'accounting'
-                      ? 'bg-cyan-800 text-white border-cyan-800'
-                      : 'bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border-cyan-200'
-                  }`}
-                  title="Ouvrir la comptabilité avancée (commissions, remboursements, journal, rapprochement)"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>Comptabilité avancée</span>
-                  {advancedAccountingAlerts > 0 && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-black bg-rose-600 text-white">
-                      {advancedAccountingAlerts}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
                   onClick={openMaintenancePrompt}
                   className="px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white border border-slate-800 shadow-xs"
                   title="Réservé au maintenancier / développeur (code requis)"
@@ -492,19 +467,11 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
             dashboard={dashboard}
             financeDashboard={financeDashboard}
             payouts={sellerPayouts}
+            isAdmin={isAdmin}
             onRefreshFinance={handleRefreshAll}
             onNotify={notifyFinance}
             formatPrice={formatPrice}
             formatDate={formatDate}
-          />
-        )}
-
-        {activeTab === 'accounting' && isAdmin && (
-          <AdminAdvancedAccountingSection
-            isAdmin={isAdmin}
-            financeDashboard={financeDashboard}
-            onRefreshSummary={handleRefreshAll}
-            onNotify={notifyFinance}
           />
         )}
 
