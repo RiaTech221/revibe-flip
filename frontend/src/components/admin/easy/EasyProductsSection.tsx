@@ -53,30 +53,19 @@ export const EasyProductsSection: React.FC<EasyProductsSectionProps> = ({
 
   return (
     <div className="space-y-3 animate-fadeIn">
-      {/* 1. BARRE D'EN-TÊTE COMPACTE : TITRE + RECHERCHE + FILTRES */}
-      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 shrink-0">
-          <h2 className="text-base sm:text-lg font-black text-gray-900">Vêtements</h2>
-          <InfoHoverButton
-            align="left"
-            title="Gestion des vêtements"
-            text="Décidez quels articles sont visibles sur le site. Cliquez sur une ligne ou sur l'icône œil pour consulter les détails complets de l'annonce."
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end">
-          <div className="relative w-full sm:w-80 lg:w-96">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Rechercher par titre, marque, ville, vendeur..."
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+      {/* 1. BARRE D'EN-TÊTE : TITRE + FILTRES, PUIS RECHERCHE PLEINE LARGEUR */}
+      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs space-y-2.5">
+        <div className="flex items-center justify-between gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0">
+            <h2 className="text-base sm:text-lg font-black text-gray-900">Vêtements</h2>
+            <InfoHoverButton
+              align="left"
+              title="Gestion des vêtements"
+              text="Décidez quels articles sont visibles sur le site. Cliquez sur une ligne ou sur l'icône œil pour consulter les détails complets de l'annonce."
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-0.5 rounded-xl shrink-0">
+          <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setFilter('ALL')}
@@ -105,6 +94,17 @@ export const EasyProductsSection: React.FC<EasyProductsSectionProps> = ({
               Masqués / Vendus ({pendingCount})
             </button>
           </div>
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Rechercher par titre, marque, ville, vendeur..."
+            className="w-full h-10 pl-10 pr-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+          />
         </div>
       </div>
 
