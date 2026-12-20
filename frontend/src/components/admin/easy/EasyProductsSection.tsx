@@ -116,7 +116,117 @@ export const EasyProductsSection: React.FC<EasyProductsSectionProps> = ({
             <h4 className="text-sm font-bold text-gray-800">Aucun vêtement trouvé</h4>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Vue cartes mobile (< md) */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {filteredProducts.map((p) => {
+                const isActive = p.status === 'ACTIVE';
+                const isSold = p.status === 'SOLD';
+                const isReserved = p.status === 'RESERVED';
+                const imageUrl = p.primaryImage || (p.images && p.images[0]) || null;
+
+                return (
+                  <div
+                    key={`mobile-prod-${p.id}`}
+                    onClick={() => onViewProductDetail(p)}
+                    className="p-4 space-y-3 hover:bg-purple-50/30 cursor-pointer"
+                  >
+                    <div className="flex items-start gap-3">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={p.title}
+                          className="w-14 h-14 rounded-xl object-cover border border-gray-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-purple-50 text-purple-400 flex items-center justify-center shrink-0 border border-purple-100">
+                          <ShoppingBag className="w-6 h-6" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-bold text-sm text-gray-900 line-clamp-1">{p.title}</p>
+                          {isActive ? (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                              <Check className="w-3 h-3" />
+                              <span>Visible</span>
+                            </span>
+                          ) : isSold ? (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">
+                              <Tag className="w-3 h-3" />
+                              <span>Vendu</span>
+                            </span>
+                          ) : isReserved ? (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">
+                              <AlertCircle className="w-3 h-3" />
+                              <span>Réservé</span>
+                            </span>
+                          ) : (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                              <AlertCircle className="w-3 h-3" />
+                              <span>Masqué</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                          {p.categoryName || '-'} • {p.locationCity || 'Dakar'} • {p.seller?.fullName || 'Vendeur'}
+                        </p>
+                        <p className="text-sm font-black text-purple-700 mt-1">{formatPrice(p.price)}</p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex items-center gap-2 pt-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onViewProductDetail(p)}
+                        className="min-h-[40px] flex-1 px-3 py-2 rounded-xl bg-gray-100 hover:bg-purple-100 text-gray-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>Voir</span>
+                      </button>
+
+                      {!isSold && !isReserved && (
+                        isActive ? (
+                          <button
+                            type="button"
+                            onClick={() => onSetProductStatus(p.id, 'INACTIVE')}
+                            className="min-h-[40px] flex-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <XCircle className="w-4 h-4" />
+                            <span>Masquer</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onSetProductStatus(p.id, 'ACTIVE')}
+                            className="min-h-[40px] flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            <span>Valider</span>
+                          </button>
+                        )
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onDeleteProduct(p.id)}
+                        title="Supprimer définitivement"
+                        aria-label="Supprimer définitivement"
+                        className="min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Vue tableau desktop (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 border-b border-gray-150 text-[10px] font-black text-gray-500 uppercase tracking-wider">
                 <tr>
@@ -259,7 +369,8 @@ export const EasyProductsSection: React.FC<EasyProductsSectionProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

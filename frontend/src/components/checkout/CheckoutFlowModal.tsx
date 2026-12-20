@@ -251,7 +251,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       title="Finalisation de votre achat"
       subtitle={
         waveManualSession
-          ? `Commande ${waveManualSession.orderNumber} — Paiement Wave Business`
+          ? `Commande ${waveManualSession.orderNumber}`
           : `Étape ${stepIndex + 1}/${CHECKOUT_STEPS.length} — ${CHECKOUT_STEPS[stepIndex]?.label}`
       }
       maxWidthClassName="max-w-lg"
@@ -262,15 +262,15 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
       }
       footer={
         waveManualSession ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
             {!waveProofSubmitted && (
               <button
                 type="button"
                 onClick={handleBack}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors cursor-pointer shrink-0"
+                className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Étape précédente</span>
+                <span>Précédent</span>
               </button>
             )}
             <button
@@ -279,18 +279,18 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
                 onClose();
                 navigate(`/orders/${waveManualSession.orderId}`);
               }}
-              className="flex-1 py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
+              className="flex-1 min-h-[42px] py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold cursor-pointer"
             >
-              {waveProofSubmitted ? 'Voir ma commande' : 'Voir la commande et payer plus tard'}
+              {waveProofSubmitted ? 'Voir ma commande' : 'Payer plus tard'}
             </button>
           </div>
         ) : (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={handleBack}
             disabled={processingOrder}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Retour</span>
@@ -300,7 +300,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
             <button
               type="button"
               onClick={handleNext}
-              className="flex-1 py-3 px-4 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-md shadow-purple-700/20 transition-all cursor-pointer"
+              className="flex-1 min-h-[44px] py-3 px-4 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-md shadow-purple-700/20 transition-all cursor-pointer"
             >
               <span>Continuer</span>
               <ArrowRight className="w-4 h-4" />
@@ -310,10 +310,15 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
               type="button"
               onClick={handleConfirmAndPay}
               disabled={processingOrder}
-              className="flex-1 py-3 px-4 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-md shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer"
+              className="flex-1 min-h-[44px] py-3 px-3 sm:px-4 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-purple-700/20 transition-all disabled:opacity-50 cursor-pointer text-center"
             >
-              <Lock className="w-4 h-4" />
-              <span>
+              <Lock className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">
+                {processingOrder
+                  ? 'Préparation Wave...'
+                  : `Payer Wave • ${totalAmount.toLocaleString('fr-FR')} FCFA`}
+              </span>
+              <span className="hidden sm:inline">
                 {processingOrder
                   ? 'Préparation du paiement Wave...'
                   : `Confirmer et afficher le lien Wave • ${totalAmount.toLocaleString('fr-FR')} FCFA`}
@@ -330,10 +335,10 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-purple-700 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-purple-700 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>Retour à l&apos;étape précédente (modifier livraison ou numéro)</span>
+              <span>Modifier livraison ou numéro</span>
             </button>
           )}
           <WaveManualPaymentPanel
@@ -367,7 +372,7 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
             <span>Retour à l&apos;étape précédente ({CHECKOUT_STEPS[stepIndex - 1]?.label})</span>
           </button>
         )}
-        <ol className="grid grid-cols-3 gap-2 text-[11px]">
+        <ol className="grid grid-cols-3 gap-1.5 sm:gap-2 text-[10px] sm:text-[11px]">
           {CHECKOUT_STEPS.map((s, idx) => {
             const isCurrent = idx === stepIndex;
             const isDone = idx < stepIndex;
@@ -381,15 +386,15 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
                     type="button"
                     onClick={() => handleGoToStep(s.id)}
                     disabled={processingOrder}
-                    className="w-full px-2.5 py-1.5 rounded-xl text-center font-bold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
+                    className="w-full px-1.5 sm:px-2.5 py-1.5 rounded-xl text-center font-bold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-0.5 sm:gap-1 truncate"
                     title={`Revenir à l'étape ${s.label}`}
                   >
                     <ChevronLeft className="w-3 h-3 shrink-0" />
-                    <span>{idx + 1}. {s.label}</span>
+                    <span className="truncate">{idx + 1}. {s.label}</span>
                   </button>
                 ) : (
                   <div
-                    className={`px-2.5 py-1.5 rounded-xl text-center font-bold border ${
+                    className={`px-1.5 sm:px-2.5 py-1.5 rounded-xl text-center font-bold border truncate ${
                       isCurrent
                         ? 'bg-purple-50 border-purple-300 text-purple-800'
                         : 'bg-gray-50 border-gray-200 text-gray-400'
@@ -555,19 +560,14 @@ export const CheckoutFlowModal: React.FC<CheckoutFlowModalProps> = ({
 
         {step === 'PAYMENT' && (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-2xl border-2 border-cyan-600 bg-cyan-50/60 flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-black text-gray-900">Wave Business Sénégal</span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
-                    QR Code + Lien direct
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-600 leading-relaxed">
-                  À l&apos;étape suivante, un QR Code Wave et un lien direct avec le montant exact s&apos;afficheront dans cette fenêtre.
+            <div className="p-4 rounded-2xl border-2 border-purple-600 bg-purple-50/50 flex items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <span className="font-black text-sm text-gray-900 block">Paiement par Wave</span>
+                <p className="text-[11px] text-gray-600">
+                  Lien direct Wave avec le montant exact prérempli à l&apos;étape suivante.
                 </p>
               </div>
-              <CheckCircle2 className="w-5 h-5 text-cyan-700 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-purple-700 shrink-0" />
             </div>
 
             <div>

@@ -374,13 +374,13 @@ export const PaymentsVerificationTab: React.FC<{
                 </div>
 
                 {/* Actions 1 clic */}
-                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end gap-2 w-full lg:w-auto shrink-0 pt-1 lg:pt-0 border-t border-gray-100 lg:border-t-0">
                   {canReview ? (
                     <>
                       <button
                         type="button"
                         onClick={() => openModal('CONFIRM', p)}
-                        className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                        className="min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Confirmer</span>
@@ -388,7 +388,7 @@ export const PaymentsVerificationTab: React.FC<{
                       <button
                         type="button"
                         onClick={() => openModal('REJECT', p)}
-                        className="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Refuser</span>
@@ -396,7 +396,7 @@ export const PaymentsVerificationTab: React.FC<{
                       <button
                         type="button"
                         onClick={() => openModal('INFO', p)}
-                        className="px-2.5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-0 px-2.5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         title="Demander une précision à l'acheteur"
                       >
                         <MessageSquarePlus className="w-3.5 h-3.5" />
@@ -404,7 +404,7 @@ export const PaymentsVerificationTab: React.FC<{
                       </button>
                     </>
                   ) : (
-                    <span className="text-[11px] font-bold text-gray-400 px-2">Traité</span>
+                    <span className="col-span-2 text-center sm:text-right text-[11px] font-bold text-gray-400 px-2 py-1">Traité</span>
                   )}
                 </div>
               </div>
@@ -860,7 +860,123 @@ export const PayoutsTab: React.FC<{
         </span>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
+      {/* Vue cartes mobile (< md) */}
+      <div className="md:hidden space-y-3">
+        {filteredPayouts.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 font-semibold">
+            Aucune demande de reversement dans cette catégorie.
+          </div>
+        ) : (
+          filteredPayouts.map((sp) => {
+            const isPending = !sp.blockedByDispute && (sp.status === 'PENDING' || sp.status === 'MANUAL_REQUIRED');
+            return (
+              <div
+                key={`mobile-payout-${sp.id}`}
+                className={`bg-white rounded-2xl border border-gray-200 p-4 shadow-xs space-y-3 ${
+                  isPending
+                    ? 'border-l-4 border-l-purple-600'
+                    : sp.blockedByDispute
+                    ? 'border-l-4 border-l-rose-500'
+                    : 'border-l-4 border-l-emerald-500'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono font-black text-gray-900">{sp.orderNumber}</p>
+                    <p className="font-bold text-gray-800 text-sm mt-0.5">{sp.sellerName}</p>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black ${
+                      sp.status === 'COMPLETED'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : sp.blockedByDispute
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {sp.blockedByDispute ? 'Bloqué (Litige)' : sp.statusLabel}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-purple-50 border border-purple-200">
+                  <div>
+                    <span className="block text-[10px] font-bold text-purple-700">Tél. Wave vendeur</span>
+                    <span className="font-mono text-xs font-black text-purple-950">{sp.beneficiaryPhone}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyPayoutText(sp.beneficiaryPhone, `mph-${sp.id}`)}
+                    className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedKey === `mph-${sp.id}` ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Copié</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copier</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                  <div>
+                    <span className="block text-[10px] font-bold text-emerald-800">Net à envoyer</span>
+                    <span className="text-base font-black text-emerald-700">{formatFcfa(sp.netAmount)}</span>
+                    <p className="text-[10px] text-gray-500 mt-0.5">
+                      Vente {formatFcfa(sp.salePrice)} − Comm. {formatFcfa(sp.platformCommission)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyPayoutText(String(Math.round(sp.netAmount || 0)), `mamt-${sp.id}`)}
+                    className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {copiedKey === `mamt-${sp.id}` ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Copié</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Montant</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {sp.waveTransferReference && (
+                  <p className="font-mono text-[10px] text-purple-800">
+                    Wave : {sp.waveTransferReference} • {sp.operatorName}
+                  </p>
+                )}
+
+                {sp.status === 'PENDING' || sp.status === 'MANUAL_REQUIRED' ? (
+                  <button
+                    type="button"
+                    disabled={sp.blockedByDispute}
+                    onClick={() => openCompleteModal(sp)}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs disabled:opacity-40 cursor-pointer"
+                  >
+                    Marquer payé
+                  </button>
+                ) : (
+                  <p className="text-[11px] text-gray-500 text-right font-semibold">
+                    {sp.completedAt ? `Effectué le ${formatDateTimeFr(sp.completedAt)}` : 'Effectué'}
+                  </p>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Vue tableau desktop (>= md) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-gray-50 border-b border-gray-200 text-[10px] font-black text-gray-500 uppercase">
@@ -984,7 +1100,7 @@ export const PayoutsTab: React.FC<{
       >
         {selectedPayout && (
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-gray-800 mb-1">Montant envoyé (FCFA) *</label>
                 <input
@@ -1006,7 +1122,7 @@ export const PayoutsTab: React.FC<{
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-gray-800 mb-1">Bénéficiaire *</label>
                 <input

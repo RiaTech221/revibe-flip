@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   BellRing,
+  Menu,
 } from 'lucide-react';
 import { Logo } from '../../Logo';
 import {
@@ -107,6 +108,7 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
   onLogout,
 }) => {
   const [activeTab, setActiveTab] = useState<EasyTabType>('overview');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [maintenanceCode, setMaintenanceCode] = useState('');
@@ -254,8 +256,15 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
     onUnlockMaintenanceMode();
   };
 
+  const mobileDrawerAlerts = pendingModeration + pendingReports;
+  const isDrawerTabActive =
+    activeTab === 'products' ||
+    activeTab === 'orders' ||
+    activeTab === 'users' ||
+    activeTab === 'reports';
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-gray-800 pb-16">
+    <div className="min-h-screen bg-[#f8fafc] text-gray-800 pb-24 sm:pb-16">
       {/* 1. BARRE SUPÉRIEURE ÉPURÉE */}
       <header className="bg-white border-b border-gray-150 sticky top-0 z-30 shadow-xs">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
@@ -319,8 +328,8 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
           </div>
         </div>
 
-        {/* 2. NAVIGATION PAR ONGLETS SIMPLES + ONGLET MAINTENANCIER */}
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-100">
+        {/* 2. NAVIGATION PAR ONGLETS SIMPLES + ONGLET MAINTENANCIER (Desktop / Tablette) */}
+        <div className="hidden sm:block max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-100">
           <div className="flex items-center justify-between gap-2 overflow-x-auto py-1.5 no-scrollbar">
             <div className="flex items-center gap-1.5 shrink-0">
               {tabs.map((t) => {
@@ -515,6 +524,206 @@ export const AdminEasyDashboard: React.FC<AdminEasyDashboardProps> = ({
         formatPrice={formatPrice}
         formatDate={formatDate}
       />
+
+      {/* 3 bis. BARRE DE NAVIGATION MOBILE FIXE EN BAS (Style app mobile, < sm uniquement) */}
+      <nav
+        aria-label="Navigation Admin mobile"
+        className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-white border-t border-gray-200 shadow-lg"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <div className="grid grid-cols-4 h-16">
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              setActiveTab('overview');
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+              activeTab === 'overview' && !isMobileMenuOpen ? 'text-purple-700' : 'text-gray-500'
+            }`}
+          >
+            <Home className="w-5 h-5" />
+            <span>Accueil</span>
+          </button>
+
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                setActiveTab('to_collect');
+              }}
+              className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+                activeTab === 'to_collect' && !isMobileMenuOpen ? 'text-purple-700' : 'text-gray-500'
+              }`}
+            >
+              <span className="relative">
+                <CheckCircle2 className="w-5 h-5" />
+                {pendingToCollect > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-black flex items-center justify-center">
+                    {pendingToCollect}
+                  </span>
+                )}
+              </span>
+              <span>À encaisser</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                setActiveTab('orders');
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+                activeTab === 'orders' && !isMobileMenuOpen ? 'text-purple-700' : 'text-gray-500'
+              }`}
+            >
+              <Truck className="w-5 h-5" />
+              <span>Colis</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              setActiveTab('payments');
+            }}
+            className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+              activeTab === 'payments' && !isMobileMenuOpen ? 'text-purple-700' : 'text-gray-500'
+            }`}
+          >
+            <span className="relative">
+              <ShieldCheck className="w-5 h-5" />
+              {pendingSellerPayouts > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-purple-700 text-white text-[9px] font-black flex items-center justify-center">
+                  {pendingSellerPayouts}
+                </span>
+              )}
+            </span>
+            <span>Vendeurs</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((v) => !v)}
+            className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+              isMobileMenuOpen || isDrawerTabActive ? 'text-purple-700' : 'text-gray-500'
+            }`}
+          >
+            <span className="relative">
+              <Menu className="w-5 h-5" />
+              {mobileDrawerAlerts > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-black flex items-center justify-center">
+                  {mobileDrawerAlerts}
+                </span>
+              )}
+            </span>
+            <span>Menu</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* TIROIR DU BAS MOBILE (Vêtements, Colis, Membres, Signalements, Mode Maintenancier) */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 sm:hidden bg-slate-950/50 backdrop-blur-2xs flex items-end animate-fadeIn"
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          <div
+            className="w-full bg-white rounded-t-3xl p-5 pb-7 space-y-3 shadow-2xl border-t border-gray-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+              <h3 className="text-sm font-black text-gray-900">Menu Administration</h3>
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Fermer le menu"
+                className="p-2 rounded-full bg-gray-100 text-gray-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              {[
+                {
+                  id: 'products' as EasyTabType,
+                  label: 'Vêtements',
+                  icon: <ShoppingBag className="w-4 h-4" />,
+                  badge: pendingModeration,
+                  badgeBg: 'bg-amber-600 text-white',
+                },
+                {
+                  id: 'orders' as EasyTabType,
+                  label: 'Colis & Livraisons',
+                  icon: <Truck className="w-4 h-4" />,
+                  badge: orders.length,
+                  badgeBg: 'bg-gray-100 text-gray-700',
+                },
+                {
+                  id: 'users' as EasyTabType,
+                  label: 'Membres',
+                  icon: <Users className="w-4 h-4" />,
+                  badge: 0,
+                  badgeBg: '',
+                },
+                {
+                  id: 'reports' as EasyTabType,
+                  label: 'Signalements',
+                  icon: <AlertTriangle className="w-4 h-4" />,
+                  badge: pendingReports,
+                  badgeBg: 'bg-rose-600 text-white',
+                },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3.5 py-3.5 rounded-2xl border font-black cursor-pointer transition-all ${
+                    activeTab === item.id
+                      ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                      : 'bg-gray-50 text-gray-800 border-gray-200 hover:bg-purple-50'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    {item.icon}
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge > 0 && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-black shrink-0 ${
+                        activeTab === item.id ? 'bg-white text-purple-700' : item.badgeBg
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  openMaintenancePrompt();
+                }}
+                className="w-full py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Wrench className="w-4 h-4 text-amber-400" />
+                <span>Mode Maintenancier</span>
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 4. MODALE CODE MAINTENANCIER */}
       {isMaintenanceModalOpen && typeof document !== 'undefined' && createPortal(

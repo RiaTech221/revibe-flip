@@ -124,24 +124,24 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
       </div>
 
       {/* 2. LES 4 CHIFFRES CLÉS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {kpiCards.map((card, idx) => (
           <div
             key={card.label}
-            className={`bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs transition-colors ${card.borderHover}`}
+            className={`bg-white rounded-2xl p-3.5 sm:p-5 border border-gray-200/80 shadow-xs transition-colors ${card.borderHover}`}
           >
-            <div className="flex items-start justify-between gap-2 mb-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}>
+            <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}>
                 {card.icon}
               </div>
               <InfoHoverButton
-                align={idx === 0 ? 'left' : 'right'}
+                align={idx % 2 === 0 ? 'left' : 'right'}
                 title={card.helpTitle}
                 text={card.helpText}
               />
             </div>
-            <div className={`text-2xl font-black ${card.valueColor}`}>{card.value}</div>
-            <div className="text-xs font-bold text-gray-600 mt-1">{card.label}</div>
+            <div className={`text-base sm:text-2xl font-black leading-tight break-words ${card.valueColor}`}>{card.value}</div>
+            <div className="text-[11px] sm:text-xs font-bold text-gray-600 mt-1">{card.label}</div>
           </div>
         ))}
       </div>
@@ -297,7 +297,78 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
             Aucune commande enregistrée pour le moment.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Vue cartes mobile (< md) */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {orders.slice(0, 6).map((order) => {
+                let badgeColor = 'bg-gray-100 text-gray-700';
+                let badgeText = 'En attente';
+                let icon = <Clock className="w-3 h-3" />;
+
+                if (order.status === 'COMPLETED') {
+                  badgeColor = 'bg-emerald-100 text-emerald-800';
+                  badgeText = 'Terminée';
+                  icon = <CheckCircle className="w-3 h-3" />;
+                } else if (order.status === 'DISPUTED') {
+                  badgeColor = 'bg-rose-100 text-rose-800';
+                  badgeText = 'Litige';
+                  icon = <AlertTriangle className="w-3 h-3" />;
+                } else if (order.status === 'PAID_ESCROW_LOCKED') {
+                  badgeColor = 'bg-purple-100 text-purple-800';
+                  badgeText = 'Payée (Séquestre)';
+                  icon = <ShieldCheck className="w-3 h-3" />;
+                } else if (order.status === 'SHIPPED') {
+                  badgeColor = 'bg-amber-100 text-amber-800';
+                  badgeText = 'En livraison';
+                  icon = <Truck className="w-3 h-3" />;
+                } else if (order.status === 'DELIVERED') {
+                  badgeColor = 'bg-emerald-50 text-emerald-700';
+                  badgeText = 'Livrée';
+                  icon = <CheckCircle className="w-3 h-3" />;
+                }
+
+                return (
+                  <button
+                    key={`mobile-overview-order-${order.id}`}
+                    type="button"
+                    onClick={() => onViewOrderDetail(order)}
+                    className="w-full text-left p-4 hover:bg-purple-50/40 active:bg-purple-50 transition-colors cursor-pointer space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-black text-gray-900">
+                          {order.orderNumber || order.id}
+                        </p>
+                        <p className="text-[11px] text-gray-400">{formatDate(order.createdAt)}</p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${badgeColor}`}
+                      >
+                        {icon}
+                        <span>{badgeText}</span>
+                      </span>
+                    </div>
+                    <p className="text-xs font-bold text-gray-800 truncate">
+                      {order.productTitle || `Article ${order.productId}`}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-gray-600 truncate">
+                        <strong className="text-gray-800">
+                          {order.buyer?.fullName || order.buyer?.phone}
+                        </strong>{' '}
+                        &rarr; {order.seller?.fullName || order.seller?.phone}
+                      </span>
+                      <span className="font-black text-purple-700 shrink-0">
+                        {formatPrice(order.totalAmount)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Vue tableau desktop (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 border-b border-gray-150 text-[10px] font-black text-gray-500 uppercase tracking-wider">
                 <tr>
@@ -376,7 +447,8 @@ export const EasyOverviewSection: React.FC<EasyOverviewSectionProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -2,7 +2,7 @@
  * Section « Nouveautés récentes » mobile ReVibe FliP
  *
  * Reproduit la section feed de l'écran d'accueil natif (`HomeScreen`) :
- *  * - En-tête « Nouveautés récentes » + lien « Voir le feed » -> /catalog
+ *  * - En-tête « Nouveautés récentes » + lien « Tout voir » -> /catalog
  *  * - Grille 2 colonnes de ProductCard (sans onglets de filtrage)
  *
  * Visible uniquement sous le breakpoint `sm` ; sur desktop la section
@@ -32,7 +32,7 @@ export const MobileRecentFeed: React.FC<MobileRecentFeedProps> = ({ products, lo
           to="/catalog"
           className="text-[13px] font-semibold text-purple-700 hover:text-purple-800"
         >
-          Voir le feed
+          Tout voir
         </Link>
       </div>
 

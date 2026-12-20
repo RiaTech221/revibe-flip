@@ -78,7 +78,7 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
               onClick={() => setShowAccounting(true)}
               aria-label="Ouvrir la comptabilité avancée"
               title="Comptabilité avancée (commissions, litiges financiers, remboursements, journal, rapprochement Wave)"
-              className="group fixed bottom-6 right-6 z-40 h-12 px-3.5 rounded-full shadow-xl border flex items-center gap-0 hover:gap-2 transition-all duration-200 cursor-pointer bg-purple-700 hover:bg-purple-800 text-white border-purple-600"
+              className="group fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 h-12 px-3.5 rounded-full shadow-xl border flex items-center gap-2 sm:gap-0 sm:hover:gap-2 transition-all duration-200 cursor-pointer bg-purple-700 hover:bg-purple-800 text-white border-purple-600"
             >
               <span className="relative flex items-center justify-center shrink-0">
                 <SlidersHorizontal className="w-5 h-5" />
@@ -88,7 +88,8 @@ export const EasyPaymentsSection: React.FC<EasyPaymentsSectionProps> = ({
                   </span>
                 )}
               </span>
-              <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-[180px] transition-all duration-200 text-xs font-black">
+              <span className="text-xs font-black sm:hidden">Compta</span>
+              <span className="hidden sm:inline max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-[180px] transition-all duration-200 text-xs font-black">
                 Comptabilité avancée
               </span>
             </button>
