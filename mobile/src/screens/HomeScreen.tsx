@@ -105,7 +105,7 @@ export const HomeScreen = ({ navigation }: any) => {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Nouveautés récentes</Text>
           <TouchableOpacity onPress={() => navigation.navigate('Catalogue')}>
-            <Text style={styles.seeAll}>Voir le feed</Text>
+            <Text style={styles.seeAll}>Tout voir</Text>
           </TouchableOpacity>
         </View>
 
