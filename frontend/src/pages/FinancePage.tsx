@@ -286,33 +286,35 @@ export const FinancePage: React.FC = () => {
           <div className="flex items-center gap-3">
             <Link
               to={isAdmin ? '/admin' : '/'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700"
+              title={isAdmin ? 'Console Admin' : 'Accueil'}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{isAdmin ? 'Console Admin' : 'Accueil'}</span>
+              <span className="hidden sm:inline">{isAdmin ? 'Console Admin' : 'Accueil'}</span>
             </Link>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-black text-gray-900 flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-lg bg-purple-700 text-white text-[10px] font-black">
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-purple-700 text-white text-[10px] font-black whitespace-nowrap">
                   WAVE BUSINESS
                 </span>
-                <span>Gestion Finance</span>
+                <span className="truncate">Gestion Finance</span>
               </h1>
-              <p className="text-[11px] text-gray-500">
+              <p className="hidden sm:block text-[11px] text-gray-500">
                 Opérateur : {user?.fullName} • {isAdmin ? 'Administrateur' : 'Gestionnaire Financier'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={loadAll}
               disabled={refreshing}
-              className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
+              title="Actualiser"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>Actualiser</span>
+              <span className="hidden sm:inline">Actualiser</span>
             </button>
             <button
               type="button"
