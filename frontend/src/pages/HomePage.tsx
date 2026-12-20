@@ -69,74 +69,145 @@ export const HomePage: React.FC = () => {
   const formatSlidePrice = (amount: number) =>
     new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
 
-  const buildSlideItems = (predicate: (p: Product) => boolean) => {
-    const matched = products.filter(predicate);
-    const source = matched.length > 0 ? matched : products;
-    return source.slice(0, 2).map((p) => ({
-      title: p.title,
-      price: formatSlidePrice(p.price),
-      image: formatImageUrl(p.images?.[0]),
-      link: `/product/${p.id}`,
-    }));
+  const toSlideItem = (p: Product) => ({
+    title: p.title,
+    price: formatSlidePrice(p.price),
+    image: formatImageUrl(p.images?.[0]),
+    link: `/product/${p.id}`,
+  });
+
+  const matchesText = (p: Product, keywords: string[]) => {
+    const target = `${p.title} ${p.description || ''}`.toLowerCase();
+    return keywords.some((kw) => target.includes(kw));
   };
 
-  const heroSlides: HeroSlide[] = [
+  const usedInTopSlides = new Set<number>();
+  const pickItems = (
+    predicate: (p: Product) => boolean,
+    options?: { allowFallback?: boolean; preferUnused?: boolean }
+  ) => {
+    const matched = products.filter(predicate);
+    const ordered = options?.preferUnused
+      ? [
+          ...matched.filter((p) => !usedInTopSlides.has(p.id)),
+          ...matched.filter((p) => usedInTopSlides.has(p.id)),
+        ]
+      : matched;
+    const source =
+      ordered.length > 0
+        ? ordered
+        : options?.allowFallback
+        ? products
+        : [];
+    const chosen = source.slice(0, 2);
+    chosen.forEach((p) => usedInTopSlides.add(p.id));
+    return chosen.map(toSlideItem);
+  };
+
+  const candidateSlides: (HeroSlide & { alwaysShow?: boolean })[] = [
     {
       id: 1,
-      tag: 'FÊTES & SOIRÉES DAKAR',
-      title: 'FÊTES DE FIN D’ANNÉE',
-      subtitle: 'MODE SÉNÉGALAISE FESTIVE & LOOKS COCOONING',
-      bgImage: '',
-      themeGradient: 'from-rose-950 via-slate-950/85 to-purple-950/40',
-      catalogLink: '/catalog?categoryId=3',
-      buttonText: 'Achetez maintenant',
-      items: buildSlideItems((p) => (p as any).categoryId === 3),
-    },
-    {
-      id: 2,
-      tag: 'SÉLECTION SPÉCIALE DAKAR',
-      title: 'ROBES & WAX TENDANCE',
-      subtitle: 'JUSQU’À -70% PAR RAPPORT AU NEUF',
+      alwaysShow: true,
+      tag: 'NOUVEAUTÉS FEMME',
+      title: 'MODE & STYLE FEMME',
+      subtitle: 'CHAPEAUX, ENSEMBLES & PIÈCES TENDANCE',
       bgImage: '',
       themeGradient: 'from-purple-950 via-slate-950/85 to-indigo-950/40',
       catalogLink: '/catalog?categoryId=1',
-      buttonText: 'Découvrir la sélection',
-      items: buildSlideItems((p) => (p as any).categoryId === 1),
+      buttonText: 'Voir la mode femme',
+      items: pickItems((p) => (p as any).categoryId === 1, { allowFallback: true }),
+    },
+    {
+      id: 2,
+      alwaysShow: true,
+      tag: 'SÉLECTION ROBES',
+      title: 'ROBES & SOIRÉES',
+      subtitle: 'DES ROBES CHIC JUSQU’À -70 % DU NEUF',
+      bgImage: '',
+      themeGradient: 'from-rose-950 via-slate-950/85 to-purple-950/40',
+      catalogLink: '/catalog?categoryId=7',
+      buttonText: 'Voir les robes',
+      items: pickItems(
+        (p) => (p as any).categoryId === 7 || matchesText(p, ['robe']),
+        { allowFallback: false }
+      ),
     },
     {
       id: 3,
-      tag: 'STREETWEAR SÉNÉGAL',
-      title: 'SNEAKERS & CASUAL HOMME',
-      subtitle: 'AUTHENTIQUES & VÉRIFIÉES AVANT EXPÉDITION',
+      alwaysShow: true,
+      tag: 'CHAUSSURES & STYLE',
+      title: 'CHAUSSURES & TALONS',
+      subtitle: 'TALONS, ENSEMBLES & SOULIERS TENDANCE',
       bgImage: '',
-      themeGradient: 'from-emerald-950 via-slate-950/85 to-teal-950/40',
+      themeGradient: 'from-violet-950 via-slate-950/85 to-indigo-950/40',
       catalogLink: '/catalog?categoryId=4',
-      buttonText: 'Voir les sneakers',
-      items: buildSlideItems((p) => (p as any).categoryId === 4 || (p as any).categoryId === 2),
+      buttonText: 'Voir les chaussures',
+      items: pickItems(
+        (p) =>
+          (p as any).categoryId === 4 ||
+          matchesText(p, ['chaussure', 'talon', 'sandale', 'basket', 'sneaker', 'escarpin']),
+        { allowFallback: false }
+      ),
     },
     {
       id: 4,
-      tag: 'ARTISANAT LOCAL SÉNÉGALAIS',
-      title: 'MAROQUINERIE DE NGAYE',
-      subtitle: 'SACS & ACCESSOIRES EN CUIR VÉRITABLE',
+      alwaysShow: true,
+      tag: 'SACS & ACCESSOIRES',
+      title: 'SACS & POCHETTES',
+      subtitle: 'POCHETTES DE CÉRÉMONIE, SACOCHES & ACCESSOIRES',
       bgImage: '',
-      themeGradient: 'from-amber-950 via-slate-950/85 to-orange-950/40',
+      themeGradient: 'from-amber-950 via-slate-950/85 to-rose-950/40',
       catalogLink: '/catalog?categoryId=5',
-      buttonText: 'Soutenir les artisans',
-      items: buildSlideItems((p) => (p as any).categoryId === 5),
+      buttonText: 'Voir les accessoires',
+      items: pickItems(
+        (p) =>
+          (p as any).categoryId === 5 ||
+          matchesText(p, ['pochette', 'sacoche', 'sac à', 'cabas', 'maroquinerie']),
+        { allowFallback: false, preferUnused: true }
+      ),
     },
     {
       id: 5,
+      alwaysShow: true,
       tag: 'BONS PLANS DAKAR',
       title: 'PÉPITES À MOINS DE 10 000 FCFA',
-      subtitle: 'RENOUVELEZ VOTRE GARDE-ROBE À PETIT PRIX',
+      subtitle: 'MODE, BEAUTÉ & ACCESSOIRES À PETIT PRIX',
       bgImage: '',
-      themeGradient: 'from-blue-950 via-slate-950/85 to-cyan-950/40',
+      themeGradient: 'from-emerald-950 via-slate-950/85 to-teal-950/40',
       catalogLink: '/catalog?maxPrice=10000',
       buttonText: 'Voir les pépites',
-      items: buildSlideItems((p) => p.price <= 10000),
+      items: pickItems((p) => p.price <= 10000, { allowFallback: true, preferUnused: true }),
+    },
+    {
+      id: 6,
+      tag: 'MODE SÉNÉGALAISE',
+      title: 'WAX & BAZIN CHIC',
+      subtitle: 'BOUBOUS, WAX & CRÉATIONS TRADITIONNELLES',
+      bgImage: '',
+      themeGradient: 'from-purple-950 via-slate-950/85 to-amber-950/40',
+      catalogLink: '/catalog?categoryId=3',
+      buttonText: 'Voir le Wax & Bazin',
+      items: pickItems((p) => (p as any).categoryId === 3, { allowFallback: false }),
+    },
+    {
+      id: 7,
+      tag: 'DRESSING HOMME',
+      title: 'MODE & STYLE HOMME',
+      subtitle: 'CHEMISES, SNEAKERS & TENUES CASUAL',
+      bgImage: '',
+      themeGradient: 'from-slate-950 via-indigo-950/85 to-purple-950/40',
+      catalogLink: '/catalog?categoryId=2',
+      buttonText: 'Voir la mode homme',
+      items: pickItems((p) => (p as any).categoryId === 2, { allowFallback: false }),
     },
   ];
+
+  const activeSlides = candidateSlides.filter((s) => s.items.length > 0);
+  const heroSlides: HeroSlide[] =
+    activeSlides.length > 0
+      ? activeSlides
+      : candidateSlides.filter((s) => s.alwaysShow);
+  const safeCurrentSlide = heroSlides.length > 0 ? currentSlide % heroSlides.length : 0;
 
   const fetchData = async () => {
     try {
@@ -268,7 +339,7 @@ export const HomePage: React.FC = () => {
       ) : (
         <HomeHeroCarousel
           slides={heroSlides}
-          currentSlide={currentSlide}
+          currentSlide={safeCurrentSlide}
           setCurrentSlide={setCurrentSlide}
           onPrevSlide={handlePrevSlide}
           onNextSlide={handleNextSlide}
