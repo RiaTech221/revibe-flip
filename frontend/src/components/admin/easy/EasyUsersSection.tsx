@@ -96,76 +96,50 @@ export const EasyUsersSection: React.FC<EasyUsersSectionProps> = ({
 
   return (
     <div className="space-y-3 animate-fadeIn">
-      {/* 1. BARRE D'EN-TÊTE COMPACTE : TITRE + RECHERCHE + FILTRES + AJOUT */}
-      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 shrink-0">
-          <h2 className="text-base sm:text-lg font-black text-gray-900">Membres</h2>
-          <InfoHoverButton
-            align="left"
-            title="Gestion des membres"
-            text="Consultez, ajoutez, modifiez, bloquez ou supprimez les membres. Cliquez sur une ligne pour voir son profil complet et son activité."
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end">
-          <div className="relative w-full sm:w-80 lg:w-96">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher par nom, téléphone, email, ville..."
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+      {/* 1. BARRE D'EN-TÊTE : TITRE + FILTRES + AJOUT, PUIS RECHERCHE PLEINE LARGEUR */}
+      <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200/80 shadow-xs space-y-2.5">
+        <div className="flex items-center justify-between gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0">
+            <h2 className="text-base sm:text-lg font-black text-gray-900">Membres</h2>
+            <InfoHoverButton
+              align="left"
+              title="Gestion des membres"
+              text="Consultez, ajoutez, modifiez, bloquez ou supprimez les membres. Cliquez sur une ligne pour voir son profil complet et son activité."
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-0.5 rounded-xl text-xs font-bold">
+          <div className="flex items-center gap-2 shrink-0">
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as typeof filter)}
+              className="h-9 pl-3 pr-8 rounded-xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-600 cursor-pointer"
+            >
+              <option value="ALL">Tous ({users.length})</option>
+              <option value="ACTIVE">Actifs</option>
+              <option value="SUSPENDED">Bloqués</option>
+              <option value="ADMIN">Admins</option>
+            </select>
+
             <button
               type="button"
-              onClick={() => setFilter('ALL')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                filter === 'ALL' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
-              }`}
+              onClick={openCreateModal}
+              className="h-9 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
             >
-              Tous ({users.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('ACTIVE')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                filter === 'ACTIVE' ? 'bg-white text-emerald-700 shadow-xs' : 'text-gray-600'
-              }`}
-            >
-              Actifs
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('SUSPENDED')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                filter === 'SUSPENDED' ? 'bg-white text-rose-700 shadow-xs' : 'text-gray-600'
-              }`}
-            >
-              Bloqués
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('ADMIN')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                filter === 'ADMIN' ? 'bg-white text-purple-700 shadow-xs' : 'text-gray-600'
-              }`}
-            >
-              Admins
+              <UserPlus className="w-4 h-4 shrink-0" />
+              <span>Ajouter un membre</span>
             </button>
           </div>
+        </div>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="w-full sm:w-auto justify-center h-10 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
-          >
-            <UserPlus className="w-4 h-4 shrink-0" />
-            <span>Ajouter un membre</span>
-          </button>
+        <div className="relative">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher par nom, téléphone, email, ville..."
+            className="w-full h-10 pl-10 pr-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+          />
         </div>
       </div>
 
