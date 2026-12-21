@@ -187,7 +187,13 @@ public class FinancialJournalService {
 
     private String safeCsv(String input) {
         if (input == null) return "";
-        String cleaned = input.replace("\"", "\"\"").replace('\n', ' ').replace('\r', ' ');
-        return "\"" + cleaned + "\"";
+        String cleaned = input.replace('\n', ' ').replace('\r', ' ');
+        if (!cleaned.isEmpty()) {
+            char first = cleaned.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t') {
+                cleaned = "'" + cleaned;
+            }
+        }
+        return "\"" + cleaned.replace("\"", "\"\"") + "\"";
     }
 }
