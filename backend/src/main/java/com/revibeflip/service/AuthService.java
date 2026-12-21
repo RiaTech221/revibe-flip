@@ -16,7 +16,6 @@ import com.revibeflip.sms.OtpRateLimiter;
 import com.revibeflip.sms.SmsProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.access.AccessDeniedException;
@@ -63,9 +62,6 @@ public class AuthService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PlatformStatusService platformStatusService;
-
-    @Value("${revibeflip.sms.api-key:}")
-    private String smsApiKey;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -608,21 +604,24 @@ public class AuthService {
     }
 
     /**
-     * Contournement temporaire de l'OTP de réinitialisation en attente d'activation du fournisseur SMS.
-     * Désactivé automatiquement en production dès que la clé API SMS est configurée.
+     * Contournement temporaire de l'OTP de réinitialisation réservé aux environnements hors production.
+     * Strictement désactivé dès que le profil {@code prod} est actif (même sans fournisseur SMS),
+     * afin d'empêcher la prise de contrôle d'un compte avec le seul numéro de téléphone.
      */
     @Transactional
     public void skipResetOtpForDevTest(SkipResetPasswordRequest request) {
         boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
-        if (isProd && smsApiKey != null && !smsApiKey.isBlank()) {
-            throw new AccessDeniedException("Le contournement OTP est désactivé lorsque le service SMS est actif en production.");
+        if (isProd) {
+            throw new AccessDeniedException(
+                    "La réinitialisation sans code OTP est désactivée en production. Contactez le support pour récupérer l'accès à votre compte."
+            );
         }
         validatePasswordStrength(request.getNewPassword());
 
         User user = findUserByPhoneFlexible(request.getPhone())
                 .orElseThrow(() -> {
-                    log.warn("skipResetOtp: aucun compte trouvé pour le numéro fourni ({})", request.getPhone());
-                    return new IllegalArgumentException("Compte introuvable pour ce numéro.");
+                    log.warn("skipResetOtp: aucun compte trouvé pour le numéro fourni.");
+                    return new IllegalArgumentException("Impossible de réinitialiser le mot de passe pour ce compte.");
                 });
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
