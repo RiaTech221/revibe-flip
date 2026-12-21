@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /finance
+Disallow: /checkout
+Disallow: /orders
+Disallow: /payment
+Disallow: /messages
+Disallow: /profile
+Disallow: /seller
+Disallow: /sell
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /api/
+
+Sitemap: https://revibeflip.tech/sitemap.xml

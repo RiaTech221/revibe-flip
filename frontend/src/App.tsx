@@ -7,7 +7,7 @@
  *  * - Affichage persistant de la Navbar, du tiroir panier et du Footer
  */
 
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { AlertTriangle, LogOut } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -58,6 +58,41 @@ const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const { status, loading: statusLoading, refreshStatus } = usePlatformStatus();
+
+  // Synchronisation SEO par route : URL canonique propre + noindex sur les pages privées
+  useEffect(() => {
+    const cleanPath = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
+    const canonicalHref = `https://revibeflip.tech${cleanPath}`;
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalHref);
+
+    const isPrivatePath =
+      cleanPath.startsWith('/admin') ||
+      cleanPath.startsWith('/finance') ||
+      cleanPath.startsWith('/checkout') ||
+      cleanPath.startsWith('/orders') ||
+      cleanPath.startsWith('/payment') ||
+      cleanPath.startsWith('/messages') ||
+      cleanPath.startsWith('/profile') ||
+      cleanPath.startsWith('/seller') ||
+      cleanPath.startsWith('/sell') ||
+      cleanPath === '/login' ||
+      cleanPath === '/register' ||
+      cleanPath === '/forgot-password';
+
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', isPrivatePath ? 'noindex, nofollow' : 'index, follow');
+  }, [location.pathname]);
 
   const handleMaintenanceLogout = () => {
     logout();
